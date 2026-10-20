@@ -13,7 +13,13 @@
         /* Bundler mode */
         "allowImportingTsExtensions": true,
         "noEmit": true,
-        "jsx": "react-jsx"
+        "jsx": "react-jsx",
+
+        /* Shadcn */
+        "baseUrl": ".",
+        "paths": {
+            "@/*": ["./src/*"]
+        }
     },
     "include": ["src/**/*", "*.ts", "*.mts"]
 }

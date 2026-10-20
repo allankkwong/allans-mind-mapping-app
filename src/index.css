@@ -1,6 +1,6 @@
 @import "tailwindcss";
-/* @import "tw-animate-css"; */
-/* @import "shadcn/tailwind.css"; */
+@import "tw-animate-css"; /*shadcn */
+@import "shadcn/tailwind.css"; /*shadcn */
 /* @import "@fontsource-variable/geist"; */
 
 @custom-variant dark (&:is(.dark *));
