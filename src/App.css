@@ -1,6 +1,6 @@
-/* @import url("@xyflow/react/dist/style.css"); */
+@import url("@xyflow/react/dist/style.css");
 /* we put the theme css at the end to override some of the default css variables and styles */
-/* @import url("./xy-theme.css"); */
+@import url("./xy-theme.css");
 
 html,
 body {
