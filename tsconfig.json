@@ -9,6 +9,10 @@
         "noImplicitAny": true,
         "sourceMap": true,
         "resolveJsonModule": true,
+
+        /* Bundler mode */
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
         "jsx": "react-jsx"
     },
     "include": ["src/**/*", "*.ts", "*.mts"]
