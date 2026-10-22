@@ -7,12 +7,13 @@ if (started) {
     app.quit();
 }
 
-const createWindow = () => {
+function createWindow() {
     // Create the browser window.
     const mainWindow = new BrowserWindow({
         width: 800,
         height: 600,
         webPreferences: {
+            // attach preload script
             preload: path.join(__dirname, "preload.cjs"),
         },
     });
@@ -24,9 +25,11 @@ const createWindow = () => {
         mainWindow.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
     }
 
-    // Open the DevTools.
-    mainWindow.webContents.openDevTools();
-};
+    // Open the DevTools if in dev mode
+    if (process.env.NODE_ENV !== "production") {
+        mainWindow.webContents.openDevTools();
+    }
+}
 
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
