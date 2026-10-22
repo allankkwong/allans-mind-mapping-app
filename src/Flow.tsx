@@ -18,7 +18,6 @@ import {
     type NodeMouseHandler,
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
-// import { useQuery } from "@tanstack/react-query";
 
 import { initialNodes, initialEdges } from "./initialElements.ts";
 import { ContextMenu } from "./ContextMenu.tsx";
