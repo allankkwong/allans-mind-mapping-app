@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import path from "path";
 import { app } from "electron";
 import type { Edge, Node, XYPosition } from "@xyflow/react";
+import { z } from "zod";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
@@ -71,47 +72,62 @@ function initializeTasks(): void {
     updateEdges.run(1, 2);
     updateEdges.run(1, 3);
 }
+type CurrentState = "unresolved" | "resolved" | "later";
+
+const ItemSchema = z.strictObject({
+    id: z.int().positive(),
+    label: z.string(),
+    current_state: z.enum(["unresolved", "resolved", "later"]),
+});
+
+type Item = z.infer<typeof ItemSchema>;
+
+const PcrSchema = z.strictObject({
+    pcr_id: z.int().positive(),
+    parent_id: z.int().positive(),
+    child_id: z.int().positive(),
+});
+type Pcr = z.infer<typeof PcrSchema>;
 
 type ItemsEdges = {
     nodes: Node[];
     edges: Edge[];
 };
-
-type CurrentState = "unresolved" | "resolved" | "later";
-
-type Item = {
-    id: number;
-    label: string;
-    currentState: CurrentState;
-};
-
 // Read data
 export async function getItemsEdges(): Promise<ItemsEdges> {
     const position: XYPosition = { x: 0, y: 0 };
     const edgeType: string = "default";
 
     const nodes: Node[] = db
-        .prepare("SELECT * FROM items")
+        .prepare("SELECT id, label, current_state FROM items")
         .all()
-        .map((node) => ({
-            id: String(node.id),
-            data: {
-                label: node.label,
-                currentState: node.current_state,
-            },
-            position,
-        }));
+        .map((item) => {
+            ItemSchema.parse(item);
+            const assertedNode = item as Item;
+            return {
+                id: String(assertedNode.id),
+                data: {
+                    label: assertedNode.label,
+                    currentState: assertedNode.current_state,
+                },
+                position,
+            };
+        });
 
     const edges: Edge[] = db
         .prepare("SELECT * FROM parent_child_relationships")
         .all()
-        .map((edge) => ({
-            id: String(edge.pcr_id),
-            source: String(edge.parent_id),
-            target: String(edge.child_id),
-            type: edgeType,
-            animated: true,
-        }));
+        .map((pcr) => {
+            PcrSchema.parse(pcr);
+            const assertedPcr = pcr as Pcr;
+            return {
+                id: String(assertedPcr.pcr_id),
+                source: String(assertedPcr.parent_id),
+                target: String(assertedPcr.child_id),
+                type: edgeType,
+                animated: true,
+            };
+        });
 
     console.log("nodes", nodes);
     console.log("edges", edges);
