@@ -2,12 +2,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import type { Node } from "@xyflow/react";
+
+type TaskNodeData = {
+    label: string;
+    currentState?: string;
+};
 
 type TaskDialogProps = {
     isDialogOpen: boolean;
     setDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
-    doubleClickedNode: Node | null;
-    setDoubleClickedNode: React.Dispatch<React.SetStateAction<Node | null>>;
+    doubleClickedNode: Node<TaskNodeData> | null;
+    setDoubleClickedNode: React.Dispatch<React.SetStateAction<Node<TaskNodeData> | null>>;
 };
 
 export function TaskDialog({ isDialogOpen, setDialogOpen, doubleClickedNode, setDoubleClickedNode }: TaskDialogProps) {
@@ -24,7 +30,7 @@ export function TaskDialog({ isDialogOpen, setDialogOpen, doubleClickedNode, set
             <form>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader>
-                        <DialogTitle>{doubleClickedNode?.data.label.toString()}</DialogTitle>
+                        <DialogTitle>{doubleClickedNode?.data?.label ?? "Task"}</DialogTitle>{" "}
                     </DialogHeader>
                     <FieldGroup>
                         <Field>

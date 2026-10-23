@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import path from "path";
 import { app } from "electron";
+import type { Edge, Node, XYPosition } from "@xyflow/react";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
@@ -60,7 +61,7 @@ if (!itemsTableExists && !pcrTableExists) {
 }
 
 // Seed tasks
-function initializeTasks() {
+function initializeTasks(): void {
     const updateItems = db.prepare("INSERT INTO items (label, current_state) VALUES (?, ?)");
     updateItems.run("lose weight", "unresolved");
     updateItems.run("exercise", "resolved");
@@ -71,22 +72,46 @@ function initializeTasks() {
     updateEdges.run(1, 3);
 }
 
+type ItemsEdges = {
+    nodes: Node[];
+    edges: Edge[];
+};
+
+type CurrentState = "unresolved" | "resolved" | "later";
+
+type Item = {
+    id: number;
+    label: string;
+    currentState: CurrentState;
+};
+
 // Read data
-export async function getItemsEdges() {
-    const position = { x: 0, y: 0 };
+export async function getItemsEdges(): Promise<ItemsEdges> {
+    const position: XYPosition = { x: 0, y: 0 };
     const edgeType: string = "default";
 
-    const nodes = db.prepare("SELECT * FROM items").all();
-    const edges = db.prepare("SELECT * FROM parent_child_relationships").all();
+    const nodes: Node[] = db
+        .prepare("SELECT * FROM items")
+        .all()
+        .map((node) => ({
+            id: String(node.id),
+            data: {
+                label: node.label,
+                currentState: node.current_state,
+            },
+            position,
+        }));
 
-    for (const node of nodes) {
-        node.position = position;
-    }
-
-    for (const edge of edges) {
-        edge.type = edgeType;
-        edge.animated = true;
-    }
+    const edges: Edge[] = db
+        .prepare("SELECT * FROM parent_child_relationships")
+        .all()
+        .map((edge) => ({
+            id: String(edge.pcr_id),
+            source: String(edge.parent_id),
+            target: String(edge.child_id),
+            type: edgeType,
+            animated: true,
+        }));
 
     console.log("nodes", nodes);
     console.log("edges", edges);

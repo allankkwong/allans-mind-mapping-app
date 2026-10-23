@@ -18,7 +18,7 @@ import { ContextMenu } from "./ContextMenu.tsx";
 import { TaskDialog } from "./TaskDialog.tsx";
 import { useQuery } from "@tanstack/react-query";
 
-type Menu = {};
+// type Menu = {};
 
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 
@@ -95,18 +95,15 @@ export function Flow() {
 
         const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
 
+        console.log("data:", data);
+        console.log("layoutedNodes:", layoutedNodes);
+        console.log("layoutedEdges:", layoutedEdges);
+
         setNodes(layoutedNodes);
         setEdges(layoutedEdges);
     }, [data, setNodes, setEdges]);
 
     // --------------------------------------------------------------------------------------------------
-    // We can assume by this point that `isSuccess === true`
-
-    // Calculate the positions of the nodes and edges
-    // const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
-
-    // --------------------------------------------------------------------------------------------------
-
     // Event handler. Gets called when user double clicks a node
     const onNodeDoubleClick: NodeMouseHandler = useCallback((_event: React.MouseEvent, node: Node) => {
         setDoubleClickedNode(node);
