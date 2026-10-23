@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
 
@@ -20,6 +20,8 @@ function createWindow() {
         },
     });
 
+    // mainWindow.webContents.send("tasksEdgesOnAppLaunch", getItemsEdges());
+
     // and load the index.html of the app.
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
         mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
@@ -38,7 +40,7 @@ function createWindow() {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
     // initializeTasks();
-    getItemsEdges();
+    ipcMain.handle("getItemsEdges", getItemsEdges);
 
     createWindow();
 

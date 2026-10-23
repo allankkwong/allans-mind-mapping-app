@@ -1,7 +1,6 @@
 import Database from "better-sqlite3";
 import path from "path";
 import { app } from "electron";
-import fs from "node:fs";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
@@ -73,9 +72,27 @@ function initializeTasks() {
 }
 
 // Read data
-export function getItemsEdges() {
+export async function getItemsEdges() {
+    const position = { x: 0, y: 0 };
+    const edgeType: string = "default";
+
     const nodes = db.prepare("SELECT * FROM items").all();
     const edges = db.prepare("SELECT * FROM parent_child_relationships").all();
+
+    for (const node of nodes) {
+        node.position = position;
+    }
+
+    for (const edge of edges) {
+        edge.type = edgeType;
+        edge.animated = true;
+    }
+
     console.log("nodes", nodes);
     console.log("edges", edges);
+
+    return {
+        nodes: nodes,
+        edges: edges,
+    };
 }

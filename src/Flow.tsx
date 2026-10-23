@@ -9,26 +9,30 @@ import {
     useEdgesState,
     type Node,
     type Edge,
-    type FitViewOptions,
-    type OnConnect,
-    type OnNodesChange,
-    type OnEdgesChange,
-    type OnNodeDrag,
-    type DefaultEdgeOptions,
     type NodeMouseHandler,
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 
-import { initialNodes, initialEdges } from "./initialElements.ts";
+// import { initialNodes, initialEdges } from "./initialElements.ts";
 import { ContextMenu } from "./ContextMenu.tsx";
 import { TaskDialog } from "./TaskDialog.tsx";
+import { useQuery } from "@tanstack/react-query";
+
+type Menu = {};
 
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 
 const NODE_WIDTH: number = 172;
 const NODE_HEIGHT: number = 36;
 
-function getLayoutedElements(nodes: Node[], edges: Edge[], direction = "TB") {
+/**
+ * Calculates the position of each node and edge
+ * @param nodes a list of nodes (without positions)
+ * @param edges a list of edges (without target position and source position)
+ * @param direction direction of the graph
+ * @returns an object which has a list of nodes and edges with their respective positions
+ */
+function getLayoutedElements(nodes: Node[], edges: Edge[], direction: string = "TB") {
     const isHorizontal: boolean = direction === "LR";
     dagreGraph.setGraph({ rankdir: direction });
 
@@ -61,31 +65,53 @@ function getLayoutedElements(nodes: Node[], edges: Edge[], direction = "TB") {
 
     return { nodes: newNodes, edges };
 }
-const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(initialNodes, initialEdges);
+// const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(initialNodes, initialEdges);
 
-// async function fetchItemsEdges() {
-//     const response = await fetch("http://localhost:8000/api/items-edges");
-//     if (response.ok) {
-//         return await response.json();
-//     } else {
-//         console.error("HTTP-Error: " + response.status);
-//     }
-// }
+async function fetchItemsEdges() {
+    return await window.electronAPI.getItemsEdges();
+}
 
 export function Flow() {
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<Node | null>(null);
+
+    // When any changes occur to the nodes or edges, Flow gets re-rendered
+    const [nodes, setNodes, onNodesChange] = useNodesState([]);
+    const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+
+    const [menu, setMenu] = useState(null);
+    const ref = useRef(null);
+    // --------------------------------------------------------------------------------------------------
+    // Fetching data from backend
+    const { isPending, isError, data, error } = useQuery({
+        queryFn: fetchItemsEdges,
+        queryKey: ["itemEdges"],
+    });
+
+    useEffect(() => {
+        if (!data) {
+            return;
+        }
+
+        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
+
+        setNodes(layoutedNodes);
+        setEdges(layoutedEdges);
+    }, [data, setNodes, setEdges]);
+
+    // --------------------------------------------------------------------------------------------------
+    // We can assume by this point that `isSuccess === true`
+
+    // Calculate the positions of the nodes and edges
+    // const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
+
+    // --------------------------------------------------------------------------------------------------
 
     // Event handler. Gets called when user double clicks a node
     const onNodeDoubleClick: NodeMouseHandler = useCallback((_event: React.MouseEvent, node: Node) => {
         setDoubleClickedNode(node);
         setDialogOpen(true);
     }, []);
-
-    // --------------------------------------------------------------------------------------------------
-    // When any changes occur to the nodes or edges, Flow gets re-rendered
-    const [nodes, setNodes, onNodesChange] = useNodesState(layoutedNodes);
-    const [edges, setEdges, onEdgesChange] = useEdgesState(layoutedEdges);
 
     // --------------------------------------------------------------------------------------------------
     // Event handler. Allows user to connect two nodes by dragging from on handle to another one
@@ -118,8 +144,7 @@ export function Flow() {
     );
 
     // --------------------------------------------------------------------------------------------------
-    const [menu, setMenu] = useState(null);
-    const ref = useRef(null);
+
     // Event handler. Gets called when user right click on node
     const onNodeContextMenu = useCallback(
         (event: React.MouseEvent, node: Node) => {
@@ -142,30 +167,13 @@ export function Flow() {
     // Close the context menu if it's open whenever the window is clicked.
     const onPaneClick = useCallback(() => setMenu(null), [setMenu]);
 
-    // --------------------------------------------------------------------------------------------------
-    // Fetching data from backend
-    // const { isPending, isError, data, error } = useQuery({
-    //     queryFn: fetchItemsEdges,
-    //     queryKey: ["itemEdges"],
-    // });
+    if (isPending) {
+        return <span>Loading...</span>;
+    }
 
-    // if (isPending) {
-    //     return <span>Loading...</span>;
-    // }
-
-    // if (isError) {
-    //     return <span>Error: {error.message}</span>;
-    // }
-
-    // // We can assume by this point that `isSuccess === true`
-    // // const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(initialNodes, initialEdges);
-    // useEffect(() => {
-    //     if (data !== undefined) {
-    //         const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
-    //         setNodes([...layoutedNodes]);
-    //         setEdges([...layoutedEdges]);
-    //     }
-    // }, [data]);
+    if (isError) {
+        return <span>Error: {error.message}</span>;
+    }
 
     return (
         <>
