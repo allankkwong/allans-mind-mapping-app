@@ -4,17 +4,13 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Node } from "@xyflow/react";
+import type { WorkItemNode } from "./store.ts";
 
-type TaskNodeData = {
-    label: string;
-    currentState?: string;
-};
-
-type TaskDialogProps = {
+type WorkItemDialogProps = {
     isDialogOpen: boolean;
     setDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
-    doubleClickedNode: Node<TaskNodeData> | null;
-    setDoubleClickedNode: React.Dispatch<React.SetStateAction<Node<TaskNodeData> | null>>;
+    doubleClickedNode: WorkItemNode | null;
+    setDoubleClickedNode: React.Dispatch<React.SetStateAction<WorkItemNode | null>>;
 };
 
 export function WorkItemDialog({
@@ -22,7 +18,7 @@ export function WorkItemDialog({
     setDialogOpen,
     doubleClickedNode,
     setDoubleClickedNode,
-}: TaskDialogProps) {
+}: WorkItemDialogProps) {
     return (
         <Dialog
             open={isDialogOpen}

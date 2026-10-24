@@ -16,7 +16,7 @@ export function AddNodeIcon({ ref }) {
         const pane = ref.current.getBoundingClientRect();
 
         const newNode: WorkItemNode = {
-            id: "999",
+            id: "999", // TODO: update to something always unique
             data: { label: "testing", currentState: "unresolved" },
             // TODO: figure out how to set the correct position
             // position: { x: pane.height / 2, y: pane.width / 2 },

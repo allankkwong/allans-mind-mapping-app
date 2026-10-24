@@ -17,7 +17,7 @@ import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore } from "./store.ts";
-import type { PlanningAppState } from "./store.ts";
+import type { PlanningAppState, WorkItemNode } from "./store.ts";
 
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 
@@ -81,7 +81,7 @@ async function fetchItemsEdges() {
 
 export function Flow() {
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
-    const [doubleClickedNode, setDoubleClickedNode] = useState<Node | null>(null);
+    const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
     // When any changes occur to the nodes or edges, Flow gets re-rendered
     const { nodes, setNodes, edges, setEdges, onNodesChange, onEdgesChange } = usePlanningAppStore();

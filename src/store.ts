@@ -11,9 +11,7 @@ import {
     InternalNode,
 } from "@xyflow/react";
 import { create } from "zustand";
-import { nanoid } from "nanoid/non-secure";
 
-// import { MindMapNode } from "./types";
 export type CurrentState = "unresolved" | "resolved" | "later";
 
 export type WorkItemNodeData = {
