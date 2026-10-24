@@ -17,6 +17,7 @@ import dagre from "@dagrejs/dagre";
 import { ContextMenu } from "./ContextMenu.tsx";
 import { TaskDialog } from "./TaskDialog.tsx";
 import { useQuery } from "@tanstack/react-query";
+import { AddTaskIcon } from "./AddTaskIcon.tsx";
 
 // type Menu = {};
 
@@ -25,6 +26,8 @@ const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 const NODE_WIDTH: number = 172;
 const NODE_HEIGHT: number = 36;
 
+type Direction = "TB" | "BT" | "LR" | "RL";
+
 /**
  * Calculates the position of each node and edge
  * @param nodes a list of nodes (without positions)
@@ -32,7 +35,7 @@ const NODE_HEIGHT: number = 36;
  * @param direction direction of the graph
  * @returns an object which has a list of nodes and edges with their respective positions
  */
-function getLayoutedElements(nodes: Node[], edges: Edge[], direction: string = "TB") {
+function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Direction = "TB") {
     const isHorizontal: boolean = direction === "LR";
     dagreGraph.setGraph({ rankdir: direction });
 
@@ -80,7 +83,7 @@ export function Flow() {
     const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
     const [menu, setMenu] = useState(null);
-    const ref = useRef(null);
+    const ref: React.Ref<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
     // --------------------------------------------------------------------------------------------------
     // Fetching data from backend
     const { isPending, isError, data, error } = useQuery({
@@ -199,6 +202,7 @@ export function Flow() {
                     </Panel>
                     <Background />
                     {menu && <ContextMenu onClick={onPaneClick} {...menu} />}
+                    <AddTaskIcon />
                 </ReactFlow>
             </div>
             <TaskDialog
