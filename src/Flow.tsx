@@ -15,7 +15,7 @@ import { useShallow } from "zustand/react/shallow";
 import { ContextMenu } from "./ContextMenu.tsx";
 import { TaskDialog } from "./TaskDialog.tsx";
 import { useQuery } from "@tanstack/react-query";
-import { AddTaskIcon } from "./AddTaskIcon.tsx";
+import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState } from "./store.ts";
 
@@ -106,10 +106,6 @@ export function Flow() {
 
         const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
 
-        console.log("data:", data);
-        console.log("layoutedNodes:", layoutedNodes);
-        console.log("layoutedEdges:", layoutedEdges);
-
         setNodes(layoutedNodes);
         setEdges(layoutedEdges);
     }, [data, setNodes, setEdges]);
@@ -162,6 +158,8 @@ export function Flow() {
             // Calculate position of the context menu. We want to make sure it
             // doesn't get positioned off-screen.
             const pane = ref.current.getBoundingClientRect();
+            console.log("FlowHeight:", pane.height);
+            console.log("FlowWidth:", pane.width);
             setMenu({
                 id: node.id,
                 top: event.clientY < pane.height - 200 && event.clientY,
@@ -210,7 +208,7 @@ export function Flow() {
                     </Panel>
                     <Background />
                     {menu && <ContextMenu onClick={onPaneClick} {...menu} />}
-                    <AddTaskIcon />
+                    {/* <AddTaskIcon /> */}
                 </ReactFlow>
             </div>
             <TaskDialog
@@ -219,6 +217,7 @@ export function Flow() {
                 doubleClickedNode={doubleClickedNode}
                 setDoubleClickedNode={setDoubleClickedNode}
             />
+            <AddNodeIcon ref={ref} />
         </>
     );
 }
