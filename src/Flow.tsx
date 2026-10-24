@@ -13,7 +13,7 @@ import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 
 import { ContextMenu } from "./ContextMenu.tsx";
-import { TaskDialog } from "./TaskDialog.tsx";
+import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore } from "./store.ts";
@@ -211,7 +211,7 @@ export function Flow() {
                     {/* <AddTaskIcon /> */}
                 </ReactFlow>
             </div>
-            <TaskDialog
+            <WorkItemDialog
                 isDialogOpen={isDialogOpen}
                 setDialogOpen={setDialogOpen}
                 doubleClickedNode={doubleClickedNode}

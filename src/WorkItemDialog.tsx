@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Node } from "@xyflow/react";
 
@@ -16,7 +17,12 @@ type TaskDialogProps = {
     setDoubleClickedNode: React.Dispatch<React.SetStateAction<Node<TaskNodeData> | null>>;
 };
 
-export function TaskDialog({ isDialogOpen, setDialogOpen, doubleClickedNode, setDoubleClickedNode }: TaskDialogProps) {
+export function WorkItemDialog({
+    isDialogOpen,
+    setDialogOpen,
+    doubleClickedNode,
+    setDoubleClickedNode,
+}: TaskDialogProps) {
     return (
         <Dialog
             open={isDialogOpen}
@@ -30,12 +36,20 @@ export function TaskDialog({ isDialogOpen, setDialogOpen, doubleClickedNode, set
             <form>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader>
-                        <DialogTitle>{doubleClickedNode?.data?.label ?? "Task"}</DialogTitle>{" "}
+                        <DialogTitle>Edit Work Item</DialogTitle>
                     </DialogHeader>
                     <FieldGroup>
                         <Field>
+                            <FieldLabel htmlFor="work-item">Work Item Description</FieldLabel>
+                            <Input
+                                id="work-item"
+                                name="work-item"
+                                defaultValue={doubleClickedNode?.data?.label ?? "My Work Item"}
+                            />
+                        </Field>
+                        <Field>
                             <FieldLabel htmlFor="notes">Notes</FieldLabel>
-                            <Textarea id="notes" placeholder="Type your notes here." />
+                            <Textarea id="notes" placeholder="Enter your notes here." />
                         </Field>
                     </FieldGroup>
                     <DialogFooter>
