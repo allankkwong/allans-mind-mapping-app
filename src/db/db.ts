@@ -58,11 +58,7 @@ if (!itemsTableExists && !pcrTableExists) {
     `,
     );
 
-    initializeTasks();
-}
-
-// Seed tasks
-function initializeTasks(): void {
+    // seed database
     const updateItems = db.prepare("INSERT INTO items (label, current_state) VALUES (?, ?)");
     updateItems.run("lose weight", "unresolved");
     updateItems.run("exercise", "resolved");
@@ -72,6 +68,7 @@ function initializeTasks(): void {
     updateEdges.run(1, 2);
     updateEdges.run(1, 3);
 }
+
 type CurrentState = "unresolved" | "resolved" | "later";
 
 const ItemSchema = z.strictObject({
@@ -136,4 +133,9 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
         nodes: nodes,
         edges: edges,
     };
+}
+
+function addItem(label, currentState) {
+    const updateItem = db.prepare("INSERT INTO items (label, current_state) VALUES (?, ?)");
+    updateItem.run(label, currentState);
 }
