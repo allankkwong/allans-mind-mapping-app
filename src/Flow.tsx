@@ -5,21 +5,19 @@ import {
     addEdge,
     ConnectionLineType,
     Panel,
-    useNodesState,
-    useEdgesState,
     type Node,
     type Edge,
     type NodeMouseHandler,
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
+import { useShallow } from "zustand/react/shallow";
 
-// import { initialNodes, initialEdges } from "./initialElements.ts";
 import { ContextMenu } from "./ContextMenu.tsx";
 import { TaskDialog } from "./TaskDialog.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { AddTaskIcon } from "./AddTaskIcon.tsx";
-
-// type Menu = {};
+import { usePlanningAppStore } from "./store.ts";
+import type { PlanningAppState } from "./store.ts";
 
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 
@@ -73,14 +71,24 @@ function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Direction 
 async function fetchItemsEdges() {
     return await window.electronAPI.getItemsEdges();
 }
+// const selector = (state: PlanningAppState) => ({
+//     nodes: state.nodes,
+//     edges: state.edges,
+//     onNodesChange: state.onNodesChange,
+//     onEdgesChange: state.onEdgesChange,
+//     addChildNode: state.addChildNode,
+// });
 
 export function Flow() {
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<Node | null>(null);
 
     // When any changes occur to the nodes or edges, Flow gets re-rendered
-    const [nodes, setNodes, onNodesChange] = useNodesState([]);
-    const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+    const { nodes, setNodes, edges, setEdges, onNodesChange, onEdgesChange } = usePlanningAppStore();
+    // TODO: when the app is completed, replace the line above with below AND update the selector above
+    // const { nodes, setNodes, edges, setEdges, onNodesChange, onEdgesChange } = usePlanningAppStore(
+    //     useShallow(selector),
+    // );
 
     const [menu, setMenu] = useState(null);
     const ref: React.Ref<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
