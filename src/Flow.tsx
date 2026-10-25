@@ -11,10 +11,10 @@ import {
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
-
-import { ContextMenu } from "./ContextMenu.tsx";
-import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { useQuery } from "@tanstack/react-query";
+
+import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
+import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState, WorkItemNode } from "./store.ts";
@@ -60,7 +60,21 @@ export function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Dir
                 y: nodeWithPosition.y - NODE_HEIGHT / 2,
             },
         };
-
+        // update new color based on node.data.currentState
+        newNode.style = {
+            color: "black",
+        };
+        switch (newNode.data.currentState) {
+            case "unresolved":
+                newNode.style.backgroundColor = "yellow";
+                break;
+            case "resolved":
+                newNode.style.backgroundColor = "green";
+                break;
+            case "later":
+                newNode.style.backgroundColor = "red";
+                break;
+        }
         return newNode;
     });
 
@@ -169,6 +183,11 @@ export function Flow() {
     // Close the context menu if it's open whenever the window is clicked.
     const onPaneClick = useCallback(() => setMenu(null), [setMenu]);
 
+    useEffect(() => {
+        console.log("nodes: ", nodes);
+        console.log("edges: ", edges);
+    });
+
     if (isPending) {
         return <span>Loading...</span>;
     }
@@ -203,7 +222,7 @@ export function Flow() {
                         </button>
                     </Panel>
                     <Background />
-                    {menu && <ContextMenu onClick={onPaneClick} {...menu} />}
+                    {menu && <WorkItemContextMenu onClick={onPaneClick} {...menu} />}
                     {/* <AddTaskIcon /> */}
                 </ReactFlow>
             </div>

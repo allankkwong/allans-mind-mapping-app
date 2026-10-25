@@ -13,12 +13,15 @@ import {
 import { create } from "zustand";
 
 import { getLayoutedElements } from "./Flow.tsx";
+import { getGraph, setAllAncestorsToUnresolved } from "./utils/getGraph.ts";
 
 export type CurrentState = "unresolved" | "resolved" | "later";
 
 export type WorkItemNodeData = {
     label: string;
-    currentState: string;
+    currentState: CurrentState;
+    parents: WorkItemNode[];
+    children: WorkItemNode[];
 };
 
 export type WorkItemNode = Node<WorkItemNodeData>;
@@ -31,6 +34,7 @@ export type PlanningAppState = {
     setEdges: (edges: Edge[]) => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
     onEdgesChange: OnEdgesChange;
+    setWorkItemCurrentState: (clickedNode: WorkItemNode, newState: CurrentState) => void;
     updateNodeLabel: (nodeId: string, label: string) => void;
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
 };
@@ -54,6 +58,35 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         set({
             edges: applyEdgeChanges(changes, get().edges),
         });
+    },
+    setWorkItemCurrentState: (clickedNode: WorkItemNode, newState: CurrentState) => {
+        // 1. Create graph
+
+        switch (newState) {
+            case "unresolved":
+                /**
+                 * set newState to "unresolved"
+                 * set all of its ancestors to "unresolved"
+                 */
+                // const clonedNodes = structuredClone(get().nodes);
+                // const graph = new Graph(clonedNodes, get().edges);
+                const graph = getGraph(get().nodes, get().edges);
+                setAllAncestorsToUnresolved(clickedNode); // TODO: fix this!!!!!!!!!
+                get().updateLayout(get().nodes, get().edges);
+                break;
+            case "resolved":
+                /**
+                 * set newState to "resolved"
+                 */
+                // setNodes([])
+                break;
+            case "later":
+                /**
+                 * check if currentNode is a child node or not
+                 * set all of its ancestors to "unresolved"
+                 */
+                break;
+        }
     },
     updateNodeLabel: (nodeId: string, label: string) => {
         set({
