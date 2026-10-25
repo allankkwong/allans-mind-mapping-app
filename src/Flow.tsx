@@ -33,7 +33,7 @@ type Direction = "TB" | "BT" | "LR" | "RL";
  * @param direction direction of the graph
  * @returns an object which has a list of nodes and edges with their respective positions
  */
-function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Direction = "TB") {
+export function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Direction = "TB") {
     const isHorizontal: boolean = direction === "LR";
     dagreGraph.setGraph({ rankdir: direction });
 
@@ -66,30 +66,31 @@ function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Direction 
 
     return { nodes: newNodes, edges };
 }
-// const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(initialNodes, initialEdges);
 
 async function fetchItemsEdges() {
     return await window.electronAPI.getItemsEdges();
 }
-// const selector = (state: PlanningAppState) => ({
-//     nodes: state.nodes,
-//     edges: state.edges,
-//     onNodesChange: state.onNodesChange,
-//     onEdgesChange: state.onEdgesChange,
-//     addChildNode: state.addChildNode,
-// });
+
+const selector = (state: PlanningAppState) => ({
+    nodes: state.nodes,
+    setNodes: state.setNodes,
+    edges: state.edges,
+    setEdges: state.setEdges,
+    updateLayout: state.updateLayout,
+    onNodesChange: state.onNodesChange,
+    onEdgesChange: state.onEdgesChange,
+});
 
 export function Flow() {
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
-    // When any changes occur to the nodes or edges, Flow gets re-rendered
-    const { nodes, setNodes, edges, setEdges, onNodesChange, onEdgesChange } = usePlanningAppStore();
-    // TODO: when the app is completed, replace the line above with below AND update the selector above
-    // const { nodes, setNodes, edges, setEdges, onNodesChange, onEdgesChange } = usePlanningAppStore(
-    //     useShallow(selector),
-    // );
+    // --------------------------------------------------------------------------------------------------
+    const { nodes, setNodes, edges, setEdges, updateLayout, onNodesChange, onEdgesChange } = usePlanningAppStore(
+        useShallow(selector),
+    );
 
+    // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
     const ref: React.Ref<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
     // --------------------------------------------------------------------------------------------------
@@ -105,7 +106,6 @@ export function Flow() {
         }
 
         const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
-
         setNodes(layoutedNodes);
         setEdges(layoutedEdges);
     }, [data, setNodes, setEdges]);
@@ -139,10 +139,7 @@ export function Flow() {
     // Event handler. Gets called when user changes between vertical and horizontal layout
     const onLayout = useCallback(
         (direction) => {
-            const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(nodes, edges, direction);
-
-            setNodes([...layoutedNodes]);
-            setEdges([...layoutedEdges]);
+            updateLayout(nodes, edges, direction);
         },
         [nodes, edges],
     );
@@ -158,8 +155,7 @@ export function Flow() {
             // Calculate position of the context menu. We want to make sure it
             // doesn't get positioned off-screen.
             const pane = ref.current.getBoundingClientRect();
-            console.log("FlowHeight:", pane.height);
-            console.log("FlowWidth:", pane.width);
+
             setMenu({
                 id: node.id,
                 top: event.clientY < pane.height - 200 && event.clientY,
@@ -217,7 +213,7 @@ export function Flow() {
                 doubleClickedNode={doubleClickedNode}
                 setDoubleClickedNode={setDoubleClickedNode}
             />
-            <AddNodeIcon ref={ref} />
+            <AddNodeIcon />
         </>
     );
 }

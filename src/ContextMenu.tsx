@@ -1,27 +1,47 @@
 import { useCallback } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useReactFlow } from "@xyflow/react";
+import { type Edge } from "@xyflow/react";
+import { usePlanningAppStore } from "./store.ts";
+import type { PlanningAppState, WorkItemNode } from "./store.ts";
 
-export function ContextMenu({ id, top, left, right, bottom, ...props }) {
-    const { getNode, setNodes, addNodes, setEdges } = useReactFlow();
+const selector = (state: PlanningAppState) => ({
+    nodes: state.nodes,
+    setNodes: state.setNodes,
+    edges: state.edges,
+    setEdges: state.setEdges,
+    updateLayout: state.updateLayout,
+});
+
+type ContextMenuProps = {
+    id: string;
+    top: number;
+    left: number;
+    right: number;
+    bottom: number;
+};
+
+export function ContextMenu({ id, top, left, right, bottom, ...props }: ContextMenuProps) {
+    const { getNode } = useReactFlow();
+    const { nodes, setNodes, edges, setEdges, updateLayout } = usePlanningAppStore(useShallow(selector));
+
     const duplicateNode = useCallback(() => {
-        const node = getNode(id);
-        const position = {
-            x: node.position.x + 50,
-            y: node.position.y + 50,
+        const originalNode = getNode(id);
+
+        const newNode: WorkItemNode = {
+            id: "1000", // TODO: update to something always unique
+            data: { label: originalNode.data.label, currentState: "unresolved" },
+            position: { x: 0, y: 0 },
         };
 
-        addNodes({
-            ...node,
-            selected: false,
-            dragging: false,
-            id: `${node.id}-copy`,
-            position,
-        });
-    }, [id, getNode, addNodes]);
+        updateLayout([...nodes, newNode], edges);
+    }, [id, getNode]);
 
     const deleteNode = useCallback(() => {
-        setNodes((nodes) => nodes.filter((node) => node.id !== id));
-        setEdges((edges) => edges.filter((edge) => edge.source !== id));
+        const remainingNodes: WorkItemNode[] = nodes.filter((node) => node.id !== id);
+        const remainingEdges: Edge[] = edges.filter((edge) => edge.source !== id);
+
+        updateLayout(remainingNodes, remainingEdges);
     }, [id, setNodes, setEdges]);
 
     return (

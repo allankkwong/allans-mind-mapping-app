@@ -12,6 +12,8 @@ import {
 } from "@xyflow/react";
 import { create } from "zustand";
 
+import { getLayoutedElements } from "./Flow.tsx";
+
 export type CurrentState = "unresolved" | "resolved" | "later";
 
 export type WorkItemNodeData = {
@@ -24,6 +26,7 @@ export type WorkItemNode = Node<WorkItemNodeData>;
 export type PlanningAppState = {
     nodes: WorkItemNode[];
     edges: Edge[];
+    updateLayout: (nodes: WorkItemNode[], edges: Edge[]) => void;
     setNodes: (nodes: WorkItemNode[]) => void;
     setEdges: (edges: Edge[]) => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
@@ -37,6 +40,11 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
     edges: [],
     setNodes: (nodes) => set({ nodes }),
     setEdges: (edges) => set({ edges }),
+    updateLayout: (nodes: WorkItemNode[], edges: Edge[]) => {
+        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(nodes, edges);
+        get().setNodes([...layoutedNodes]);
+        get().setEdges([...layoutedEdges]);
+    },
     onNodesChange: (changes: NodeChange<WorkItemNode>[]) => {
         set({
             nodes: applyNodeChanges<WorkItemNode>(changes, get().nodes),
