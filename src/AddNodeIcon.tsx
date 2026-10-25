@@ -4,7 +4,6 @@ import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState, WorkItemNode } from "./store.ts";
-import { getLayoutedElements } from "./Flow.tsx";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,

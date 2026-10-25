@@ -105,9 +105,7 @@ export function Flow() {
             return;
         }
 
-        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(data.nodes, data.edges);
-        setNodes(layoutedNodes);
-        setEdges(layoutedEdges);
+        updateLayout(data.nodes, data.edges);
     }, [data, setNodes, setEdges]);
 
     // --------------------------------------------------------------------------------------------------
@@ -158,6 +156,8 @@ export function Flow() {
 
             setMenu({
                 id: node.id,
+
+                // if the statement on the LEFT of && return false, CSS will ignore this property
                 top: event.clientY < pane.height - 200 && event.clientY,
                 left: event.clientX < pane.width - 200 && event.clientX,
                 right: event.clientX >= pane.width - 200 && pane.width - event.clientX,
