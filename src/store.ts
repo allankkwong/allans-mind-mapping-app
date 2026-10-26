@@ -63,30 +63,41 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         // 1. Create graph
 
         switch (newState) {
-            case CurrentState.UNRESOLVED:
+            case CurrentState.UNRESOLVED: {
                 /**
                  * set newState to "unresolved"
                  * set all of its ancestors to "unresolved"
                  */
-                // const clonedNodes = structuredClone(get().nodes);
-                // const graph = new Graph(clonedNodes, get().edges);
                 const graph = getGraph(get().nodes, get().edges);
-                setAllAncestorsToUnresolved(clickedNode); // TODO: fix this!!!!!!!!!
-                // get().updateLayout(get().nodes, get().edges);
-                get().setNodes([...get().nodes]);
+                setAllAncestorsToUnresolved(clickedNode);
+                get().updateLayout(get().nodes, get().edges);
                 break;
-            case CurrentState.RESOLVED:
+            }
+            case CurrentState.RESOLVED: {
                 /**
                  * set newState to "resolved"
                  */
-                // setNodes([])
+                clickedNode.data.currentState = CurrentState.RESOLVED;
+                get().updateLayout(get().nodes, get().edges);
                 break;
-            case CurrentState.LATER:
+            }
+            case CurrentState.LATER: {
                 /**
                  * check if currentNode is a child node or not
                  * set all of its ancestors to "unresolved"
                  */
+                const graph = getGraph(get().nodes, get().edges);
+                setAllAncestorsToUnresolved(clickedNode);
+
+                // For the node user clicked on: set it to "LATER"
+                clickedNode.data.currentState = CurrentState.LATER;
+
+                get().updateLayout(get().nodes, get().edges);
                 break;
+            }
+            default: {
+                console.error("Invalid currentState");
+            }
         }
     },
     updateNodeLabel: (nodeId: string, label: string) => {

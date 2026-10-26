@@ -4,15 +4,12 @@ import { Edge } from "@xyflow/react";
 import { CurrentState } from "@/types/currentState.ts";
 
 export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
-    console.log("nodesParam:", JSON.stringify(nodes, null, 2));
-    console.log("edgesParam:", JSON.stringify(edges, null, 2));
     const adjacencyList = {};
     for (const node of nodes) {
         adjacencyList[node.id] = node;
         node.data.children = [];
         node.data.parents = [];
     }
-    console.log("adjacencyList_BEFORE:", adjacencyList);
 
     // Create children array for each node
     for (const edge of edges) {
@@ -23,7 +20,6 @@ export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
         const targetNode = adjacencyList[targetId];
         sourceNode.data.children.push(targetNode);
     }
-    console.log("adjacencyList_CHILDREN:", adjacencyList);
 
     // Create parents array for each node
     for (const edge of edges) {
@@ -35,7 +31,6 @@ export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
 
         targetNode.data.parents.push(sourceNode);
     }
-    console.log("adjacencyList_PARENTS:", adjacencyList);
 
     return adjacencyList;
 }
@@ -44,8 +39,6 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode) {
     const visitedNodesSet = new Set<WorkItemNode>();
 
     function helper(currentNode: WorkItemNode) {
-        console.log("currentNode:", currentNode);
-
         visitedNodesSet.add(currentNode);
         // Visit operation for currentNode
         currentNode.data.currentState = CurrentState.UNRESOLVED;
@@ -59,7 +52,6 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode) {
         }
     }
     helper(node);
-    console.log(JSON.stringify(visitedNodesSet, null, 2));
 }
 /**
  * 

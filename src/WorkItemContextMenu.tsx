@@ -23,10 +23,19 @@ type ContextMenuProps = {
     right: number;
     bottom: number;
 };
-function isLeafNode(edges: Edge[], id: string) {
+
+/**
+ * Checks whether a node specified by its ID is a leaf node
+ * @param edges the list of all edges in the graph
+ * @param id the node's ID
+ * @returns true if the node is a leaf node; false otherwise
+ */
+function isLeafNode(edges: Edge[], id: string): boolean {
+    // If arr.find cannot find an element that satisfies the condition, then it returns undefined
     const answer = edges.find((edge) => edge.source === id);
-    return typeof answer !== "undefined";
+    return typeof answer === "undefined";
 }
+
 export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: ContextMenuProps) {
     const { getNode } = useReactFlow();
     const { nodes, setNodes, edges, setEdges, updateLayout, setWorkItemCurrentState } = usePlanningAppStore(
@@ -70,12 +79,24 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
         <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
             <button onClick={duplicateNode}>duplicate</button>
             <button onClick={deleteNode}>delete</button>
-            {/* <button onClick={handleUnresolvedButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.UNRESOLVED}> */}
-            <button onClick={handleUnresolvedButtonClick}>Set state to CurrentState.UNRESOLVED</button>
-            {/* <button onClick={handleResolvedButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.RESOLVED}> */}
-            <button onClick={handleResolvedButtonClick}>Set state to CurrentState.RESOLVED</button>
-            {/* <button onClick={handleLaterButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.LATER}> */}
-            <button onClick={handleLaterButtonClick}>Set state to CurrentState.LATER</button>
+            <button
+                onClick={handleUnresolvedButtonClick}
+                disabled={notLeafNode || currentNodeState === CurrentState.UNRESOLVED}
+            >
+                Set state to UNRESOLVED
+            </button>
+            {/* <button onClick={handleUnresolvedButtonClick}>Set state to CurrentState.UNRESOLVED</button> */}
+            <button
+                onClick={handleResolvedButtonClick}
+                disabled={notLeafNode || currentNodeState === CurrentState.RESOLVED}
+            >
+                Set state to RESOLVED
+            </button>
+            {/* <button onClick={handleResolvedButtonClick}>Set state to CurrentState.RESOLVED</button> */}
+            <button onClick={handleLaterButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.LATER}>
+                Set state to LATER
+            </button>
+            {/* <button onClick={handleLaterButtonClick}>Set state to CurrentState.LATER</button> */}
         </div>
     );
 }
