@@ -13,7 +13,7 @@ import {
 import { create } from "zustand";
 
 import { configureGraphElements } from "./Flow.tsx";
-import { getGraph, setAllAncestorsToUnresolved } from "./utils/getGraph.ts";
+import { getGraph as createGraph, setAllAncestorsToUnresolved, setAncestorsToResolved } from "./utils/getGraph.ts";
 import { CurrentState } from "@/types/currentState.ts";
 
 export type WorkItemNodeData = {
@@ -60,24 +60,17 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         });
     },
     setWorkItemCurrentState: (clickedNode: WorkItemNode, newState: CurrentState) => {
-        // 1. Create graph
+        // 1. Create a new Graph for traversal
+        const graph = createGraph(get().nodes, get().edges);
 
         switch (newState) {
-            case CurrentState.UNRESOLVED: {
-                /**
-                 * set newState to "unresolved"
-                 * set all of its ancestors to "unresolved"
-                 */
-                const graph = getGraph(get().nodes, get().edges);
-                setAllAncestorsToUnresolved(clickedNode);
+            case CurrentState.UNRESOLVED || CurrentState.LATER: {
+                setAllAncestorsToUnresolved(clickedNode, CurrentState.UNRESOLVED);
                 get().updateLayout(get().nodes, get().edges);
                 break;
             }
             case CurrentState.RESOLVED: {
-                /**
-                 * set newState to "resolved"
-                 */
-                clickedNode.data.currentState = CurrentState.RESOLVED;
+                setAncestorsToResolved(clickedNode);
                 get().updateLayout(get().nodes, get().edges);
                 break;
             }
@@ -86,12 +79,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
                  * check if currentNode is a child node or not
                  * set all of its ancestors to "unresolved"
                  */
-                const graph = getGraph(get().nodes, get().edges);
-                setAllAncestorsToUnresolved(clickedNode);
-
-                // For the node user clicked on: set it to "LATER"
-                clickedNode.data.currentState = CurrentState.LATER;
-
+                setAllAncestorsToUnresolved(clickedNode, CurrentState.LATER);
                 get().updateLayout(get().nodes, get().edges);
                 break;
             }

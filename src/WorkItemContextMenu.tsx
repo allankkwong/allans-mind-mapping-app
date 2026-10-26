@@ -85,18 +85,15 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
             >
                 Set state to UNRESOLVED
             </button>
-            {/* <button onClick={handleUnresolvedButtonClick}>Set state to CurrentState.UNRESOLVED</button> */}
             <button
                 onClick={handleResolvedButtonClick}
                 disabled={notLeafNode || currentNodeState === CurrentState.RESOLVED}
             >
                 Set state to RESOLVED
             </button>
-            {/* <button onClick={handleResolvedButtonClick}>Set state to CurrentState.RESOLVED</button> */}
             <button onClick={handleLaterButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.LATER}>
                 Set state to LATER
             </button>
-            {/* <button onClick={handleLaterButtonClick}>Set state to CurrentState.LATER</button> */}
         </div>
     );
 }

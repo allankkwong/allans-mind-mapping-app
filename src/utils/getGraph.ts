@@ -2,6 +2,7 @@ import { WorkItemNode } from "@/store";
 import { Edge } from "@xyflow/react";
 
 import { CurrentState } from "@/types/currentState.ts";
+import { Queue } from "@/utils/Queue.ts";
 
 export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
     const adjacencyList = {};
@@ -35,23 +36,76 @@ export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
     return adjacencyList;
 }
 
-export function setAllAncestorsToUnresolved(node: WorkItemNode) {
+/**
+ * This function can only be called when the user set a node's current state to UNRESOLVED or LATER
+ * 1. Set the node the user manually set to UNRESOLVED / LATER, depending on the user's decision
+ * 2. Set all of its ancestors to UNRESOLVED
+ *
+ * @param node the node which the user manually set to RESOLVED
+ */
+export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCurrentState: CurrentState): void {
     const visitedNodesSet = new Set<WorkItemNode>();
 
-    function helper(currentNode: WorkItemNode) {
+    function dfsHelper(currentNode: WorkItemNode) {
         visitedNodesSet.add(currentNode);
         // Visit operation for currentNode
+        // Set itself to UNRESOLVED
+
+        // Note: For the case where the user manually set the node to LATER, I still need to set it to UNRESOLVED first
+        // so that the recursion works.
         currentNode.data.currentState = CurrentState.UNRESOLVED;
 
         for (const parent of currentNode.data.parents) {
-            console.log("parent:", parent);
-
             if (!visitedNodesSet.has(parent)) {
-                helper(parent);
+                dfsHelper(parent);
             }
         }
     }
-    helper(node);
+    dfsHelper(node);
+
+    if (clickedNodeNewCurrentState === CurrentState.LATER) {
+        // After the recursion is over, if the user manually set the node to LATER,
+        // I need to manually set it back to LATER
+        node.data.currentState = CurrentState.LATER;
+    }
+}
+
+/**
+ * This function can only be called when the user set a node's current state to RESOLVED
+ * 1. Set the node the user manually set to RESOLVED
+ * 2. For all of its ancestors, only automatically set to RESOLVED if all of its children have already been RESOLVED
+ * @param node the node which the user manually set to RESOLVED
+ */
+export function setAncestorsToResolved(node: WorkItemNode): void {
+    function isAllChildrenResolved(n: WorkItemNode): boolean {
+        return n.data.children.every((child: WorkItemNode) => child.data.currentState === CurrentState.RESOLVED);
+    }
+
+    const queue = new Queue<WorkItemNode>();
+    queue.enqueue(node);
+
+    const visitedNodesSet = new Set<WorkItemNode>();
+    visitedNodesSet.add(node);
+
+    while (!queue.isEmpty()) {
+        const firstItem = queue.dequeue();
+
+        // Visit operation on first item in queue
+        // Set its current state to RESOLVED
+        firstItem.data.currentState = CurrentState.RESOLVED;
+
+        for (const parent of node.data.parents) {
+            if (!visitedNodesSet.has(parent) && isAllChildrenResolved(parent)) {
+                // if:
+                //    1. the current parent node has not been visited yet, AND
+                //    2. all children of this parent node have a currentState of RESOLVED,
+                // then:
+                //    we add it to the queue to set it's current state to RESOLVED
+                queue.enqueue(parent);
+                visitedNodesSet.add(parent);
+            }
+        }
+    }
 }
 /**
  * 
