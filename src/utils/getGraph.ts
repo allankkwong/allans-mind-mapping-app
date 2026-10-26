@@ -1,6 +1,8 @@
 import { WorkItemNode } from "@/store";
 import { Edge } from "@xyflow/react";
 
+import { CurrentState } from "@/types/currentState.ts";
+
 export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
     const adjacencyList = {};
     for (const node of nodes) {
@@ -34,7 +36,7 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode) {
 
         visitedNodesSet.add(currentNode);
         // Visit operation for currentNode
-        currentNode.data.currentState = "unresolved";
+        currentNode.data.currentState = CurrentState.UNRESOLVED;
 
         for (const parent of currentNode.data.parents) {
             console.log("parent:", parent);

@@ -2,7 +2,10 @@ import Database from "better-sqlite3";
 import path from "path";
 import { app } from "electron";
 import type { Edge, Node, XYPosition } from "@xyflow/react";
-import { z } from "zod";
+
+import { CurrentState } from "@/types/currentState.ts";
+
+import { WorkItemSchemaDB, WorkItemDB, ParentChildRelationshipSchemaDB, ParentChildRelationshipDB } from "@/schema.ts";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
@@ -38,8 +41,8 @@ if (!itemsTableExists && !pcrTableExists) {
     CREATE TABLE IF NOT EXISTS items (
     id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
     label TEXT NOT NULL, 
-    current_state TEXT NOT NULL DEFAULT 'unresolved'
-        CHECK (current_state IN ('unresolved', 'resolved', 'later')), 
+    current_state TEXT NOT NULL DEFAULT 'UNRESOLVED'
+        CHECK (current_state IN ('UNRESOLVED', 'RESOLVED', 'LATER')), 
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, 
     last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
     `,
@@ -48,43 +51,26 @@ if (!itemsTableExists && !pcrTableExists) {
     db.exec(
         `
     CREATE TABLE IF NOT EXISTS parent_child_relationships (
-    pcr_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-    parent_id INTEGER NOT NULL,
-    child_id INTEGER NOT NULL,
-    FOREIGN KEY (parent_id)
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    source INTEGER NOT NULL,
+    target INTEGER NOT NULL,
+    FOREIGN KEY (source)
         REFERENCES items(id),
-    FOREIGN KEY (child_id)
+    FOREIGN KEY (target)
         REFERENCES items(id))
     `,
     );
 
     // seed database
     const updateItems = db.prepare("INSERT INTO items (label, current_state) VALUES (?, ?)");
-    updateItems.run("lose weight", "unresolved");
-    updateItems.run("exercise", "resolved");
-    updateItems.run("on diet", "unresolved");
+    updateItems.run("lose weight", CurrentState.UNRESOLVED);
+    updateItems.run("exercise", CurrentState.RESOLVED);
+    updateItems.run("on diet", CurrentState.LATER);
 
-    const updateEdges = db.prepare("INSERT INTO parent_child_relationships (parent_id, child_id) VALUES (?, ?)");
+    const updateEdges = db.prepare("INSERT INTO parent_child_relationships (source, target) VALUES (?, ?)");
     updateEdges.run(1, 2);
     updateEdges.run(1, 3);
 }
-
-type CurrentState = "unresolved" | "resolved" | "later";
-
-const ItemSchema = z.strictObject({
-    id: z.int().positive(),
-    label: z.string(),
-    current_state: z.enum(["unresolved", "resolved", "later"]),
-});
-
-type Item = z.infer<typeof ItemSchema>;
-
-const PcrSchema = z.strictObject({
-    pcr_id: z.int().positive(),
-    parent_id: z.int().positive(),
-    child_id: z.int().positive(),
-});
-type Pcr = z.infer<typeof PcrSchema>;
 
 type ItemsEdges = {
     nodes: Node[];
@@ -99,13 +85,13 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
         .prepare("SELECT id, label, current_state FROM items")
         .all()
         .map((item) => {
-            ItemSchema.parse(item);
-            const assertedNode = item as Item;
+            WorkItemSchemaDB.parse(item);
+            const assertedWorkItemSchema = item as WorkItemDB;
             return {
-                id: String(assertedNode.id),
+                id: String(assertedWorkItemSchema.id),
                 data: {
-                    label: assertedNode.label,
-                    currentState: assertedNode.current_state,
+                    label: assertedWorkItemSchema.label,
+                    currentState: assertedWorkItemSchema.current_state,
                 },
                 position,
             };
@@ -115,12 +101,12 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
         .prepare("SELECT * FROM parent_child_relationships")
         .all()
         .map((pcr) => {
-            PcrSchema.parse(pcr);
-            const assertedPcr = pcr as Pcr;
+            ParentChildRelationshipSchemaDB.parse(pcr);
+            const assertedParentChildRelationship = pcr as ParentChildRelationshipDB;
             return {
-                id: String(assertedPcr.pcr_id),
-                source: String(assertedPcr.parent_id),
-                target: String(assertedPcr.child_id),
+                id: String(assertedParentChildRelationship.id),
+                source: String(assertedParentChildRelationship.source),
+                target: String(assertedParentChildRelationship.target),
                 type: edgeType,
                 animated: true,
             };

@@ -1,13 +1,14 @@
 import { z } from "zod";
 
-export type CurrentState = "unresolved" | "resolved" | "later";
+import { CurrentState } from "./types/currentState";
 
+// TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({
     id: z.int().positive(),
     label: z.string(),
-    current_state: z.enum(["unresolved", "resolved", "later"]),
-    created_at: z.iso.datetime(),
-    last_updated: z.iso.datetime(),
+    current_state: z.enum(CurrentState),
+    // created_at: z.string(),
+    // last_updated: z.string(),
 });
 
 export type WorkItemDB = z.infer<typeof WorkItemSchemaDB>;

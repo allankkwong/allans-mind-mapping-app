@@ -18,6 +18,7 @@ import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState, WorkItemNode } from "./store.ts";
+import { CurrentState } from "@/types/currentState.ts";
 
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 
@@ -65,13 +66,13 @@ export function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Dir
             color: "black",
         };
         switch (newNode.data.currentState) {
-            case "unresolved":
+            case CurrentState.UNRESOLVED:
                 newNode.style.backgroundColor = "yellow";
                 break;
-            case "resolved":
+            case CurrentState.RESOLVED:
                 newNode.style.backgroundColor = "green";
                 break;
-            case "later":
+            case CurrentState.LATER:
                 newNode.style.backgroundColor = "red";
                 break;
         }

@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState, WorkItemNode } from "./store.ts";
+import { CurrentState } from "@/types/currentState.ts";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
@@ -17,7 +18,7 @@ export function AddNodeIcon() {
     function handleClick(): void {
         const newNode: WorkItemNode = {
             id: "999", // TODO: update to something always unique
-            data: { label: "New work item", currentState: "unresolved" },
+            data: { label: "New work item", currentState: CurrentState.UNRESOLVED },
             position: { x: 0, y: 0 },
         };
 

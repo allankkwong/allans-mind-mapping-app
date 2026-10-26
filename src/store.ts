@@ -14,8 +14,7 @@ import { create } from "zustand";
 
 import { getLayoutedElements } from "./Flow.tsx";
 import { getGraph, setAllAncestorsToUnresolved } from "./utils/getGraph.ts";
-
-export type CurrentState = "unresolved" | "resolved" | "later";
+import { CurrentState } from "@/types/currentState.ts";
 
 export type WorkItemNodeData = {
     label: string;
@@ -63,7 +62,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         // 1. Create graph
 
         switch (newState) {
-            case "unresolved":
+            case CurrentState.UNRESOLVED:
                 /**
                  * set newState to "unresolved"
                  * set all of its ancestors to "unresolved"
@@ -74,13 +73,13 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
                 setAllAncestorsToUnresolved(clickedNode); // TODO: fix this!!!!!!!!!
                 get().updateLayout(get().nodes, get().edges);
                 break;
-            case "resolved":
+            case CurrentState.RESOLVED:
                 /**
                  * set newState to "resolved"
                  */
                 // setNodes([])
                 break;
-            case "later":
+            case CurrentState.LATER:
                 /**
                  * check if currentNode is a child node or not
                  * set all of its ancestors to "unresolved"
