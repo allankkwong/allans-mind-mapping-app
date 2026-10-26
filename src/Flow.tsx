@@ -28,13 +28,14 @@ const NODE_HEIGHT: number = 36;
 type Direction = "TB" | "BT" | "LR" | "RL";
 
 /**
- * Calculates the position of each node and edge
+ * 1. Calculates the position of each node and edge
+ * 2. Set the background color of each node dynamically according to its currentState
  * @param nodes a list of nodes (without positions)
  * @param edges a list of edges (without target position and source position)
  * @param direction direction of the graph
  * @returns an object which has a list of nodes and edges with their respective positions
  */
-export function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Direction = "TB") {
+export function configureGraphElements(nodes: Node[], edges: Edge[], direction: Direction = "TB") {
     const isHorizontal: boolean = direction === "LR";
     dagreGraph.setGraph({ rankdir: direction });
 
@@ -61,6 +62,7 @@ export function getLayoutedElements(nodes: Node[], edges: Edge[], direction: Dir
                 y: nodeWithPosition.y - NODE_HEIGHT / 2,
             },
         };
+
         // update new color based on node.data.currentState
         newNode.style = {
             color: "black",
@@ -183,11 +185,6 @@ export function Flow() {
     );
     // Close the context menu if it's open whenever the window is clicked.
     const onPaneClick = useCallback(() => setMenu(null), [setMenu]);
-
-    useEffect(() => {
-        console.log("nodes: ", nodes);
-        console.log("edges: ", edges);
-    });
 
     if (isPending) {
         return <span>Loading...</span>;

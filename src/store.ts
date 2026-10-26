@@ -12,7 +12,7 @@ import {
 } from "@xyflow/react";
 import { create } from "zustand";
 
-import { getLayoutedElements } from "./Flow.tsx";
+import { configureGraphElements } from "./Flow.tsx";
 import { getGraph, setAllAncestorsToUnresolved } from "./utils/getGraph.ts";
 import { CurrentState } from "@/types/currentState.ts";
 
@@ -38,13 +38,14 @@ export type PlanningAppState = {
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
 };
 
+// TODO: Learn what makes React component re-render
 export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
     nodes: [],
     edges: [],
     setNodes: (nodes) => set({ nodes }),
     setEdges: (edges) => set({ edges }),
     updateLayout: (nodes: WorkItemNode[], edges: Edge[]) => {
-        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(nodes, edges);
+        const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(nodes, edges);
         get().setNodes([...layoutedNodes]);
         get().setEdges([...layoutedEdges]);
     },
@@ -71,7 +72,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
                 // const graph = new Graph(clonedNodes, get().edges);
                 const graph = getGraph(get().nodes, get().edges);
                 setAllAncestorsToUnresolved(clickedNode); // TODO: fix this!!!!!!!!!
-                get().updateLayout(get().nodes, get().edges);
+                // get().updateLayout(get().nodes, get().edges);
+                get().setNodes([...get().nodes]);
                 break;
             case CurrentState.RESOLVED:
                 /**

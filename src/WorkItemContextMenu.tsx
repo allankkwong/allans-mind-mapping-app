@@ -5,6 +5,7 @@ import { type Edge } from "@xyflow/react";
 
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState, WorkItemNode } from "./store.ts";
+import { CurrentState } from "@/types/currentState.ts";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
@@ -37,7 +38,7 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
 
         const newNode: WorkItemNode = {
             id: "1000", // TODO: update to something always unique
-            data: { label: originalNode.data.label, currentState: "unresolved" },
+            data: { label: originalNode.data.label, currentState: CurrentState.UNRESOLVED },
             position: { x: 0, y: 0 },
         };
 
@@ -57,24 +58,24 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
     const notLeafNode: boolean = !isLeafNode(edges, id);
 
     function handleUnresolvedButtonClick() {
-        setWorkItemCurrentState(currentNode, "unresolved");
+        setWorkItemCurrentState(currentNode, CurrentState.UNRESOLVED);
     }
     function handleResolvedButtonClick() {
-        setWorkItemCurrentState(currentNode, "resolved");
+        setWorkItemCurrentState(currentNode, CurrentState.RESOLVED);
     }
     function handleLaterButtonClick() {
-        setWorkItemCurrentState(currentNode, "later");
+        setWorkItemCurrentState(currentNode, CurrentState.LATER);
     }
     return (
         <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
             <button onClick={duplicateNode}>duplicate</button>
             <button onClick={deleteNode}>delete</button>
-            {/* <button onClick={handleUnresolvedButtonClick} disabled={notLeafNode || currentNodeState === "unresolved"}> */}
-            <button onClick={handleUnresolvedButtonClick}>Set state to "unresolved"</button>
-            {/* <button onClick={handleResolvedButtonClick} disabled={notLeafNode || currentNodeState === "resolved"}> */}
-            <button onClick={handleResolvedButtonClick}>Set state to "resolved"</button>
-            {/* <button onClick={handleLaterButtonClick} disabled={notLeafNode || currentNodeState === "later"}> */}
-            <button onClick={handleLaterButtonClick}>Set state to "later"</button>
+            {/* <button onClick={handleUnresolvedButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.UNRESOLVED}> */}
+            <button onClick={handleUnresolvedButtonClick}>Set state to CurrentState.UNRESOLVED</button>
+            {/* <button onClick={handleResolvedButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.RESOLVED}> */}
+            <button onClick={handleResolvedButtonClick}>Set state to CurrentState.RESOLVED</button>
+            {/* <button onClick={handleLaterButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.LATER}> */}
+            <button onClick={handleLaterButtonClick}>Set state to CurrentState.LATER</button>
         </div>
     );
 }
