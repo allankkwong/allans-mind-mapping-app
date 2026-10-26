@@ -6,6 +6,7 @@ import { type Edge } from "@xyflow/react";
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState, WorkItemNode } from "./store.ts";
 import { CurrentState } from "@/types/currentState.ts";
+import { ContextMenuItem } from "./ContextMenuItem.tsx";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
@@ -77,23 +78,23 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
     }
     return (
         <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
-            <button onClick={duplicateNode}>duplicate</button>
-            <button onClick={deleteNode}>delete</button>
-            <button
+            <ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>
+            <ContextMenuItem onClick={deleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
+            <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}
                 disabled={notLeafNode || currentNodeState === CurrentState.UNRESOLVED}
-            >
-                Set state to UNRESOLVED
-            </button>
-            <button
+                buttonText={"Set state to UNRESOLVED"}
+            ></ContextMenuItem>
+            <ContextMenuItem
                 onClick={handleResolvedButtonClick}
                 disabled={notLeafNode || currentNodeState === CurrentState.RESOLVED}
-            >
-                Set state to RESOLVED
-            </button>
-            <button onClick={handleLaterButtonClick} disabled={notLeafNode || currentNodeState === CurrentState.LATER}>
-                Set state to LATER
-            </button>
+                buttonText={"Set state to RESOLVED"}
+            ></ContextMenuItem>
+            <ContextMenuItem
+                onClick={handleLaterButtonClick}
+                disabled={notLeafNode || currentNodeState === CurrentState.LATER}
+                buttonText={"Set state to LATER"}
+            ></ContextMenuItem>
         </div>
     );
 }
