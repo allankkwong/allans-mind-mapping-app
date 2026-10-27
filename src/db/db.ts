@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import path from "path";
 import { app } from "electron";
 import type { Edge, Node, XYPosition } from "@xyflow/react";
+import { v7 as uuidv7 } from "uuid";
 
 import { CurrentState } from "@/types/currentState.ts";
 
@@ -40,7 +41,7 @@ if (!itemsTableExists && !pcrTableExists) {
         db.exec(
             `
         CREATE TABLE IF NOT EXISTS items (
-        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+        id TEXT PRIMARY KEY NOT NULL, 
         label TEXT NOT NULL, 
         notes TEXT NOT NULL DEFAULT '',
         current_state TEXT NOT NULL DEFAULT 'UNRESOLVED'
@@ -57,9 +58,9 @@ if (!itemsTableExists && !pcrTableExists) {
         db.exec(
             `
         CREATE TABLE IF NOT EXISTS parent_child_relationships (
-        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-        source INTEGER NOT NULL,
-        target INTEGER NOT NULL,
+        id TEXT PRIMARY KEY NOT NULL,
+        source TEXT NOT NULL,
+        target TEXT NOT NULL,
         FOREIGN KEY (source)
             REFERENCES items(id),
         FOREIGN KEY (target)
@@ -71,19 +72,23 @@ if (!itemsTableExists && !pcrTableExists) {
     }
 
     // seed database
+    const itemId1: string = uuidv7();
+    const itemId2: string = uuidv7();
+    const itemId3: string = uuidv7();
+
     try {
-        const updateItems = db.prepare("INSERT INTO items (label, notes, current_state) VALUES (?, ?, ?)");
-        updateItems.run("lose weight", "", CurrentState.UNRESOLVED);
-        updateItems.run("exercise", "", CurrentState.RESOLVED);
-        updateItems.run("on diet", "", CurrentState.LATER);
+        const updateItems = db.prepare("INSERT INTO items (id, label, notes, current_state) VALUES (?, ?, ?, ?)");
+        updateItems.run(itemId1, "lose weight", "", CurrentState.UNRESOLVED);
+        updateItems.run(itemId2, "exercise", "", CurrentState.RESOLVED);
+        updateItems.run(itemId3, "on diet", "", CurrentState.LATER);
     } catch (e) {
         console.error("ERROR: Error happened while adding work items into database while seeding");
     }
 
     try {
-        const updateEdges = db.prepare("INSERT INTO parent_child_relationships (source, target) VALUES (?, ?)");
-        updateEdges.run(1, 2);
-        updateEdges.run(1, 3);
+        const updateEdges = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
+        updateEdges.run(uuidv7(), itemId1, itemId2);
+        updateEdges.run(uuidv7(), itemId1, itemId3);
     } catch (e) {
         console.error("ERROR: Error happened while adding edges into database while seeding");
     }
@@ -137,9 +142,4 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
         nodes: nodes,
         edges: edges,
     };
-}
-
-function addItem(label, notes, currentState) {
-    const updateItem = db.prepare("INSERT INTO items (label, notes, current_state) VALUES (?, ?, ?)");
-    updateItem.run(label, notes, currentState);
 }

@@ -11,6 +11,7 @@ import {
     InternalNode,
 } from "@xyflow/react";
 import { create } from "zustand";
+import { v7 as uuidv7 } from "uuid";
 
 import { configureGraphElements } from "./Flow.tsx";
 import { getGraph as createGraph, setAllAncestorsToUnresolved, setAncestorsToResolved } from "./utils/getGraph.ts";
@@ -27,6 +28,7 @@ export type PlanningAppState = {
     onEdgesChange: OnEdgesChange;
     setWorkItemCurrentState: (clickedNode: WorkItemNode, newState: CurrentState) => void;
     updateNodeLabel: (nodeId: string, label: string) => void;
+    addNode: () => void;
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
 };
 
@@ -94,6 +96,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
                 return node;
             }),
         });
+    },
+    addNode: () => {
+        const newNode: WorkItemNode = {
+            id: uuidv7(),
+            data: { label: "New work item", notes: "", currentState: CurrentState.UNRESOLVED },
+            position: { x: 0, y: 0 },
+        };
+        get().nodes.push(newNode);
+        get().updateLayout(get().nodes, get().edges);
     },
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => {
     //     const newNode: WorkItemNode = {

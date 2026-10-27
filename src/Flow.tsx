@@ -86,7 +86,6 @@ export function configureGraphElements(nodes: Node[], edges: Edge[], direction: 
         }
         return newNode;
     });
-
     return { nodes: newNodes, edges };
 }
 
