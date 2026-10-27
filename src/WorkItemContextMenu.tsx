@@ -10,9 +10,7 @@ import { ContextMenuItem } from "./ContextMenuItem.tsx";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
-    setNodes: state.setNodes,
     edges: state.edges,
-    setEdges: state.setEdges,
     setWorkItemCurrentState: state.setWorkItemCurrentState,
     updateLayout: state.updateLayout,
 });
@@ -39,9 +37,7 @@ function isLeafNode(edges: Edge[], id: string): boolean {
 
 export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: ContextMenuProps) {
     const { getNode } = useReactFlow();
-    const { nodes, setNodes, edges, setEdges, updateLayout, setWorkItemCurrentState } = usePlanningAppStore(
-        useShallow(selector),
-    );
+    const { nodes, edges, updateLayout, setWorkItemCurrentState } = usePlanningAppStore(useShallow(selector));
 
     const duplicateNode = useCallback(() => {
         const originalNode = getNode(id);

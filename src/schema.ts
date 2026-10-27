@@ -6,6 +6,7 @@ import { CurrentState } from "./types/currentState";
 export const WorkItemSchemaDB = z.strictObject({
     id: z.int().positive(),
     label: z.string(),
+    notes: z.string(),
     current_state: z.enum(CurrentState),
     // created_at: z.string(),
     // last_updated: z.string(),

@@ -2,7 +2,7 @@ import { WorkItemNode } from "@/store";
 import { Edge } from "@xyflow/react";
 
 import { CurrentState } from "@/types/currentState.ts";
-import { Queue } from "@/utils/Queue.ts";
+import { Queue } from "@/utils/queue";
 
 export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
     const adjacencyList = {};

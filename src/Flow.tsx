@@ -19,24 +19,28 @@ import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore } from "./store.ts";
 import type { PlanningAppState, WorkItemNode } from "./store.ts";
 import { CurrentState } from "@/types/currentState.ts";
-
+import { Direction } from "@/types/direction.ts";
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 
 const NODE_WIDTH: number = 172;
 const NODE_HEIGHT: number = 36;
 
-type Direction = "TB" | "BT" | "LR" | "RL";
-
 /**
- * 1. Calculates the position of each node and edge
+ * 1. Calculates the position of each node and edge according to dagre layout algorithm
  * 2. Set the background color of each node dynamically according to its currentState
  * @param nodes a list of nodes (without positions)
  * @param edges a list of edges (without target position and source position)
  * @param direction direction of the graph
  * @returns an object which has a list of nodes and edges with their respective positions
  */
-export function configureGraphElements(nodes: Node[], edges: Edge[], direction: Direction = "TB") {
-    const isHorizontal: boolean = direction === "LR";
+export function configureGraphElements(nodes: Node[], edges: Edge[], direction: Direction = Direction.TB) {
+    // TODO:
+    // Store direction somewhere in state so that everytime I call configureGraphElements,
+    // I can dynamically retrieve the user's decision from that state
+    // -    Store state in URL (learn Tanstack Query)
+
+    // 1. Calculates the position of each node and edge according to dagre layout algorithm
+    const isHorizontal: boolean = direction === Direction.LR;
     dagreGraph.setGraph({ rankdir: direction });
 
     nodes.forEach((node: Node) => {
@@ -63,6 +67,7 @@ export function configureGraphElements(nodes: Node[], edges: Edge[], direction: 
             },
         };
 
+        // 2. Set the background color of each node dynamically according to its currentState
         // update new color based on node.data.currentState
         newNode.style = {
             color: "black",
@@ -212,10 +217,10 @@ export function Flow() {
                     colorMode="system"
                 >
                     <Panel position="top-right">
-                        <button className="xy-theme__button" onClick={() => onLayout("TB")}>
+                        <button className="xy-theme__button" onClick={() => onLayout(Direction.TB)}>
                             vertical layout
                         </button>
-                        <button className="xy-theme__button" onClick={() => onLayout("LR")}>
+                        <button className="xy-theme__button" onClick={() => onLayout(Direction.LR)}>
                             horizontal layout
                         </button>
                     </Panel>

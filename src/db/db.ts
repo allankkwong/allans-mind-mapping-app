@@ -36,40 +36,57 @@ const pcrTableExists = db
 
 if (!itemsTableExists && !pcrTableExists) {
     // Create the tables
-    db.exec(
-        `
-    CREATE TABLE IF NOT EXISTS items (
-    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
-    label TEXT NOT NULL, 
-    current_state TEXT NOT NULL DEFAULT 'UNRESOLVED'
-        CHECK (current_state IN ('UNRESOLVED', 'RESOLVED', 'LATER')), 
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, 
-    last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
-    `,
-    );
+    try {
+        db.exec(
+            `
+        CREATE TABLE IF NOT EXISTS items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+        label TEXT NOT NULL, 
+        notes TEXT NOT NULL DEFAULT '',
+        current_state TEXT NOT NULL DEFAULT 'UNRESOLVED'
+            CHECK (current_state IN ('UNRESOLVED', 'RESOLVED', 'LATER')), 
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, 
+        last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
+        `,
+        );
+    } catch (e) {
+        console.error("ERROR: Error happened while creating item table.");
+    }
 
-    db.exec(
-        `
-    CREATE TABLE IF NOT EXISTS parent_child_relationships (
-    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-    source INTEGER NOT NULL,
-    target INTEGER NOT NULL,
-    FOREIGN KEY (source)
-        REFERENCES items(id),
-    FOREIGN KEY (target)
-        REFERENCES items(id))
-    `,
-    );
+    try {
+        db.exec(
+            `
+        CREATE TABLE IF NOT EXISTS parent_child_relationships (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        source INTEGER NOT NULL,
+        target INTEGER NOT NULL,
+        FOREIGN KEY (source)
+            REFERENCES items(id),
+        FOREIGN KEY (target)
+            REFERENCES items(id))
+        `,
+        );
+    } catch (e) {
+        console.error("ERROR: Error happened while creating parent_child_relationships table.");
+    }
 
     // seed database
-    const updateItems = db.prepare("INSERT INTO items (label, current_state) VALUES (?, ?)");
-    updateItems.run("lose weight", CurrentState.UNRESOLVED);
-    updateItems.run("exercise", CurrentState.RESOLVED);
-    updateItems.run("on diet", CurrentState.LATER);
+    try {
+        const updateItems = db.prepare("INSERT INTO items (label, notes, current_state) VALUES (?, ?, ?)");
+        updateItems.run("lose weight", "", CurrentState.UNRESOLVED);
+        updateItems.run("exercise", "", CurrentState.RESOLVED);
+        updateItems.run("on diet", "", CurrentState.LATER);
+    } catch (e) {
+        console.error("ERROR: Error happened while adding work items into database while seeding");
+    }
 
-    const updateEdges = db.prepare("INSERT INTO parent_child_relationships (source, target) VALUES (?, ?)");
-    updateEdges.run(1, 2);
-    updateEdges.run(1, 3);
+    try {
+        const updateEdges = db.prepare("INSERT INTO parent_child_relationships (source, target) VALUES (?, ?)");
+        updateEdges.run(1, 2);
+        updateEdges.run(1, 3);
+    } catch (e) {
+        console.error("ERROR: Error happened while adding edges into database while seeding");
+    }
 }
 
 type ItemsEdges = {
@@ -82,7 +99,7 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
     const edgeType: string = "default";
 
     const nodes: Node[] = db
-        .prepare("SELECT id, label, current_state FROM items")
+        .prepare("SELECT id, label, notes, current_state FROM items")
         .all()
         .map((item) => {
             WorkItemSchemaDB.parse(item);
@@ -91,6 +108,7 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
                 id: String(assertedWorkItemSchema.id),
                 data: {
                     label: assertedWorkItemSchema.label,
+                    notes: assertedWorkItemSchema.notes,
                     currentState: assertedWorkItemSchema.current_state,
                 },
                 position,
@@ -112,8 +130,8 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
             };
         });
 
-    console.log("nodes", nodes);
-    console.log("edges", edges);
+    // console.log("nodes:", nodes);
+    // console.log("edges:", edges);
 
     return {
         nodes: nodes,
@@ -121,7 +139,7 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
     };
 }
 
-function addItem(label, currentState) {
-    const updateItem = db.prepare("INSERT INTO items (label, current_state) VALUES (?, ?)");
-    updateItem.run(label, currentState);
+function addItem(label, notes, currentState) {
+    const updateItem = db.prepare("INSERT INTO items (label, notes, current_state) VALUES (?, ?, ?)");
+    updateItem.run(label, notes, currentState);
 }
