@@ -4,7 +4,8 @@ import { useReactFlow } from "@xyflow/react";
 import { type Edge } from "@xyflow/react";
 
 import { usePlanningAppStore } from "./store.ts";
-import type { PlanningAppState, WorkItemNode } from "./store.ts";
+import type { WorkItemNode } from "./types/workItemNode.ts";
+import type { PlanningAppState } from "./store.ts";
 import { CurrentState } from "@/types/currentState.ts";
 import { ContextMenuItem } from "./ContextMenuItem.tsx";
 

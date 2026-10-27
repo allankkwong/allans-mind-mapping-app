@@ -1,4 +1,4 @@
-import { WorkItemNode } from "@/store";
+import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Edge } from "@xyflow/react";
 
 import { CurrentState } from "@/types/currentState.ts";

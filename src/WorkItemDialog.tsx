@@ -4,7 +4,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Node } from "@xyflow/react";
-import type { WorkItemNode } from "./store.ts";
+import type { WorkItemNode } from "@/types/workItemNode.ts";
 
 type WorkItemDialogProps = {
     isDialogOpen: boolean;

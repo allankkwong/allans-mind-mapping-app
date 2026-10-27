@@ -15,15 +15,7 @@ import { create } from "zustand";
 import { configureGraphElements } from "./Flow.tsx";
 import { getGraph as createGraph, setAllAncestorsToUnresolved, setAncestorsToResolved } from "./utils/getGraph.ts";
 import { CurrentState } from "@/types/currentState.ts";
-
-export type WorkItemNodeData = {
-    label: string;
-    currentState: CurrentState;
-    parents: WorkItemNode[];
-    children: WorkItemNode[];
-};
-
-export type WorkItemNode = Node<WorkItemNodeData>;
+import type { WorkItemNode } from "@/types/workItemNode.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
