@@ -5,6 +5,7 @@ import {
     addEdge,
     ConnectionLineType,
     Panel,
+    useOnSelectionChange,
     type Node,
     type Edge,
     type NodeMouseHandler,
@@ -96,7 +97,6 @@ async function fetchItemsEdges() {
 function selector(state: PlanningAppState) {
     return {
         nodes: state.nodes,
-        setNodes: state.setNodes,
         edges: state.edges,
         setEdges: state.setEdges,
         updateLayout: state.updateLayout,
@@ -110,13 +110,14 @@ export function Flow() {
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
     // --------------------------------------------------------------------------------------------------
-    const { nodes, setNodes, edges, setEdges, updateLayout, onNodesChange, onEdgesChange } = usePlanningAppStore(
+    const { nodes, edges, setEdges, updateLayout, onNodesChange, onEdgesChange } = usePlanningAppStore(
         useShallow(selector),
     );
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
     const ref: React.Ref<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
+
     // --------------------------------------------------------------------------------------------------
     // Fetching data from backend
     const { isPending, isError, data, error } = useQuery({
@@ -130,7 +131,7 @@ export function Flow() {
         }
 
         updateLayout(data.nodes, data.edges);
-    }, [data, setNodes, setEdges]);
+    }, [data]);
 
     // --------------------------------------------------------------------------------------------------
     // Event handler. Gets called when user double clicks a node
@@ -193,6 +194,11 @@ export function Flow() {
     // Close the context menu if it's open whenever the window is clicked.
     const onPaneClick = useCallback(() => setMenu(null), [setMenu]);
 
+    // useEffect(() => {
+    //     console.log("nodes:", nodes);
+    //     console.log("edges:", edges);
+    // });
+
     if (isPending) {
         return <span>Loading...</span>;
     }
@@ -208,6 +214,7 @@ export function Flow() {
                     ref={ref}
                     nodes={nodes}
                     edges={edges}
+                    deleteKeyCode={["Delete", "Backspace"]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onNodeDoubleClick={onNodeDoubleClick}

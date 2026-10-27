@@ -14,6 +14,7 @@ const selector = (state: PlanningAppState) => ({
     edges: state.edges,
     setWorkItemCurrentState: state.setWorkItemCurrentState,
     updateLayout: state.updateLayout,
+    deleteNode: state.deleteNode,
 });
 
 type ContextMenuProps = {
@@ -38,7 +39,9 @@ function isLeafNode(edges: Edge[], id: string): boolean {
 
 export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: ContextMenuProps) {
     const { getNode } = useReactFlow();
-    const { nodes, edges, updateLayout, setWorkItemCurrentState } = usePlanningAppStore(useShallow(selector));
+    const { nodes, edges, updateLayout, setWorkItemCurrentState, deleteNode } = usePlanningAppStore(
+        useShallow(selector),
+    );
 
     const duplicateNode = useCallback(() => {
         const originalNode = getNode(id);
@@ -52,12 +55,9 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
         updateLayout([...nodes, newNode], edges);
     }, [id, getNode]);
 
-    const deleteNode = useCallback(() => {
-        const remainingNodes: WorkItemNode[] = nodes.filter((node) => node.id !== id);
-        const remainingEdges: Edge[] = edges.filter((edge) => edge.source !== id);
-
-        updateLayout(remainingNodes, remainingEdges);
-    }, [id]);
+    function handleDeleteNode(): void {
+        deleteNode(id);
+    }
 
     // check if currentNode is a leaf node or not
     const currentNode = getNode(id);
@@ -76,7 +76,7 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
     return (
         <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
             <ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>
-            <ContextMenuItem onClick={deleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
+            <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}
                 disabled={notLeafNode || currentNodeState === CurrentState.UNRESOLVED}
