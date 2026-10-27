@@ -94,15 +94,17 @@ async function fetchItemsEdges() {
     return await window.electronAPI.getItemsEdges();
 }
 
-const selector = (state: PlanningAppState) => ({
-    nodes: state.nodes,
-    setNodes: state.setNodes,
-    edges: state.edges,
-    setEdges: state.setEdges,
-    updateLayout: state.updateLayout,
-    onNodesChange: state.onNodesChange,
-    onEdgesChange: state.onEdgesChange,
-});
+function selector(state: PlanningAppState) {
+    return {
+        nodes: state.nodes,
+        setNodes: state.setNodes,
+        edges: state.edges,
+        setEdges: state.setEdges,
+        updateLayout: state.updateLayout,
+        onNodesChange: state.onNodesChange,
+        onEdgesChange: state.onEdgesChange,
+    };
+}
 
 export function Flow() {
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);

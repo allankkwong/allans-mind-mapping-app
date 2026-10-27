@@ -5,8 +5,8 @@ export type WorkItemNodeData = {
     label: string;
     notes: string;
     currentState: CurrentState;
-    parents: WorkItemNode[];
-    children: WorkItemNode[];
+    parents?: WorkItemNode[];
+    children?: WorkItemNode[];
 };
 
 // export class WorkItemNode {

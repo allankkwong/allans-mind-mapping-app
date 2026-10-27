@@ -8,11 +8,13 @@ import type { WorkItemNode } from "./types/workItemNode.ts";
 import type { PlanningAppState } from "./store.ts";
 import { CurrentState } from "@/types/currentState.ts";
 
-const selector = (state: PlanningAppState) => ({
-    nodes: state.nodes,
-    edges: state.edges,
-    updateLayout: state.updateLayout,
-});
+function selector(state: PlanningAppState) {
+    return {
+        nodes: state.nodes,
+        edges: state.edges,
+        updateLayout: state.updateLayout,
+    };
+}
 
 export function AddNodeIcon() {
     const { nodes, edges, updateLayout } = usePlanningAppStore(useShallow(selector));
@@ -24,7 +26,8 @@ export function AddNodeIcon() {
             position: { x: 0, y: 0 },
         };
 
-        updateLayout([...nodes, newNode], edges);
+        nodes.push(newNode);
+        updateLayout(nodes, edges);
     }
 
     return (
