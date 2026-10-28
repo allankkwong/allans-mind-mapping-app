@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CurrentState } from "./types/currentState";
+import { CurrentState } from "../types/currentState";
 
 // TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({

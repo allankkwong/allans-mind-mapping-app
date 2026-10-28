@@ -6,7 +6,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { CurrentState } from "@/types/currentState.ts";
 
-import { WorkItemSchemaDB, WorkItemDB, ParentChildRelationshipSchemaDB, ParentChildRelationshipDB } from "@/schema.ts";
+import { WorkItemSchemaDB, WorkItemDB, ParentChildRelationshipSchemaDB, ParentChildRelationshipDB } from "@/renderer/schema";
 import { WorkItemNode } from "@/types/workItemNode";
 
 // Store DB in userData folder

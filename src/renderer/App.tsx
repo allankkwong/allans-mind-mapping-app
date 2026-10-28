@@ -1,6 +1,6 @@
-import "./App.css";
+import "@/renderer/styles/App.css";
 import { Flow } from "./Flow.tsx";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider } from "@/components/theme-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactFlowProvider } from "@xyflow/react";
 

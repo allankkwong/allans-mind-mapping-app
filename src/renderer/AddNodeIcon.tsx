@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button.tsx";
 import { Plus } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 

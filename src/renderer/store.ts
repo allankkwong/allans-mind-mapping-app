@@ -13,7 +13,7 @@ import { create } from "zustand";
 import { v7 as uuidv7 } from "uuid";
 
 import { configureGraphElements } from "./Flow.tsx";
-import { getGraph as createGraph, setAllAncestorsToUnresolved, setAncestorsToResolved } from "./utils/getGraph.ts";
+import { getGraph as createGraph, setAllAncestorsToUnresolved, setAncestorsToResolved } from "../utils/getGraph.ts";
 import { CurrentState } from "@/types/currentState.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 
