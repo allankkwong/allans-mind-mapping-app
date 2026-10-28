@@ -3,6 +3,7 @@ import { Flow } from "./Flow.tsx";
 import { ThemeProvider } from "@/components/theme-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactFlowProvider } from "@xyflow/react";
+import { Toaster } from "@/components/ui/toast";
 
 const queryClient: QueryClient = new QueryClient();
 
@@ -13,6 +14,7 @@ export function App() {
             <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
                 <ReactFlowProvider>
                     <Flow />
+                    <Toaster />
                 </ReactFlowProvider>
             </ThemeProvider>
         </QueryClientProvider>

@@ -11,6 +11,7 @@ import {
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "@/components/ui/toast";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
@@ -149,9 +150,20 @@ export function Flow() {
     // Save current nodes and edges state to database
     const { mutate } = useMutation({
         mutationFn: saveToDatabase,
-        // TODO: change from console.log to shadcn Toast component
-        onSuccess: () => console.log("All changes are successfully saved."),
-        onError: (error) => console.error("Failed to save:", error),
+        onSuccess: () => {
+            console.log("All changes are successfully saved.");
+            toast.add({
+                description: "All changes are successfully saved.",
+            });
+        },
+        onError: (e) => {
+            console.error(e);
+            toast.add({
+                type: "error",
+                description: `${e.name}: ${e.message}`,
+                priority: "high",
+            });
+        },
     });
 
     useEffect(() => {
@@ -160,14 +172,18 @@ export function Flow() {
                 // Prevent the browser's default "Save Page" dialog from opening
                 e.preventDefault();
 
-                const newNodes = usePlanningAppStore.getState().nodes;
-                const newEdges = usePlanningAppStore.getState().edges;
+                // Obtain the most updated nodes and edges
+                const currentNodes = usePlanningAppStore.getState().nodes;
+                const currentEdges = usePlanningAppStore.getState().edges;
+
+                // send the current state to the main process for saving to the database
                 mutate({
-                    nodes: newNodes,
-                    edges: newEdges,
+                    nodes: currentNodes,
+                    edges: currentEdges,
                 });
             }
         }
+
         const controller = new AbortController();
         window.addEventListener("keydown", handleCtrlS, {
             signal: controller.signal,
@@ -239,6 +255,7 @@ export function Flow() {
     // Close the context menu if it's open whenever the window is clicked.
     const onPaneClick = useCallback(() => setMenu(null), [setMenu]);
 
+    // --------------------------------------------------------------------------------------------------
     // useEffect(() => {
     //     console.log("nodes:", nodes);
     //     console.log("edges:", edges);
