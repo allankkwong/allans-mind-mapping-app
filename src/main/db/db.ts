@@ -6,8 +6,14 @@ import { v7 as uuidv7 } from "uuid";
 
 import { CurrentState } from "@/types/currentState.ts";
 
-import { WorkItemSchemaDB, WorkItemDB, ParentChildRelationshipSchemaDB, ParentChildRelationshipDB } from "@/renderer/schema";
-import { WorkItemNode } from "@/types/workItemNode";
+import {
+    WorkItemSchemaDB,
+    WorkItemDB,
+    ParentChildRelationshipSchemaDB,
+    ParentChildRelationshipDB,
+} from "@/renderer/schema";
+import type { WorkItemNode } from "@/types/workItemNode";
+import { updateLastSavedState } from "@/main/lastSavedState.ts";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
@@ -95,10 +101,11 @@ if (!itemsTableExists && !pcrTableExists) {
     }
 }
 
-type ItemsEdges = {
+export type ItemsEdges = {
     nodes: WorkItemNode[];
     edges: Edge[];
 };
+
 // Read data
 export async function getItemsEdges(): Promise<ItemsEdges> {
     const position: XYPosition = { x: 0, y: 0 };
@@ -136,8 +143,7 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
             };
         });
 
-    // console.log("nodes:", nodes);
-    // console.log("edges:", edges);
+    updateLastSavedState(nodes, edges);
 
     return {
         nodes: nodes,
