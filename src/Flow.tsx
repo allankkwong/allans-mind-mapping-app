@@ -5,8 +5,6 @@ import {
     addEdge,
     ConnectionLineType,
     Panel,
-    useOnSelectionChange,
-    type Node,
     type Edge,
     type NodeMouseHandler,
 } from "@xyflow/react";
@@ -35,7 +33,7 @@ const NODE_HEIGHT: number = 36;
  * @param direction direction of the graph
  * @returns an object which has a list of nodes and edges with their respective positions
  */
-export function configureGraphElements(nodes: Node[], edges: Edge[], direction: Direction = Direction.TB) {
+export function configureGraphElements(nodes: WorkItemNode[], edges: Edge[], direction: Direction = Direction.TB) {
     // TODO:
     // Store direction somewhere in state so that everytime I call configureGraphElements,
     // I can dynamically retrieve the user's decision from that state
@@ -45,7 +43,7 @@ export function configureGraphElements(nodes: Node[], edges: Edge[], direction: 
     const isHorizontal: boolean = direction === Direction.LR;
     dagreGraph.setGraph({ rankdir: direction });
 
-    nodes.forEach((node: Node) => {
+    nodes.forEach((node: WorkItemNode) => {
         dagreGraph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
     });
 
@@ -55,7 +53,7 @@ export function configureGraphElements(nodes: Node[], edges: Edge[], direction: 
 
     dagre.layout(dagreGraph);
 
-    const newNodes = nodes.map((node: Node) => {
+    const newNodes = nodes.map((node: WorkItemNode) => {
         const nodeWithPosition = dagreGraph.node(node.id);
         const newNode = {
             ...node,
@@ -135,7 +133,7 @@ export function Flow() {
 
     // --------------------------------------------------------------------------------------------------
     // Event handler. Gets called when user double clicks a node
-    const onNodeDoubleClick: NodeMouseHandler = useCallback((_event: React.MouseEvent, node: Node) => {
+    const onNodeDoubleClick: NodeMouseHandler = useCallback((_event: React.MouseEvent, node: WorkItemNode) => {
         setDoubleClickedNode(node);
         setDialogOpen(true);
     }, []);
@@ -171,7 +169,7 @@ export function Flow() {
 
     // Event handler. Gets called when user right click on node
     const onNodeContextMenu = useCallback(
-        (event: React.MouseEvent, node: Node) => {
+        (event: React.MouseEvent, node: WorkItemNode) => {
             // Prevent native context menu from showing
             event.preventDefault();
 

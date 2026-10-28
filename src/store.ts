@@ -1,6 +1,5 @@
 import {
     Edge,
-    Node,
     EdgeChange,
     NodeChange,
     OnNodesChange,

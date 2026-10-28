@@ -1,12 +1,13 @@
 import Database from "better-sqlite3";
 import path from "path";
 import { app } from "electron";
-import type { Edge, Node, XYPosition } from "@xyflow/react";
+import type { Edge, XYPosition } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { CurrentState } from "@/types/currentState.ts";
 
 import { WorkItemSchemaDB, WorkItemDB, ParentChildRelationshipSchemaDB, ParentChildRelationshipDB } from "@/schema.ts";
+import { WorkItemNode } from "@/types/workItemNode";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
@@ -95,7 +96,7 @@ if (!itemsTableExists && !pcrTableExists) {
 }
 
 type ItemsEdges = {
-    nodes: Node[];
+    nodes: WorkItemNode[];
     edges: Edge[];
 };
 // Read data
@@ -103,7 +104,7 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
     const position: XYPosition = { x: 0, y: 0 };
     const edgeType: string = "default";
 
-    const nodes: Node[] = db
+    const nodes: WorkItemNode[] = db
         .prepare("SELECT id, label, notes, current_state FROM items")
         .all()
         .map((item) => {

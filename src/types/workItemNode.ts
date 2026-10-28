@@ -1,4 +1,4 @@
-import { Node, XYPosition } from "@xyflow/react";
+import { Node } from "@xyflow/react";
 import { CurrentState } from "@/types/currentState.ts";
 
 export type WorkItemNodeData = {
