@@ -1,10 +1,11 @@
 import Database from "better-sqlite3";
 import path from "path";
-import { app } from "electron";
+import { app, type IpcMainInvokeEvent } from "electron";
 import type { Edge, XYPosition } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { CurrentState } from "@/types/currentState.ts";
+import { compareOldVsNewState, type StateChange } from "../lastSavedState.ts";
 
 import {
     WorkItemSchemaDB,
@@ -21,6 +22,15 @@ const dbPath: string = path.join(app.getPath("userData"), "app.db");
 const db = new Database(dbPath);
 console.log(app.getPath("userData"));
 console.log(dbPath);
+
+db.pragma("journal_mode = WAL");
+
+let insertItemsStmt;
+let insertEdgesStmt;
+let updateItemsStmt;
+let updateEdgesStmt;
+let deleteItemsStmt;
+let deleteEdgesStmt;
 
 // Check whether the table already exists
 const itemsTableExists = db
@@ -78,24 +88,38 @@ if (!itemsTableExists && !pcrTableExists) {
         console.error("ERROR: Error happened while creating parent_child_relationships table.");
     }
 
+    // create reusable SQL statements
+    insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, current_state) VALUES (?, ?, ?, ?)");
+    insertEdgesStmt = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
+    updateItemsStmt = db.prepare(`
+        UPDATE items
+        SET label = ?, notes = ?, current_state = ?, last_updated = CURRENT_TIMESTAMP
+        WHERE id = ?
+    `);
+    updateEdgesStmt = db.prepare(`
+        UPDATE parent_child_relationships
+        SET source = ?, target = ?
+        WHERE id = ?
+    `);
+    deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
+    deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE id = ?");
+
     // seed database
     const itemId1: string = uuidv7();
     const itemId2: string = uuidv7();
     const itemId3: string = uuidv7();
 
     try {
-        const updateItems = db.prepare("INSERT INTO items (id, label, notes, current_state) VALUES (?, ?, ?, ?)");
-        updateItems.run(itemId1, "lose weight", "", CurrentState.UNRESOLVED);
-        updateItems.run(itemId2, "exercise", "", CurrentState.RESOLVED);
-        updateItems.run(itemId3, "on diet", "", CurrentState.LATER);
+        insertItemsStmt.run(itemId1, "lose weight", "", CurrentState.UNRESOLVED);
+        insertItemsStmt.run(itemId2, "exercise", "", CurrentState.RESOLVED);
+        insertItemsStmt.run(itemId3, "on diet", "", CurrentState.LATER);
     } catch (e) {
         console.error("ERROR: Error happened while adding work items into database while seeding");
     }
 
     try {
-        const updateEdges = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
-        updateEdges.run(uuidv7(), itemId1, itemId2);
-        updateEdges.run(uuidv7(), itemId1, itemId3);
+        insertEdgesStmt.run(uuidv7(), itemId1, itemId2);
+        insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
     } catch (e) {
         console.error("ERROR: Error happened while adding edges into database while seeding");
     }
@@ -149,4 +173,61 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
         nodes: nodes,
         edges: edges,
     };
+}
+
+//
+/**
+ * Save data to database
+ * @param newNodes nodes received from frontend afte user saved their progress
+ * @param newEdges edges received from frontend afte user saved their progress
+ * @returns true if the SQL transaction is successful, false otherwise
+ */
+export async function saveData(
+    _event: IpcMainInvokeEvent,
+    newNodes: WorkItemNode[],
+    newEdges: Edge[],
+): Promise<boolean> {
+    console.log("saveData() called");
+    console.log("newNodes:", newNodes);
+    console.log("newEdges:", newEdges);
+    // 1. receive new data from frontend
+
+    // 2. compare old vs. new
+    const changesSinceLastSave: StateChange = compareOldVsNewState(newNodes, newEdges);
+    console.log("changesSinceLastSave:", changesSinceLastSave);
+    // 3. Perform INSERT/UPDATE/DELETE in a SQL transaction.
+    // Create a transaction
+    // TODO: need to fix bug. Transaction failed
+    const transaction = db.transaction((changes: StateChange) => {
+        for (const node of changes.addedNodes) {
+            const dataObj = node.data;
+            insertItemsStmt.run(node.id, dataObj.label, dataObj.notes, dataObj.currentState);
+        }
+        for (const node of changes.updatedNodes) {
+            const dataObj = node.data;
+            updateItemsStmt.run(dataObj.label, dataObj.notes, dataObj.currentState, node.id);
+        }
+        for (const edge of changes.addedEdges) {
+            insertEdgesStmt.run(edge.id, edge.source, edge.target);
+        }
+        for (const edge of changes.updatedEdges) {
+            updateEdgesStmt.run(edge.source, edge.target, edge.id);
+        }
+        for (const edgeId of changes.deletedEdgeIds) {
+            deleteEdgesStmt.run(edgeId);
+        }
+        for (const nodeId of changes.deletedNodeIds) {
+            deleteItemsStmt.run(nodeId);
+        }
+    });
+
+    // Execute the transaction
+    try {
+        transaction(changesSinceLastSave);
+        updateLastSavedState(newNodes, newEdges);
+
+        return true;
+    } catch (e) {
+        return false;
+    }
 }

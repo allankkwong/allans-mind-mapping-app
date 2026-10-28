@@ -1,8 +1,8 @@
-// oxlint-disable eslint-plugin-unicorn/no-empty-file
-// See the Electron documentation for details on how to use preload scripts:
-// https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
 import { contextBridge, ipcRenderer } from "electron";
+import { type Edge } from "@xyflow/react";
+import type { WorkItemNode } from "@/types/workItemNode.ts";
 
 contextBridge.exposeInMainWorld("electronAPI", {
     getItemsEdges: () => ipcRenderer.invoke("getItemsEdges"),
+    saveData: (newNodes: WorkItemNode[], newEdges: Edge[]) => ipcRenderer.invoke("saveData", newNodes, newEdges),
 });

@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
 
-import { getItemsEdges } from "./db/db.ts";
+import { getItemsEdges, saveData } from "./db/db.ts";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -40,6 +40,7 @@ function createWindow() {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
     ipcMain.handle("getItemsEdges", getItemsEdges);
+    ipcMain.handle("saveData", saveData);
 
     createWindow();
 

@@ -10,16 +10,16 @@ import {
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
-import { usePlanningAppStore } from "./store.ts";
-import type { PlanningAppState } from "./store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentState } from "@/types/currentState.ts";
 import { Direction } from "@/types/direction.ts";
+
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 
 const NODE_WIDTH: number = 172;
@@ -89,7 +89,21 @@ export function configureGraphElements(nodes: WorkItemNode[], edges: Edge[], dir
 }
 
 async function fetchItemsEdges() {
+    // TODO: add error handling
     return await window.electronAPI.getItemsEdges();
+}
+
+type SaveDataVariables = {
+    nodes: WorkItemNode[];
+    edges: Edge[];
+};
+
+async function saveToDatabase({ nodes, edges }: SaveDataVariables): Promise<void> {
+    const response = await window.electronAPI.saveData(nodes, edges);
+
+    if (!response) {
+        throw new Error("Failed to save data.");
+    }
 }
 
 function selector(state: PlanningAppState) {
@@ -130,6 +144,39 @@ export function Flow() {
 
         updateLayout(data.nodes, data.edges);
     }, [data]);
+
+    // --------------------------------------------------------------------------------------------------
+    // Save current nodes and edges state to database
+    const { mutate } = useMutation({
+        mutationFn: saveToDatabase,
+        // TODO: change from console.log to shadcn Toast component
+        onSuccess: () => console.log("All changes are successfully saved."),
+        onError: (error) => console.error("Failed to save:", error),
+    });
+
+    useEffect(() => {
+        function handleCtrlS(e: KeyboardEvent) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+                // Prevent the browser's default "Save Page" dialog from opening
+                e.preventDefault();
+
+                const newNodes = usePlanningAppStore.getState().nodes;
+                const newEdges = usePlanningAppStore.getState().edges;
+                mutate({
+                    nodes: newNodes,
+                    edges: newEdges,
+                });
+            }
+        }
+        const controller = new AbortController();
+        window.addEventListener("keydown", handleCtrlS, {
+            signal: controller.signal,
+        });
+
+        return () => {
+            controller.abort();
+        };
+    }, []);
 
     // --------------------------------------------------------------------------------------------------
     // Event handler. Gets called when user double clicks a node

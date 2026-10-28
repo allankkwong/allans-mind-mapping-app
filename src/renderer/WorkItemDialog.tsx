@@ -3,7 +3,14 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogT
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useShallow } from "zustand/react/shallow";
+import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
+
 import type { WorkItemNode } from "@/types/workItemNode.ts";
+
+const selector = (state: PlanningAppState) => ({
+    updateNodeLabel: state.updateNodeLabel,
+});
 
 type WorkItemDialogProps = {
     isDialogOpen: boolean;
@@ -18,6 +25,8 @@ export function WorkItemDialog({
     doubleClickedNode,
     setDoubleClickedNode,
 }: WorkItemDialogProps) {
+    const { updateNodeLabel } = usePlanningAppStore(useShallow(selector));
+    // TODO: learn how to submit form in React, then implement
     return (
         <Dialog
             open={isDialogOpen}
@@ -49,6 +58,7 @@ export function WorkItemDialog({
                     </FieldGroup>
                     <DialogFooter>
                         <DialogClose render={<Button variant="outline">Cancel</Button>} />
+                        {/* <Button type="submit" onClick={() => updateNodeLabel(doubleClickedNode?.id, )}> */}
                         <Button type="submit">Save changes</Button>
                     </DialogFooter>
                 </DialogContent>
