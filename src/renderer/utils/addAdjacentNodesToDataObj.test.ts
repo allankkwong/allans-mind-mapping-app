@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { getGraph } from "./getGraph";
+import { addAdjacentNodesToDataObj } from "./addAdjacentNodesToDataObj";
 
-test("getGraph", () => {
+test("addAdjacentNodesToDataObj", () => {
     const node1 = {
         id: "1",
         data: {
@@ -82,7 +82,7 @@ test("getGraph", () => {
         animated: true,
     };
     const edges = [edge1, edge2];
-    expect(getGraph(nodes, edges)).toStrictEqual({
+    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual({
         "1": node1,
         "2": node2,
         "3": node3,

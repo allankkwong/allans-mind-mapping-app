@@ -3,40 +3,44 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogT
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useShallow } from "zustand/react/shallow";
+import { z } from "zod";
+import { useForm } from "@tanstack/react-form";
+
 import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 
-const selector = (state: PlanningAppState) => ({
-    updateNodeLabel: state.updateNodeLabel,
-});
+const workItemStatuses = [
+    { label: CurrentStatus.UNRESOLVED, value: CurrentStatus.UNRESOLVED },
+    { label: CurrentStatus.RESOLVED, value: CurrentStatus.RESOLVED },
+    { label: CurrentStatus.LATER, value: CurrentStatus.LATER },
+];
+
+// const selector = (state: PlanningAppState) => ({
+//     updateNodeContent: state.updateNodeContent,
+// });
 
 type WorkItemDialogProps = {
     isDialogOpen: boolean;
-    setDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
     doubleClickedNode: WorkItemNode | null;
-    setDoubleClickedNode: React.Dispatch<React.SetStateAction<WorkItemNode | null>>;
+    onOpenChange: (newIsOpen: boolean) => void;
 };
 
-export function WorkItemDialog({
-    isDialogOpen,
-    setDialogOpen,
-    doubleClickedNode,
-    setDoubleClickedNode,
-}: WorkItemDialogProps) {
-    const { updateNodeLabel } = usePlanningAppStore(useShallow(selector));
+export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }: WorkItemDialogProps) {
+    // const { updateNodeContent } = usePlanningAppStore(useShallow(selector));
+    const form = useForm({
+        onSubmit: ({ value }) => {
+            const dataObj = doubleClickedNode?.data;
+            updateNodeContent(doubleClickedNode.id, dataObj?.label, dataObj.notes);
+        },
+    });
+
     // TODO: learn how to submit form in React, then implement
     return (
-        <Dialog
-            open={isDialogOpen}
-            onOpenChange={(newOpen) => {
-                setDialogOpen(newOpen);
-                if (!newOpen) {
-                    setDoubleClickedNode(null);
-                }
-            }}
-        >
+        <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
             <form>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader>
@@ -55,10 +59,26 @@ export function WorkItemDialog({
                             <FieldLabel htmlFor="notes">Notes</FieldLabel>
                             <Textarea id="notes" placeholder="Enter your notes here." />
                         </Field>
+                        <Field>
+                            <FieldLabel htmlFor="current-status">Current work item status</FieldLabel>
+                            <Select items={workItemStatuses}>
+                                <SelectTrigger id="current-status">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {workItemStatuses.map((item) => (
+                                            <SelectItem key={item.value} value={item.value}>
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </Field>
                     </FieldGroup>
                     <DialogFooter>
                         <DialogClose render={<Button variant="outline">Cancel</Button>} />
-                        {/* <Button type="submit" onClick={() => updateNodeLabel(doubleClickedNode?.id, )}> */}
                         <Button type="submit">Save changes</Button>
                     </DialogFooter>
                 </DialogContent>

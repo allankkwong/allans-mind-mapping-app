@@ -1,10 +1,10 @@
 import { Node } from "@xyflow/react";
-import { CurrentState } from "@/types/currentState.ts";
+import { CurrentStatus } from "@/types/currentStatus";
 
 export type WorkItemNodeData = {
     label: string;
     notes: string;
-    currentState: CurrentState;
+    currentStatus: CurrentStatus;
     parents?: WorkItemNode[];
     children?: WorkItemNode[];
 };

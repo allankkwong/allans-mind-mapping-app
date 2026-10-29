@@ -1,10 +1,16 @@
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Edge } from "@xyflow/react";
 
-import { CurrentState } from "@/types/currentState.ts";
-import { Queue } from "@/utils/queue";
+import { CurrentStatus } from "@/types/currentStatus";
+import { Queue } from "@/renderer/utils/queue";
 
-export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
+/**
+ * Creates a graph data structure by adding children array and parents array to each node
+ * This function mutates the nodes parameter
+ * @param nodes a list of nodes
+ * @param edges a list of edges
+ */
+export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]): void {
     const adjacencyList = {};
     for (const node of nodes) {
         adjacencyList[node.id] = node;
@@ -32,8 +38,6 @@ export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
 
         targetNode.data.parents.push(sourceNode);
     }
-
-    return adjacencyList;
 }
 
 /**
@@ -43,7 +47,7 @@ export function getGraph(nodes: WorkItemNode[], edges: Edge[]) {
  *
  * @param node the node which the user manually set to RESOLVED
  */
-export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCurrentState: CurrentState): void {
+export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCurrentState: CurrentStatus): void {
     const visitedNodesSet = new Set<WorkItemNode>();
 
     function dfsHelper(currentNode: WorkItemNode) {
@@ -53,7 +57,7 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCu
 
         // Note: For the case where the user manually set the node to LATER, I still need to set it to UNRESOLVED first
         // so that the recursion works.
-        currentNode.data.currentState = CurrentState.UNRESOLVED;
+        currentNode.data.currentStatus = CurrentStatus.UNRESOLVED;
 
         for (const parent of currentNode.data.parents) {
             if (!visitedNodesSet.has(parent)) {
@@ -63,10 +67,10 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCu
     }
     dfsHelper(node);
 
-    if (clickedNodeNewCurrentState === CurrentState.LATER) {
+    if (clickedNodeNewCurrentState === CurrentStatus.LATER) {
         // After the recursion is over, if the user manually set the node to LATER,
         // I need to manually set it back to LATER
-        node.data.currentState = CurrentState.LATER;
+        node.data.currentStatus = CurrentStatus.LATER;
     }
 }
 
@@ -78,7 +82,7 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCu
  */
 export function setAncestorsToResolved(node: WorkItemNode): void {
     function isAllChildrenResolved(n: WorkItemNode): boolean {
-        return n.data.children.every((child: WorkItemNode) => child.data.currentState === CurrentState.RESOLVED);
+        return n.data.children.every((child: WorkItemNode) => child.data.currentStatus === CurrentStatus.RESOLVED);
     }
 
     const queue = new Queue<WorkItemNode>();
@@ -92,7 +96,7 @@ export function setAncestorsToResolved(node: WorkItemNode): void {
 
         // Visit operation on first item in queue
         // Set its current state to RESOLVED
-        firstItem.data.currentState = CurrentState.RESOLVED;
+        firstItem.data.currentStatus = CurrentStatus.RESOLVED;
 
         for (const parent of node.data.parents) {
             if (!visitedNodesSet.has(parent) && isAllChildrenResolved(parent)) {

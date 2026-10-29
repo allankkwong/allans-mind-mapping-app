@@ -66,7 +66,7 @@ export function compareOldVsNewState(newNodes: WorkItemNode[], newEdges: Edge[])
             if (
                 oldDataObj.label !== newDataObj.label ||
                 oldDataObj.notes !== newDataObj.notes ||
-                oldDataObj.currentState !== newDataObj.currentState
+                oldDataObj.currentStatus !== newDataObj.currentStatus
             ) {
                 changes.updatedNodes.push(newNode);
             }

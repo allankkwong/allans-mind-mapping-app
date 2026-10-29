@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-import { CurrentState } from "../types/currentState";
+import { CurrentStatus } from "../types/currentStatus";
 
 // TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({
     id: z.uuidv7(),
     label: z.string(),
     notes: z.string(),
-    current_state: z.enum(CurrentState),
+    current_status: z.enum(CurrentStatus),
     // created_at: z.string(),
     // last_updated: z.string(),
 });

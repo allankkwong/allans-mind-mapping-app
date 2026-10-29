@@ -6,13 +6,13 @@ import { type Edge } from "@xyflow/react";
 import { usePlanningAppStore } from "./renderer/store.ts";
 import type { WorkItemNode } from "./types/workItemNode.ts";
 import type { PlanningAppState } from "./renderer/store.ts";
-import { CurrentState } from "@/types/currentState.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 import { ContextMenuItem } from "./ContextMenuItem.tsx";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
     edges: state.edges,
-    setWorkItemCurrentState: state.setWorkItemCurrentState,
+    setWorkItemCurrentState: state.setWorkItemCurrentStatus,
     updateLayout: state.updateLayout,
     deleteNode: state.deleteNode,
 });
@@ -48,7 +48,7 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
 
         const newNode: WorkItemNode = {
             id: "1000", // TODO: update to something always unique
-            data: { label: originalNode.data.label, currentState: CurrentState.UNRESOLVED },
+            data: { label: originalNode.data.label, currentStatus: CurrentStatus.UNRESOLVED },
             position: { x: 0, y: 0 },
         };
 
@@ -65,13 +65,13 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
     const notLeafNode: boolean = !isLeafNode(edges, id);
 
     function handleUnresolvedButtonClick() {
-        setWorkItemCurrentState(currentNode, CurrentState.UNRESOLVED);
+        setWorkItemCurrentState(currentNode, CurrentStatus.UNRESOLVED);
     }
     function handleResolvedButtonClick() {
-        setWorkItemCurrentState(currentNode, CurrentState.RESOLVED);
+        setWorkItemCurrentState(currentNode, CurrentStatus.RESOLVED);
     }
     function handleLaterButtonClick() {
-        setWorkItemCurrentState(currentNode, CurrentState.LATER);
+        setWorkItemCurrentState(currentNode, CurrentStatus.LATER);
     }
     return (
         <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
@@ -79,17 +79,17 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
             <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}
-                disabled={notLeafNode || currentNodeState === CurrentState.UNRESOLVED}
+                disabled={notLeafNode || currentNodeState === CurrentStatus.UNRESOLVED}
                 buttonText={"Set state to UNRESOLVED"}
             ></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleResolvedButtonClick}
-                disabled={notLeafNode || currentNodeState === CurrentState.RESOLVED}
+                disabled={notLeafNode || currentNodeState === CurrentStatus.RESOLVED}
                 buttonText={"Set state to RESOLVED"}
             ></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleLaterButtonClick}
-                disabled={notLeafNode || currentNodeState === CurrentState.LATER}
+                disabled={notLeafNode || currentNodeState === CurrentStatus.LATER}
                 buttonText={"Set state to LATER"}
             ></ContextMenuItem>
         </div>

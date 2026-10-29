@@ -4,7 +4,7 @@ import { app, type IpcMainInvokeEvent } from "electron";
 import type { Edge, XYPosition } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
-import { CurrentState } from "@/types/currentState.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 import { compareOldVsNewState, type StateChange } from "../lastSavedState.ts";
 
 import {
@@ -61,8 +61,8 @@ if (!itemsTableExists && !pcrTableExists) {
         id TEXT PRIMARY KEY NOT NULL, 
         label TEXT NOT NULL, 
         notes TEXT NOT NULL DEFAULT '',
-        current_state TEXT NOT NULL DEFAULT 'UNRESOLVED'
-            CHECK (current_state IN ('UNRESOLVED', 'RESOLVED', 'LATER')), 
+        current_status TEXT NOT NULL DEFAULT 'UNRESOLVED'
+            CHECK (current_status IN ('UNRESOLVED', 'RESOLVED', 'LATER')), 
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, 
         last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
         `,
@@ -89,11 +89,11 @@ if (!itemsTableExists && !pcrTableExists) {
     }
 
     // create reusable SQL statements
-    insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, current_state) VALUES (?, ?, ?, ?)");
+    insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, current_status) VALUES (?, ?, ?, ?)");
     insertEdgesStmt = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
     updateItemsStmt = db.prepare(`
         UPDATE items
-        SET label = ?, notes = ?, current_state = ?, last_updated = CURRENT_TIMESTAMP
+        SET label = ?, notes = ?, current_status = ?, last_updated = CURRENT_TIMESTAMP
         WHERE id = ?
     `);
     updateEdgesStmt = db.prepare(`
@@ -110,9 +110,9 @@ if (!itemsTableExists && !pcrTableExists) {
     const itemId3: string = uuidv7();
 
     try {
-        insertItemsStmt.run(itemId1, "lose weight", "", CurrentState.UNRESOLVED);
-        insertItemsStmt.run(itemId2, "exercise", "", CurrentState.RESOLVED);
-        insertItemsStmt.run(itemId3, "on diet", "", CurrentState.LATER);
+        insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
+        insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
+        insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
     } catch (e) {
         console.error("ERROR: Error happened while adding work items into database while seeding");
     }
@@ -136,7 +136,7 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
     const edgeType: string = "default";
 
     const nodes: WorkItemNode[] = db
-        .prepare("SELECT id, label, notes, current_state FROM items")
+        .prepare("SELECT id, label, notes, current_status FROM items")
         .all()
         .map((item) => {
             WorkItemSchemaDB.parse(item);
@@ -146,7 +146,7 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
                 data: {
                     label: assertedWorkItemSchema.label,
                     notes: assertedWorkItemSchema.notes,
-                    currentState: assertedWorkItemSchema.current_state,
+                    currentStatus: assertedWorkItemSchema.current_status,
                 },
                 position,
             };
@@ -201,11 +201,11 @@ export async function saveData(
     const transaction = db.transaction((changes: StateChange) => {
         for (const node of changes.addedNodes) {
             const dataObj = node.data;
-            insertItemsStmt.run(node.id, dataObj.label, dataObj.notes, dataObj.currentState);
+            insertItemsStmt.run(node.id, dataObj.label, dataObj.notes, dataObj.currentStatus);
         }
         for (const node of changes.updatedNodes) {
             const dataObj = node.data;
-            updateItemsStmt.run(dataObj.label, dataObj.notes, dataObj.currentState, node.id);
+            updateItemsStmt.run(dataObj.label, dataObj.notes, dataObj.currentStatus, node.id);
         }
         for (const edge of changes.addedEdges) {
             insertEdgesStmt.run(edge.id, edge.source, edge.target);

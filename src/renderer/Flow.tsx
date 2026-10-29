@@ -18,7 +18,7 @@ import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { CurrentState } from "@/types/currentState.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 import { Direction } from "@/types/direction.ts";
 
 const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
@@ -68,19 +68,19 @@ export function configureGraphElements(nodes: WorkItemNode[], edges: Edge[], dir
             },
         };
 
-        // 2. Set the background color of each node dynamically according to its currentState
-        // update new color based on node.data.currentState
+        // 2. Set the background color of each node dynamically according to its currentStatus
+        // update new color based on node.data.currentStatus
         newNode.style = {
             color: "black",
         };
-        switch (newNode.data.currentState) {
-            case CurrentState.UNRESOLVED:
+        switch (newNode.data.currentStatus) {
+            case CurrentStatus.UNRESOLVED:
                 newNode.style.backgroundColor = "yellow";
                 break;
-            case CurrentState.RESOLVED:
+            case CurrentStatus.RESOLVED:
                 newNode.style.backgroundColor = "green";
                 break;
-            case CurrentState.LATER:
+            case CurrentStatus.LATER:
                 newNode.style.backgroundColor = "red";
                 break;
         }
@@ -119,6 +119,7 @@ function selector(state: PlanningAppState) {
 }
 
 export function Flow() {
+    // State for controlling the dialog's open or close state
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
@@ -195,11 +196,31 @@ export function Flow() {
     }, []);
 
     // --------------------------------------------------------------------------------------------------
-    // Event handler. Gets called when user double clicks a node
-    const onNodeDoubleClick: NodeMouseHandler = useCallback((_event: React.MouseEvent, node: WorkItemNode) => {
+    /**
+     * This event handler is called when user double clicked on a node.
+     * This will open a dialog which allows user to edit the node.
+     * @param _ Event object, not used
+     * @param node the node being double clicked
+     */
+    function handleNodeDoubleClick(_: React.MouseEvent, node: WorkItemNode) {
         setDoubleClickedNode(node);
         setDialogOpen(true);
-    }, []);
+    }
+
+    /**
+     * This event handler is called when the `open` state of shadcn Dialog component
+     * is changed from true to false or vice versa
+     * @param newIsOpen true if the dialog is opened, false if the dialog is closed
+     */
+    function handleOpenChange(newIsOpen: boolean): void {
+        // set Dialog from open to close or vice versa
+        setDialogOpen(newIsOpen);
+
+        // if dialog is getting closed, also set the doubleClickedNode state to null
+        if (!newIsOpen) {
+            setDoubleClickedNode(null);
+        }
+    }
 
     // --------------------------------------------------------------------------------------------------
     // Event handler. Allows user to connect two nodes by dragging from on handle to another one
@@ -279,7 +300,7 @@ export function Flow() {
                     deleteKeyCode={["Delete", "Backspace"]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
-                    onNodeDoubleClick={onNodeDoubleClick}
+                    onNodeDoubleClick={handleNodeDoubleClick}
                     onConnect={onConnect}
                     onPaneClick={onPaneClick}
                     onNodeContextMenu={onNodeContextMenu}
@@ -302,9 +323,8 @@ export function Flow() {
             </div>
             <WorkItemDialog
                 isDialogOpen={isDialogOpen}
-                setDialogOpen={setDialogOpen}
                 doubleClickedNode={doubleClickedNode}
-                setDoubleClickedNode={setDoubleClickedNode}
+                onOpenChange={handleOpenChange}
             />
             <AddNodeIcon />
         </>

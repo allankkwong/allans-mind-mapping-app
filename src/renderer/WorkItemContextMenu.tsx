@@ -6,13 +6,13 @@ import { type Edge } from "@xyflow/react";
 import { usePlanningAppStore } from "./store.ts";
 import type { WorkItemNode } from "../types/workItemNode.ts";
 import type { PlanningAppState } from "./store.ts";
-import { CurrentState } from "@/types/currentState.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 import { ContextMenuItem } from "./ContextMenuItem.tsx";
+import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
     edges: state.edges,
-    setWorkItemCurrentState: state.setWorkItemCurrentState,
     updateLayout: state.updateLayout,
     deleteNode: state.deleteNode,
 });
@@ -39,16 +39,14 @@ function isLeafNode(edges: Edge[], id: string): boolean {
 
 export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: ContextMenuProps) {
     const { getNode } = useReactFlow();
-    const { nodes, edges, updateLayout, setWorkItemCurrentState, deleteNode } = usePlanningAppStore(
-        useShallow(selector),
-    );
+    const { nodes, edges, updateLayout, deleteNode } = usePlanningAppStore(useShallow(selector));
 
     const duplicateNode = useCallback(() => {
         const originalNode = getNode(id);
 
         const newNode: WorkItemNode = {
             id: "1000", // TODO: update to something always unique
-            data: { label: originalNode.data.label, currentState: CurrentState.UNRESOLVED },
+            data: { label: originalNode.data.label, currentStatus: CurrentStatus.UNRESOLVED },
             position: { x: 0, y: 0 },
         };
 
@@ -60,36 +58,43 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
     }
 
     // check if currentNode is a leaf node or not
-    const currentNode = getNode(id);
-    const currentNodeState = currentNode.data.currentState;
+    const currentNode = getNode(id) as WorkItemNode;
+    const currentNodeStatus = currentNode.data.currentStatus;
     const notLeafNode: boolean = !isLeafNode(edges, id);
 
     function handleUnresolvedButtonClick() {
-        setWorkItemCurrentState(currentNode, CurrentState.UNRESOLVED);
+        setWorkItemCurrentStatus(currentNode, CurrentStatus.UNRESOLVED, nodes, edges);
+        updateLayout(nodes, edges);
     }
     function handleResolvedButtonClick() {
-        setWorkItemCurrentState(currentNode, CurrentState.RESOLVED);
+        setWorkItemCurrentStatus(currentNode, CurrentStatus.RESOLVED, nodes, edges);
+        updateLayout(nodes, edges);
     }
     function handleLaterButtonClick() {
-        setWorkItemCurrentState(currentNode, CurrentState.LATER);
+        setWorkItemCurrentStatus(currentNode, CurrentStatus.LATER, nodes, edges);
+        updateLayout(nodes, edges);
     }
+
+    // TODO:
+    // consider using shadcn DropdownMenu: https://ui.shadcn.com/docs/components/base/dropdown-menu
+    // Controlled Dropdown Menu: https://base-ui.com/react/components/menu#controlled-mode-with-multiple-triggers
     return (
         <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
             <ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>
             <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}
-                disabled={notLeafNode || currentNodeState === CurrentState.UNRESOLVED}
+                disabled={notLeafNode || currentNodeStatus === CurrentStatus.UNRESOLVED}
                 buttonText={"Set state to UNRESOLVED"}
             ></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleResolvedButtonClick}
-                disabled={notLeafNode || currentNodeState === CurrentState.RESOLVED}
+                disabled={notLeafNode || currentNodeStatus === CurrentStatus.RESOLVED}
                 buttonText={"Set state to RESOLVED"}
             ></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleLaterButtonClick}
-                disabled={notLeafNode || currentNodeState === CurrentState.LATER}
+                disabled={notLeafNode || currentNodeStatus === CurrentStatus.LATER}
                 buttonText={"Set state to LATER"}
             ></ContextMenuItem>
         </div>
