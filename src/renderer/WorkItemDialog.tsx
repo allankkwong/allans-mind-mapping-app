@@ -11,6 +11,7 @@ import { isLeafNode } from "./utils/isLeafNode.ts";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
+import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
 
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 
@@ -18,6 +19,7 @@ const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, Curr
 
 const selector = (state: PlanningAppState) => ({
     edges: state.edges,
+    updateLayout: state.updateLayout,
 });
 
 type WorkItemDialogProps = {
@@ -27,11 +29,7 @@ type WorkItemDialogProps = {
 };
 
 export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }: WorkItemDialogProps) {
-    const { edges } = usePlanningAppStore(useShallow(selector));
-
-    if (doubleClickedNode !== null) {
-        console.log("dataObj:", JSON.stringify(doubleClickedNode.data, null, 2));
-    }
+    const { edges, updateLayout } = usePlanningAppStore(useShallow(selector));
 
     const form = useForm({
         defaultValues: {
@@ -40,12 +38,20 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
             currentStatus: doubleClickedNode?.data.currentStatus ?? CurrentStatus.UNRESOLVED,
         },
         onSubmit: ({ value }) => {
+            // (A) TanStack Form's onSubmit
             if (doubleClickedNode === null) {
                 console.error("Error: doubleClickedNode should NOT be null when form is submitted.");
             } else {
                 const dataObj = doubleClickedNode.data;
                 dataObj.label = value.label;
                 dataObj.notes = value.notes;
+
+                const currentNodes = usePlanningAppStore.getState().nodes;
+                const currentEdges = usePlanningAppStore.getState().edges;
+                setWorkItemCurrentStatus(doubleClickedNode, CurrentStatus.UNRESOLVED, currentNodes, currentEdges);
+                updateLayout(currentNodes, currentEdges);
+
+                onOpenChange(false);
             }
         },
     });
@@ -64,14 +70,14 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
 
     return (
         <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    form.handleSubmit();
-                    onOpenChange(false);
-                }}
-            >
-                <DialogContent className="sm:max-w-sm">
+            <DialogContent className="sm:max-w-sm">
+                <form
+                    onSubmit={(e) => {
+                        // (B) HTML form's onSubmit
+                        e.preventDefault();
+                        form.handleSubmit();
+                    }}
+                >
                     <DialogHeader>
                         <DialogTitle>Edit Work Item</DialogTitle>
                     </DialogHeader>
@@ -129,7 +135,7 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
                             {(field) => {
                                 return (
                                     <Field>
-                                        <FieldLabel htmlFor={field.name}>Current work item status</FieldLabel>
+                                        <FieldLabel htmlFor={field.name}>(Leaf nodes only) Current status</FieldLabel>
                                         <Select
                                             onValueChange={(value) => {
                                                 if (value !== null) {
@@ -165,8 +171,8 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
                         <DialogClose render={<Button variant="outline">Cancel</Button>} />
                         <Button type="submit">Save changes</Button>
                     </DialogFooter>
-                </DialogContent>
-            </form>
+                </form>
+            </DialogContent>
         </Dialog>
     );
 }
