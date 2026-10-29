@@ -1,3 +1,5 @@
+import { Edge } from "@xyflow/react";
+
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import {
@@ -5,7 +7,7 @@ import {
     setAllAncestorsToUnresolved,
     setAncestorsToResolved,
 } from "@/renderer/utils/addAdjacentNodesToDataObj";
-import { Edge } from "@xyflow/react";
+import { isLeafNode } from "./isLeafNode.ts";
 
 export function setWorkItemCurrentStatus(
     clickedNode: WorkItemNode,
@@ -13,7 +15,12 @@ export function setWorkItemCurrentStatus(
     nodes: WorkItemNode[],
     edges: Edge[],
 ): void {
-    // 1. Creates a graph data structure by adding children array and parents array to each node
+    if (!isLeafNode(edges, clickedNode.id)) {
+        console.error("Error: Can only call setWorkItemCurrentStatus if current node is a leaf node. ");
+        return;
+    }
+
+    // Creates a graph data structure by adding children array and parents array to each node
     addAdjacentNodesToDataObj(nodes, edges);
 
     switch (newState) {

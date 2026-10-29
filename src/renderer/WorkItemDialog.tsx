@@ -7,21 +7,18 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { useShallow } from "zustand/react/shallow";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
+import { isLeafNode } from "./utils/isLeafNode.ts";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 
-const workItemStatuses = [
-    { label: CurrentStatus.UNRESOLVED, value: CurrentStatus.UNRESOLVED },
-    { label: CurrentStatus.RESOLVED, value: CurrentStatus.RESOLVED },
-    { label: CurrentStatus.LATER, value: CurrentStatus.LATER },
-];
+const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, CurrentStatus.LATER];
 
-// const selector = (state: PlanningAppState) => ({
-//     updateNodeContent: state.updateNodeContent,
-// });
+const selector = (state: PlanningAppState) => ({
+    edges: state.edges,
+});
 
 type WorkItemDialogProps = {
     isDialogOpen: boolean;
@@ -30,52 +27,124 @@ type WorkItemDialogProps = {
 };
 
 export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }: WorkItemDialogProps) {
-    // const { updateNodeContent } = usePlanningAppStore(useShallow(selector));
+    const { edges } = usePlanningAppStore(useShallow(selector));
+
     const form = useForm({
+        defaultValues: {
+            label: doubleClickedNode?.data.label ?? "",
+            notes: doubleClickedNode?.data.notes ?? "",
+            currentStatus: doubleClickedNode?.data.currentStatus ?? CurrentStatus.UNRESOLVED,
+        },
         onSubmit: ({ value }) => {
-            const dataObj = doubleClickedNode?.data;
-            updateNodeContent(doubleClickedNode.id, dataObj?.label, dataObj.notes);
+            if (doubleClickedNode === null) {
+                console.error("Error: doubleClickedNode should NOT be null when form is submitted.");
+            } else {
+                const dataObj = doubleClickedNode.data;
+                dataObj.label = value.label;
+                dataObj.notes = value.notes;
+                // setWorkItemCurrentStatus(doubleClickedNode, )
+            }
         },
     });
 
-    // TODO: learn how to submit form in React, then implement
     return (
         <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
-            <form>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.handleSubmit();
+                    onOpenChange(false);
+                }}
+            >
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader>
                         <DialogTitle>Edit Work Item</DialogTitle>
                     </DialogHeader>
                     <FieldGroup>
-                        <Field>
-                            <FieldLabel htmlFor="work-item">Work Item Description</FieldLabel>
-                            <Input
-                                id="work-item"
-                                name="work-item"
-                                defaultValue={doubleClickedNode?.data?.label ?? "My Work Item"}
-                            />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor="notes">Notes</FieldLabel>
-                            <Textarea id="notes" placeholder="Enter your notes here." />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor="current-status">Current work item status</FieldLabel>
-                            <Select items={workItemStatuses}>
-                                <SelectTrigger id="current-status">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {workItemStatuses.map((item) => (
-                                            <SelectItem key={item.value} value={item.value}>
-                                                {item.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        </Field>
+                        <form.Field
+                            name="label"
+                            validators={{
+                                onChange: ({ value }) => {
+                                    if (value.length === 0) {
+                                        return "Work item name cannot be empty.";
+                                    }
+                                },
+                            }}
+                        >
+                            {(field) => {
+                                return (
+                                    <Field>
+                                        <FieldLabel htmlFor={field.name}>Work Item Description</FieldLabel>
+                                        <Input
+                                            id={field.name}
+                                            name={field.name}
+                                            value={field.state.value}
+                                            onChange={(e) => field.handleChange(e.target.value)}
+                                            onBlur={field.handleBlur}
+                                        />
+                                        {!field.state.meta.isValid && (
+                                            <div className="mt-2 text-red-500" role="alert">
+                                                {field.state.meta.errors.join(", ")}
+                                            </div>
+                                        )}
+                                    </Field>
+                                );
+                            }}
+                        </form.Field>
+
+                        <form.Field name="notes">
+                            {(field) => {
+                                return (
+                                    <Field>
+                                        <FieldLabel htmlFor={field.name}>Notes</FieldLabel>
+                                        <Textarea
+                                            id={field.name}
+                                            name={field.name}
+                                            value={field.state.value}
+                                            onChange={(e) => field.handleChange(e.target.value)}
+                                            onBlur={field.handleBlur}
+                                            placeholder="Enter your notes here."
+                                        />
+                                    </Field>
+                                );
+                            }}
+                        </form.Field>
+
+                        <form.Field name="currentStatus">
+                            {(field) => {
+                                return (
+                                    <Field>
+                                        <FieldLabel htmlFor={field.name}>Current work item status</FieldLabel>
+                                        <Select
+                                            onValueChange={(value) => {
+                                                if (value !== null) {
+                                                    field.handleChange(value);
+                                                }
+                                            }}
+                                            value={field.state.value}
+                                            disabled={
+                                                doubleClickedNode === null
+                                                    ? true
+                                                    : !isLeafNode(edges, doubleClickedNode.id)
+                                            }
+                                        >
+                                            <SelectTrigger id={field.name}>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    {workItemStatuses.map((status) => (
+                                                        <SelectItem key={status} value={status}>
+                                                            {status}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                );
+                            }}
+                        </form.Field>
                     </FieldGroup>
                     <DialogFooter>
                         <DialogClose render={<Button variant="outline">Cancel</Button>} />

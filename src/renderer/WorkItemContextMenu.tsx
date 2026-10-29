@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useReactFlow } from "@xyflow/react";
-import { type Edge } from "@xyflow/react";
 
 import { usePlanningAppStore } from "./store.ts";
 import type { WorkItemNode } from "../types/workItemNode.ts";
@@ -9,6 +8,7 @@ import type { PlanningAppState } from "./store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { ContextMenuItem } from "./ContextMenuItem.tsx";
 import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
+import { isLeafNode } from "./utils/isLeafNode.ts";
 
 const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
@@ -24,18 +24,6 @@ type ContextMenuProps = {
     right: number;
     bottom: number;
 };
-
-/**
- * Checks whether a node specified by its ID is a leaf node
- * @param edges the list of all edges in the graph
- * @param id the node's ID
- * @returns true if the node is a leaf node; false otherwise
- */
-function isLeafNode(edges: Edge[], id: string): boolean {
-    // If arr.find cannot find an element in edges that satisfies the condition, then it returns undefined
-    const answer = edges.find((edge) => edge.source === id);
-    return answer === undefined;
-}
 
 export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: ContextMenuProps) {
     const { getNode } = useReactFlow();
