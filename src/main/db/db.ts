@@ -25,13 +25,6 @@ console.log(dbPath);
 
 db.pragma("journal_mode = WAL");
 
-let insertItemsStmt;
-let insertEdgesStmt;
-let updateItemsStmt;
-let updateEdgesStmt;
-let deleteItemsStmt;
-let deleteEdgesStmt;
-
 // Check whether the table already exists
 const itemsTableExists = db
     .prepare(
@@ -52,11 +45,10 @@ const pcrTableExists = db
     )
     .get("parent_child_relationships");
 
-if (!itemsTableExists && !pcrTableExists) {
-    // Create the tables
-    try {
-        db.exec(
-            `
+// Create the tables
+try {
+    db.exec(
+        `
         CREATE TABLE IF NOT EXISTS items (
         id TEXT PRIMARY KEY NOT NULL, 
         label TEXT NOT NULL, 
@@ -66,14 +58,14 @@ if (!itemsTableExists && !pcrTableExists) {
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, 
         last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
         `,
-        );
-    } catch (e) {
-        console.error("ERROR: Error happened while creating item table.");
-    }
+    );
+} catch (e) {
+    console.error("ERROR: Error happened while creating item table.");
+}
 
-    try {
-        db.exec(
-            `
+try {
+    db.exec(
+        `
         CREATE TABLE IF NOT EXISTS parent_child_relationships (
         id TEXT PRIMARY KEY NOT NULL,
         source TEXT NOT NULL,
@@ -83,27 +75,28 @@ if (!itemsTableExists && !pcrTableExists) {
         FOREIGN KEY (target)
             REFERENCES items(id))
         `,
-        );
-    } catch (e) {
-        console.error("ERROR: Error happened while creating parent_child_relationships table.");
-    }
+    );
+} catch (e) {
+    console.error("ERROR: Error happened while creating parent_child_relationships table.");
+}
 
-    // create reusable SQL statements
-    insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, current_status) VALUES (?, ?, ?, ?)");
-    insertEdgesStmt = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
-    updateItemsStmt = db.prepare(`
+// create reusable SQL statements
+const insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, current_status) VALUES (?, ?, ?, ?)");
+const insertEdgesStmt = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
+const updateItemsStmt = db.prepare(`
         UPDATE items
         SET label = ?, notes = ?, current_status = ?, last_updated = CURRENT_TIMESTAMP
         WHERE id = ?
     `);
-    updateEdgesStmt = db.prepare(`
+const updateEdgesStmt = db.prepare(`
         UPDATE parent_child_relationships
         SET source = ?, target = ?
         WHERE id = ?
     `);
-    deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
-    deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE id = ?");
+const deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
+const deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE id = ?");
 
+if (!itemsTableExists && !pcrTableExists) {
     // seed database
     const itemId1: string = uuidv7();
     const itemId2: string = uuidv7();
@@ -178,8 +171,8 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
 //
 /**
  * Save data to database
- * @param newNodes nodes received from frontend afte user saved their progress
- * @param newEdges edges received from frontend afte user saved their progress
+ * @param newNodes nodes received from frontend after user saved their progress
+ * @param newEdges edges received from frontend after user saved their progress
  * @returns true if the SQL transaction is successful, false otherwise
  */
 export async function saveData(
@@ -224,10 +217,13 @@ export async function saveData(
     // Execute the transaction
     try {
         transaction(changesSinceLastSave);
+
+        console.log("Transaction performed successfully!");
         updateLastSavedState(newNodes, newEdges);
 
         return true;
     } catch (e) {
+        console.error(e);
         return false;
     }
 }
