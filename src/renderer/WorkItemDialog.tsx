@@ -29,6 +29,10 @@ type WorkItemDialogProps = {
 export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }: WorkItemDialogProps) {
     const { edges } = usePlanningAppStore(useShallow(selector));
 
+    if (doubleClickedNode !== null) {
+        console.log("dataObj:", JSON.stringify(doubleClickedNode.data, null, 2));
+    }
+
     const form = useForm({
         defaultValues: {
             label: doubleClickedNode?.data.label ?? "",
@@ -42,10 +46,21 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
                 const dataObj = doubleClickedNode.data;
                 dataObj.label = value.label;
                 dataObj.notes = value.notes;
-                // setWorkItemCurrentStatus(doubleClickedNode, )
             }
         },
     });
+
+    if (doubleClickedNode !== null) {
+        // Reset the form with data of the double clicked node,
+        // otherwise the form will always display data of the first double clicked node.
+        // This is necessary because Tanstack Form doesn't re-render its form fields unless
+        // we subscribe or listen to the form fields
+        form.reset({
+            label: doubleClickedNode.data.label,
+            notes: doubleClickedNode.data.notes,
+            currentStatus: doubleClickedNode.data.currentStatus,
+        });
+    }
 
     return (
         <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
