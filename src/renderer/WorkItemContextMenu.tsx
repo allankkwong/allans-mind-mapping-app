@@ -48,19 +48,31 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
 
     function handleUnresolvedButtonClick() {
-        const currentNodes = usePlanningAppStore.getState().nodes;
-        const currentEdges = usePlanningAppStore.getState().edges;
-        setWorkItemCurrentStatus(rightClickedNode, CurrentStatus.UNRESOLVED, currentNodes, currentEdges);
+        setWorkItemCurrentStatus(
+            rightClickedNode,
+            CurrentStatus.UNRESOLVED,
+            usePlanningAppStore.getState().nodes,
+            usePlanningAppStore.getState().edges,
+        );
+        updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     }
     function handleResolvedButtonClick() {
-        const currentNodes = usePlanningAppStore.getState().nodes;
-        const currentEdges = usePlanningAppStore.getState().edges;
-        setWorkItemCurrentStatus(rightClickedNode, CurrentStatus.RESOLVED, currentNodes, currentEdges);
+        setWorkItemCurrentStatus(
+            rightClickedNode,
+            CurrentStatus.RESOLVED,
+            usePlanningAppStore.getState().nodes,
+            usePlanningAppStore.getState().edges,
+        );
+        updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     }
     function handleLaterButtonClick() {
-        const currentNodes = usePlanningAppStore.getState().nodes;
-        const currentEdges = usePlanningAppStore.getState().edges;
-        setWorkItemCurrentStatus(rightClickedNode, CurrentStatus.LATER, currentNodes, currentEdges);
+        setWorkItemCurrentStatus(
+            rightClickedNode,
+            CurrentStatus.LATER,
+            usePlanningAppStore.getState().nodes,
+            usePlanningAppStore.getState().edges,
+        );
+        updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     }
 
     // TODO:

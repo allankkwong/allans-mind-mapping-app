@@ -46,10 +46,13 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
                 dataObj.label = value.label;
                 dataObj.notes = value.notes;
 
-                const currentNodes = usePlanningAppStore.getState().nodes;
-                const currentEdges = usePlanningAppStore.getState().edges;
-                setWorkItemCurrentStatus(doubleClickedNode, CurrentStatus.UNRESOLVED, currentNodes, currentEdges);
-                updateLayout(currentNodes, currentEdges);
+                setWorkItemCurrentStatus(
+                    doubleClickedNode,
+                    CurrentStatus.UNRESOLVED,
+                    usePlanningAppStore.getState().nodes,
+                    usePlanningAppStore.getState().edges,
+                );
+                updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
 
                 onOpenChange(false);
             }
