@@ -40,7 +40,7 @@ export function configureGraphElements(
 
     dagre.layout(dagreGraph);
 
-    const newNodes = nodes.map((node: WorkItemNode) => {
+    const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
         const nodeWithPosition = dagreGraph.node(node.id);
         const newNode = {
             ...node,

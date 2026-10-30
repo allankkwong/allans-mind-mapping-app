@@ -19,6 +19,7 @@ import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { Command } from "./utils/Command.ts";
 import { AddNodeCommand } from "./utils/AddNodeCommand.ts";
 import { DeleteNodeCommand } from "./utils/DeleteNodeCommand.ts";
+import { DeleteNodesCommand } from "./utils/DeleteNodesCommand.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
@@ -48,12 +49,22 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         redoStack: [],
 
         executeCommand: (command) => {
-            command.doIt(get());
-            set((state) => ({
-                nodes: [...state.nodes],
-                edges: [...state.edges],
+            const state = get();
+            command.doIt(state);
 
-                undoStack: [...state.undoStack, command],
+            const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
+                state.nodes,
+                state.edges,
+                Direction.TB,
+                dagreGraph,
+                NODE_WIDTH,
+                NODE_HEIGHT,
+            );
+            set((current) => ({
+                nodes: [...layoutedNodes],
+                edges: [...layoutedEdges],
+
+                undoStack: [...current.undoStack, command],
 
                 // A new operation invalidates redo history.
                 redoStack: [],
@@ -67,10 +78,17 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const command = state.undoStack[state.undoStack.length - 1];
             command.undo(state);
             console.log("stateAfterUndo:", state);
-
+            const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
+                state.nodes,
+                state.edges,
+                Direction.TB,
+                dagreGraph,
+                NODE_WIDTH,
+                NODE_HEIGHT,
+            );
             set((current) => ({
-                nodes: [...current.nodes],
-                edges: [...current.edges],
+                nodes: [...layoutedNodes],
+                edges: [...layoutedEdges],
 
                 undoStack: current.undoStack.slice(0, -1),
                 redoStack: [...current.redoStack, command],
@@ -84,9 +102,17 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const command = state.redoStack[state.redoStack.length - 1];
             command.doIt(state);
             console.log("stateAfterRedo:", state);
+            const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
+                state.nodes,
+                state.edges,
+                Direction.TB,
+                dagreGraph,
+                NODE_WIDTH,
+                NODE_HEIGHT,
+            );
             set((current) => ({
-                nodes: [...current.nodes],
-                edges: [...current.edges],
+                nodes: [...layoutedNodes],
+                edges: [...layoutedEdges],
 
                 undoStack: [...current.undoStack, command],
                 redoStack: current.redoStack.slice(0, -1),
@@ -149,7 +175,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         deleteNode(nodeId: string) {
             const state = get();
 
-            const command = new DeleteNodeCommand(state, nodeId);
+            const command = new DeleteNodeCommand(nodeId);
 
             state.executeCommand(command);
             // const remainingNodes: WorkItemNode[] = get().nodes.filter((node) => node.id !== nodeId);
@@ -161,27 +187,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             // get().updateLayout(remainingNodes, remainingEdges);
         },
         deleteNodes(nodeIds: Set<string>) {
-            // Delete nodes
-            const nodesMap = new Map<string, WorkItemNode>();
-            for (const node of get().nodes) {
-                nodesMap.set(node.id, node);
-            }
-            // perform deletion for each nodeIds
-            for (const nodeId of nodeIds) {
-                nodesMap.delete(nodeId);
-            }
-            const remainingNodes = Array.from(nodesMap.values());
-
-            // Delete edges
-            const edgesSet = new Set<Edge>(get().edges);
-            for (const edge of edgesSet) {
-                if (nodeIds.has(edge.source) || nodeIds.has(edge.target)) {
-                    edgesSet.delete(edge);
-                }
-            }
-            const remainingEdges = Array.from(edgesSet);
-
-            get().updateLayout(remainingNodes, remainingEdges);
+            get().executeCommand(new DeleteNodesCommand(nodeIds));
         },
 
         // addChildNode: (parentNode: InternalNode, position: XYPosition) => {

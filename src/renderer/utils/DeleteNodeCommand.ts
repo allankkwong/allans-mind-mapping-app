@@ -5,25 +5,38 @@ import { PlanningAppState } from "../store.ts";
 import { Command } from "./Command.ts";
 
 export class DeleteNodeCommand implements Command {
-    private deletedNode: WorkItemNode;
-    private deletedEdges: Edge[];
+    private deletedNode: WorkItemNode | null = null;
+    private deletedEdges: Edge[] = [];
 
-    constructor(
-        state: PlanningAppState,
-        private nodeId: string,
-    ) {
-        this.deletedNode = state.nodes.find((node) => node.id === nodeId)!;
-
-        this.deletedEdges = state.edges.filter((edge) => edge.source === nodeId || edge.target === nodeId);
+    constructor(private nodeId: string) {
+        this.nodeId = nodeId;
     }
 
     doIt(state: PlanningAppState): void {
-        state.nodes = state.nodes.filter((node) => node.id !== this.nodeId);
-        state.edges = state.edges.filter((edge) => edge.source !== this.nodeId && edge.target !== this.nodeId);
+        const remainingNodes: WorkItemNode[] = [];
+        for (const node of state.nodes) {
+            if (node.id === this.nodeId) {
+                this.deletedNode = node;
+            } else {
+                remainingNodes.push(node);
+            }
+        }
+        state.nodes = remainingNodes;
+
+        const remainingEdges: Edge[] = [];
+        for (const edge of state.edges) {
+            if (edge.source === this.nodeId || edge.target === this.nodeId) {
+                this.deletedEdges.push(edge);
+            } else {
+                remainingEdges.push(edge);
+            }
+        }
+
+        state.edges = remainingEdges;
     }
 
     undo(state: PlanningAppState): void {
-        state.nodes.push(this.deletedNode);
+        state.nodes.push(this.deletedNode!);
         state.edges.push(...this.deletedEdges);
     }
 }
