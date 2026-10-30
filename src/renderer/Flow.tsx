@@ -12,7 +12,7 @@ import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { Stack } from "./utils/stack.ts";
-import { Command } from "./utils/command.ts";
+import { Command } from "./utils/Command.ts";
 
 async function fetchItemsEdges() {
     // TODO: add error handling
@@ -45,8 +45,8 @@ function selector(state: PlanningAppState) {
 }
 
 export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
-const undoStack = new Stack<Command>();
-const redoStack = new Stack<Command>();
+export const undoStack = new Stack<Command>();
+export const redoStack = new Stack<Command>();
 
 export function Flow() {
     // State for controlling the dialog's open or close state
@@ -150,6 +150,32 @@ export function Flow() {
 
         return () => {
             controller.abort();
+        };
+    }, []);
+
+    // --------------------------------------------------------------------------------------------------
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "z") {
+                event.preventDefault();
+
+                if (event.shiftKey) {
+                    usePlanningAppStore.getState().redo();
+                } else {
+                    usePlanningAppStore.getState().undo();
+                }
+            }
+
+            if ((event.ctrlKey || event.metaKey) && event.key === "y") {
+                event.preventDefault();
+                usePlanningAppStore.getState().redo();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
         };
     }, []);
     // --------------------------------------------------------------------------------------------------
