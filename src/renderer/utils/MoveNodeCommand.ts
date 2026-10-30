@@ -8,7 +8,7 @@ export class MoveNodeCommand implements Command {
         private newPosition: { x: number; y: number },
     ) {}
 
-    execute(state: PlanningAppState): PlanningAppState {
+    doIt(state: PlanningAppState): PlanningAppState {
         return {
             ...state,
             nodes: state.nodes.map((node) =>

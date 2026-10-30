@@ -18,6 +18,7 @@ import { Direction } from "@/types/direction.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { Command } from "./utils/Command.ts";
 import { AddNodeCommand } from "./utils/AddNodeCommand.ts";
+import { DeleteNodeCommand } from "./utils/DeleteNodeCommand.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
@@ -47,8 +48,10 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         redoStack: [],
 
         executeCommand: (command) => {
+            command.doIt(get());
             set((state) => ({
-                ...command.execute(state),
+                nodes: [...state.nodes],
+                edges: [...state.edges],
 
                 undoStack: [...state.undoStack, command],
 
@@ -62,9 +65,12 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             if (state.undoStack.length === 0) return;
 
             const command = state.undoStack[state.undoStack.length - 1];
+            command.undo(state);
+            console.log("stateAfterUndo:", state);
 
             set((current) => ({
-                ...command.undo(current),
+                nodes: [...current.nodes],
+                edges: [...current.edges],
 
                 undoStack: current.undoStack.slice(0, -1),
                 redoStack: [...current.redoStack, command],
@@ -76,9 +82,11 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             if (state.redoStack.length === 0) return;
 
             const command = state.redoStack[state.redoStack.length - 1];
-
+            command.doIt(state);
+            console.log("stateAfterRedo:", state);
             set((current) => ({
-                ...command.execute(current),
+                nodes: [...current.nodes],
+                edges: [...current.edges],
 
                 undoStack: [...current.undoStack, command],
                 redoStack: current.redoStack.slice(0, -1),
@@ -139,13 +147,18 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             get().executeCommand(new AddNodeCommand(newNode));
         },
         deleteNode(nodeId: string) {
-            const remainingNodes: WorkItemNode[] = get().nodes.filter((node) => node.id !== nodeId);
-            // Also delete edges that are connected to the deleted node
-            const remainingEdges: Edge[] = get().edges.filter(
-                (edge) => edge.source !== nodeId || edge.target !== nodeId,
-            );
+            const state = get();
 
-            get().updateLayout(remainingNodes, remainingEdges);
+            const command = new DeleteNodeCommand(state, nodeId);
+
+            state.executeCommand(command);
+            // const remainingNodes: WorkItemNode[] = get().nodes.filter((node) => node.id !== nodeId);
+            // // Also delete edges that are connected to the deleted node
+            // const remainingEdges: Edge[] = get().edges.filter(
+            //     (edge) => edge.source !== nodeId || edge.target !== nodeId,
+            // );
+
+            // get().updateLayout(remainingNodes, remainingEdges);
         },
         deleteNodes(nodeIds: Set<string>) {
             // Delete nodes

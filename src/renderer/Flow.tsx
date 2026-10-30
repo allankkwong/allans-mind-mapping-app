@@ -156,7 +156,7 @@ export function Flow() {
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
-            if ((event.ctrlKey || event.metaKey) && event.key === "z") {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
                 event.preventDefault();
 
                 if (event.shiftKey) {
@@ -166,7 +166,7 @@ export function Flow() {
                 }
             }
 
-            if ((event.ctrlKey || event.metaKey) && event.key === "y") {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
                 event.preventDefault();
                 usePlanningAppStore.getState().redo();
             }

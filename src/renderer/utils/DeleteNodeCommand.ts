@@ -17,19 +17,13 @@ export class DeleteNodeCommand implements Command {
         this.deletedEdges = state.edges.filter((edge) => edge.source === nodeId || edge.target === nodeId);
     }
 
-    execute(state: PlanningAppState): PlanningAppState {
-        return {
-            ...state,
-            nodes: state.nodes.filter((node) => node.id !== this.nodeId),
-            edges: state.edges.filter((edge) => edge.source !== this.nodeId && edge.target !== this.nodeId),
-        };
+    doIt(state: PlanningAppState): void {
+        state.nodes = state.nodes.filter((node) => node.id !== this.nodeId);
+        state.edges = state.edges.filter((edge) => edge.source !== this.nodeId && edge.target !== this.nodeId);
     }
 
-    undo(state: PlanningAppState): PlanningAppState {
-        return {
-            ...state,
-            nodes: [...state.nodes, this.deletedNode],
-            edges: [...state.edges, ...this.deletedEdges],
-        };
+    undo(state: PlanningAppState): void {
+        state.nodes.push(this.deletedNode);
+        state.edges.push(...this.deletedEdges);
     }
 }
