@@ -152,7 +152,6 @@ export function Flow() {
     const { mutate } = useMutation({
         mutationFn: saveToDatabase,
         onSuccess: () => {
-            console.log("All changes are successfully saved.");
             toast.add({
                 description: "All changes are successfully saved.",
             });
@@ -252,8 +251,8 @@ export function Flow() {
     /**
      * This event handler gets called when the user right clicks on a node
      * This displays a context menu which allows user to perform certain actions on a node
-     * @param e
-     * @param node
+     * @param e Event object
+     * @param node The node user right clicked on
      */
     function onNodeContextMenu(e: React.MouseEvent, node: WorkItemNode): void {
         // Prevent native context menu from showing
