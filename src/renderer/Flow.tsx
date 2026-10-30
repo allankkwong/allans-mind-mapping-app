@@ -94,11 +94,6 @@ async function fetchItemsEdges() {
     return await window.electronAPI.getItemsEdges();
 }
 
-type SaveDataVariables = {
-    nodes: WorkItemNode[];
-    edges: Edge[];
-};
-
 async function saveToDatabase({ nodes, edges }: SaveDataVariables): Promise<void> {
     const response = await window.electronAPI.saveData(nodes, edges);
 
@@ -106,6 +101,11 @@ async function saveToDatabase({ nodes, edges }: SaveDataVariables): Promise<void
         throw new Error("Failed to save data.");
     }
 }
+
+type SaveDataVariables = {
+    nodes: WorkItemNode[];
+    edges: Edge[];
+};
 
 function selector(state: PlanningAppState) {
     return {
@@ -242,39 +242,47 @@ export function Flow() {
 
     // --------------------------------------------------------------------------------------------------
     // Event handler. Gets called when user changes between vertical and horizontal layout
-    const onLayout = useCallback(
-        (direction) => {
-            updateLayout(nodes, edges, direction);
-        },
-        [nodes, edges],
-    );
+    function onLayout(direction: Direction) {
+        // TODO: fix this
+        updateLayout(nodes, edges, direction);
+    }
 
     // --------------------------------------------------------------------------------------------------
 
-    // Event handler. Gets called when user right click on node
-    const onNodeContextMenu = useCallback(
-        (event: React.MouseEvent, node: WorkItemNode) => {
-            // Prevent native context menu from showing
-            event.preventDefault();
+    /**
+     * This event handler gets called when the user right clicks on a node
+     * This displays a context menu which allows user to perform certain actions on a node
+     * @param e
+     * @param node
+     */
+    function onNodeContextMenu(e: React.MouseEvent, node: WorkItemNode): void {
+        // Prevent native context menu from showing
+        e.preventDefault();
 
-            // Calculate position of the context menu. We want to make sure it
-            // doesn't get positioned off-screen.
-            const pane = ref.current.getBoundingClientRect();
+        // Calculate position of the context menu. We want to make sure it
+        // doesn't get positioned off-screen.
+        const pane = ref.current.getBoundingClientRect();
 
-            setMenu({
-                rightClickedNode: node,
+        setMenu({
+            rightClickedNode: node,
 
-                // if the statement on the LEFT of && return false, CSS will ignore this property
-                top: event.clientY < pane.height - 200 && event.clientY,
-                left: event.clientX < pane.width - 200 && event.clientX,
-                right: event.clientX >= pane.width - 200 && pane.width - event.clientX,
-                bottom: event.clientY >= pane.height - 200 && pane.height - event.clientY,
-            });
-        },
-        [setMenu],
-    );
-    // Close the context menu if it's open whenever the window is clicked.
-    const onPaneClick = useCallback(() => setMenu(null), [setMenu]);
+            // if the statement on the LEFT of && return false, CSS will ignore this property
+            top: e.clientY < pane.height - 200 && e.clientY,
+            left: e.clientX < pane.width - 200 && e.clientX,
+            right: e.clientX >= pane.width - 200 && pane.width - e.clientX,
+            bottom: e.clientY >= pane.height - 200 && pane.height - e.clientY,
+        });
+    }
+
+    /**
+     * This event handler gets called when user left clicks anywhere on the screen.
+     * This closes the context menu if it's currently open.
+     */
+    function onPaneClick() {
+        if (menu !== null) {
+            setMenu(null);
+        }
+    }
 
     // --------------------------------------------------------------------------------------------------
     // useEffect(() => {
