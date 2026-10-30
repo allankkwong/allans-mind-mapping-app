@@ -12,9 +12,12 @@ import {
 import { create } from "zustand";
 import { v7 as uuidv7 } from "uuid";
 
-import { configureGraphElements } from "./Flow.tsx";
+import { dagreGraph } from "./Flow.tsx";
+import { configureGraphElements } from "@/renderer/utils/configureGraphElements.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { Direction } from "@/types/direction.ts";
+import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
@@ -41,7 +44,14 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
      * @param edges a list of edges
      */
     updateLayout: (nodes: WorkItemNode[], edges: Edge[]) => {
-        const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(nodes, edges);
+        const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
+            nodes,
+            edges,
+            Direction.TB,
+            dagreGraph,
+            NODE_WIDTH,
+            NODE_HEIGHT,
+        );
         get().setNodes([...layoutedNodes]);
         get().setEdges([...layoutedEdges]);
     },

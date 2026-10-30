@@ -11,7 +11,7 @@ import { Queue } from "@/renderer/utils/queue";
  * @param edges a list of edges
  */
 export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]): void {
-    const adjacencyList = {};
+    const adjacencyList: Record<string, WorkItemNode> = {};
     for (const node of nodes) {
         adjacencyList[node.id] = node;
         node.data.children = [];
@@ -38,6 +38,7 @@ export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]):
 
         targetNode.data.parents.push(sourceNode);
     }
+    console.log("adjacencyList:", adjacencyList);
 }
 
 /**
