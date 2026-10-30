@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-    Background,
-    ReactFlow,
-    addEdge,
-    ConnectionLineType,
-    Panel,
-    type Edge,
-    type NodeMouseHandler,
-} from "@xyflow/react";
+import { Background, ReactFlow, addEdge, ConnectionLineType, Panel, type Edge } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -18,76 +10,9 @@ import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { CurrentStatus } from "@/types/currentStatus.ts";
 import { Direction } from "@/types/direction.ts";
-
-export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
-
-// const NODE_WIDTH: number = 172;
-// const NODE_HEIGHT: number = 36;
-
-// /**
-//  * 1. Calculates the position of each node and edge according to dagre layout algorithm
-//  * 2. Set the background color of each node dynamically according to its currentState
-//  * @param nodes a list of nodes (without positions)
-//  * @param edges a list of edges (without target position and source position)
-//  * @param direction direction of the graph
-//  * @returns an object which has a list of nodes and edges with their respective positions
-//  */
-// export function configureGraphElements(nodes: WorkItemNode[], edges: Edge[], direction: Direction = Direction.TB, dagreGraph: Graph<any, any, any>, NODE_WIDTH: number, NODE_HEIGHT: number) {
-//     // TODO:
-//     // Store direction somewhere in state so that everytime I call configureGraphElements,
-//     // I can dynamically retrieve the user's decision from that state
-//     // -    Store state in URL (learn Tanstack Query)
-
-//     // 1. Calculates the position of each node and edge according to dagre layout algorithm
-//     const isHorizontal: boolean = direction === Direction.LR;
-//     dagreGraph.setGraph({ rankdir: direction });
-
-//     nodes.forEach((node: WorkItemNode) => {
-//         dagreGraph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
-//     });
-
-//     edges.forEach((edge: Edge) => {
-//         dagreGraph.setEdge(edge.source, edge.target);
-//     });
-
-//     dagre.layout(dagreGraph);
-
-//     const newNodes = nodes.map((node: WorkItemNode) => {
-//         const nodeWithPosition = dagreGraph.node(node.id);
-//         const newNode = {
-//             ...node,
-//             targetPosition: isHorizontal ? "left" : "top",
-//             sourcePosition: isHorizontal ? "right" : "bottom",
-//             // We are shifting the dagre node position (anchor=center center) to the top left
-//             // so it matches the React Flow node anchor point (top left).
-//             position: {
-//                 x: nodeWithPosition.x - NODE_WIDTH / 2,
-//                 y: nodeWithPosition.y - NODE_HEIGHT / 2,
-//             },
-//         };
-
-//         // 2. Set the background color of each node dynamically according to its currentStatus
-//         // update new color based on node.data.currentStatus
-//         newNode.style = {
-//             color: "black",
-//         };
-//         switch (newNode.data.currentStatus) {
-//             case CurrentStatus.UNRESOLVED:
-//                 newNode.style.backgroundColor = "yellow";
-//                 break;
-//             case CurrentStatus.RESOLVED:
-//                 newNode.style.backgroundColor = "green";
-//                 break;
-//             case CurrentStatus.LATER:
-//                 newNode.style.backgroundColor = "red";
-//                 break;
-//         }
-//         return newNode;
-//     });
-//     return { nodes: newNodes, edges };
-// }
+import { Stack } from "./utils/stack.ts";
+import { Command } from "./utils/command.ts";
 
 async function fetchItemsEdges() {
     // TODO: add error handling
@@ -95,7 +20,7 @@ async function fetchItemsEdges() {
 }
 
 async function saveToDatabase({ nodes, edges }: SaveDataVariables): Promise<void> {
-    const response = await window.electronAPI.saveData(nodes, edges);
+    const response: boolean = await window.electronAPI.saveData(nodes, edges);
 
     if (!response) {
         throw new Error("Failed to save data.");
@@ -117,6 +42,10 @@ function selector(state: PlanningAppState) {
         onEdgesChange: state.onEdgesChange,
     };
 }
+
+export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
+const undoStack = new Stack<Command>();
+const redoStack = new Stack<Command>();
 
 export function Flow() {
     // State for controlling the dialog's open or close state

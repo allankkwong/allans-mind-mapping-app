@@ -29,6 +29,7 @@ export type PlanningAppState = {
     onEdgesChange: OnEdgesChange;
     updateNodeContent: (nodeId: string, label: string, notes: string) => void;
     addNode: () => void;
+    deleteNode: (nodeId: string) => void;
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
 };
 
@@ -89,6 +90,14 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         get().nodes.push(newNode);
         get().updateLayout(get().nodes, get().edges);
     },
+    deleteNode(nodeId: string) {
+        const remainingNodes: WorkItemNode[] = get().nodes.filter((node) => node.id !== nodeId);
+        // Also delete edges that are connected to the deleted node
+        const remainingEdges: Edge[] = get().edges.filter((edge) => edge.source !== nodeId || edge.target !== nodeId);
+
+        get().updateLayout(remainingNodes, remainingEdges);
+    },
+
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => {
     //     const newNode: WorkItemNode = {
     //         id: nanoid(),

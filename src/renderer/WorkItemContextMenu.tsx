@@ -13,6 +13,7 @@ const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
     edges: state.edges,
     updateLayout: state.updateLayout,
+    deleteNode: state.deleteNode,
 });
 
 type ContextMenuProps = {
@@ -25,7 +26,7 @@ type ContextMenuProps = {
 
 export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom, ...props }: ContextMenuProps) {
     const { getNode, deleteElements } = useReactFlow();
-    const { nodes, edges, updateLayout } = usePlanningAppStore(useShallow(selector));
+    const { nodes, edges, updateLayout, deleteNode } = usePlanningAppStore(useShallow(selector));
 
     // const duplicateNode = useCallback(() => {
     //     const originalNode = getNode(id);
@@ -40,7 +41,7 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     // }, [id, getNode]);
 
     function handleDeleteNode(): void {
-        deleteElements({ nodes: [rightClickedNode] });
+        deleteNode(rightClickedNode.id);
     }
 
     // check if currentNode is a leaf node or not
