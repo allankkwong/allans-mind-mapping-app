@@ -38,7 +38,7 @@ export function compareOldVsNewState(newNodes: WorkItemNode[], newEdges: Edge[])
         deletedEdgeIds: [],
     };
 
-    // Convert newNodes and newEdges to Maps for more efficient
+    // Convert newNodes and newEdges to Maps for O(1) retrival and deletion
     const newNodesMap: Map<string, WorkItemNode> = new Map<string, WorkItemNode>();
     for (const node of newNodes) {
         newNodesMap.set(node.id, node);

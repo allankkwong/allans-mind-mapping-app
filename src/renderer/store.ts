@@ -30,6 +30,7 @@ export type PlanningAppState = {
     updateNodeContent: (nodeId: string, label: string, notes: string) => void;
     addNode: () => void;
     deleteNode: (nodeId: string) => void;
+    deleteNodes: (nodeIds: Set<string>) => void;
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
 };
 
@@ -94,6 +95,29 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         const remainingNodes: WorkItemNode[] = get().nodes.filter((node) => node.id !== nodeId);
         // Also delete edges that are connected to the deleted node
         const remainingEdges: Edge[] = get().edges.filter((edge) => edge.source !== nodeId || edge.target !== nodeId);
+
+        get().updateLayout(remainingNodes, remainingEdges);
+    },
+    deleteNodes(nodeIds: Set<string>) {
+        // Delete nodes
+        const nodesMap = new Map<string, WorkItemNode>();
+        for (const node of get().nodes) {
+            nodesMap.set(node.id, node);
+        }
+        // perform deletion for each nodeIds
+        for (const nodeId of nodeIds) {
+            nodesMap.delete(nodeId);
+        }
+        const remainingNodes = Array.from(nodesMap.values());
+
+        // Delete edges
+        const edgesSet = new Set<Edge>(get().edges);
+        for (const edge of edgesSet) {
+            if (nodeIds.has(edge.source) || nodeIds.has(edge.target)) {
+                edgesSet.delete(edge);
+            }
+        }
+        const remainingEdges = Array.from(edgesSet);
 
         get().updateLayout(remainingNodes, remainingEdges);
     },

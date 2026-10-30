@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Background, ReactFlow, addEdge, ConnectionLineType, Panel, type Edge } from "@xyflow/react";
+import { Background, ReactFlow, addEdge, ConnectionLineType, Panel, type Edge, useReactFlow } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -40,6 +40,7 @@ function selector(state: PlanningAppState) {
         updateLayout: state.updateLayout,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
+        deleteNodes: state.deleteNodes,
     };
 }
 
@@ -53,9 +54,10 @@ export function Flow() {
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
     // --------------------------------------------------------------------------------------------------
-    const { nodes, edges, setEdges, updateLayout, onNodesChange, onEdgesChange } = usePlanningAppStore(
+    const { nodes, edges, setEdges, updateLayout, onNodesChange, onEdgesChange, deleteNodes } = usePlanningAppStore(
         useShallow(selector),
     );
+    const { getNodes } = useReactFlow();
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
@@ -123,6 +125,33 @@ export function Flow() {
         };
     }, []);
 
+    // --------------------------------------------------------------------------------------------------
+    useEffect(() => {
+        function handleDeleteKey(e: KeyboardEvent) {
+            if (e.key === "Delete") {
+                const nodeIdSet = new Set<string>();
+                for (const node of getNodes()) {
+                    if (node.selected) {
+                        nodeIdSet.add(node.id);
+                    }
+                }
+
+                if (nodeIdSet.size === 0) {
+                    return;
+                }
+                deleteNodes(nodeIdSet);
+            }
+        }
+
+        const controller = new AbortController();
+        window.addEventListener("keydown", handleDeleteKey, {
+            signal: controller.signal,
+        });
+
+        return () => {
+            controller.abort();
+        };
+    }, []);
     // --------------------------------------------------------------------------------------------------
     /**
      * This event handler is called when user double clicked on a node.
@@ -233,7 +262,7 @@ export function Flow() {
                     ref={ref}
                     nodes={nodes}
                     edges={edges}
-                    deleteKeyCode={["Delete", "Backspace"]}
+                    deleteKeyCode={[]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onNodeDoubleClick={handleNodeDoubleClick}
