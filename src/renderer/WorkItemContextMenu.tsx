@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useReactFlow } from "@xyflow/react";
 
@@ -14,53 +13,54 @@ const selector = (state: PlanningAppState) => ({
     nodes: state.nodes,
     edges: state.edges,
     updateLayout: state.updateLayout,
-    deleteNode: state.deleteNode,
 });
 
 type ContextMenuProps = {
-    id: string;
+    rightClickedNode: WorkItemNode;
     top: number;
     left: number;
     right: number;
     bottom: number;
 };
 
-export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: ContextMenuProps) {
-    const { getNode } = useReactFlow();
-    const { nodes, edges, updateLayout, deleteNode } = usePlanningAppStore(useShallow(selector));
+export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom, ...props }: ContextMenuProps) {
+    const { getNode, deleteElements } = useReactFlow();
+    const { nodes, edges, updateLayout } = usePlanningAppStore(useShallow(selector));
 
-    const duplicateNode = useCallback(() => {
-        const originalNode = getNode(id);
+    // const duplicateNode = useCallback(() => {
+    //     const originalNode = getNode(id);
 
-        const newNode: WorkItemNode = {
-            id: "1000", // TODO: update to something always unique
-            data: { label: originalNode.data.label, currentStatus: CurrentStatus.UNRESOLVED },
-            position: { x: 0, y: 0 },
-        };
+    //     const newNode: WorkItemNode = {
+    //         id: "1000", // TODO: update to something always unique
+    //         data: { label: originalNode.data.label, currentStatus: CurrentStatus.UNRESOLVED },
+    //         position: { x: 0, y: 0 },
+    //     };
 
-        updateLayout([...nodes, newNode], edges);
-    }, [id, getNode]);
+    //     updateLayout([...nodes, newNode], edges);
+    // }, [id, getNode]);
 
     function handleDeleteNode(): void {
-        deleteNode(id);
+        deleteElements({ nodes: [rightClickedNode] });
     }
 
     // check if currentNode is a leaf node or not
-    const currentNode = getNode(id) as WorkItemNode;
-    const currentNodeStatus = currentNode.data.currentStatus;
-    const notLeafNode: boolean = !isLeafNode(edges, id);
+    const currentNodeStatus = rightClickedNode.data.currentStatus;
+    const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
 
     function handleUnresolvedButtonClick() {
-        setWorkItemCurrentStatus(currentNode, CurrentStatus.UNRESOLVED, nodes, edges);
-        updateLayout(nodes, edges);
+        const currentNodes = usePlanningAppStore.getState().nodes;
+        const currentEdges = usePlanningAppStore.getState().edges;
+        setWorkItemCurrentStatus(rightClickedNode, CurrentStatus.UNRESOLVED, currentNodes, currentEdges);
     }
     function handleResolvedButtonClick() {
-        setWorkItemCurrentStatus(currentNode, CurrentStatus.RESOLVED, nodes, edges);
-        updateLayout(nodes, edges);
+        const currentNodes = usePlanningAppStore.getState().nodes;
+        const currentEdges = usePlanningAppStore.getState().edges;
+        setWorkItemCurrentStatus(rightClickedNode, CurrentStatus.RESOLVED, currentNodes, currentEdges);
     }
     function handleLaterButtonClick() {
-        setWorkItemCurrentStatus(currentNode, CurrentStatus.LATER, nodes, edges);
-        updateLayout(nodes, edges);
+        const currentNodes = usePlanningAppStore.getState().nodes;
+        const currentEdges = usePlanningAppStore.getState().edges;
+        setWorkItemCurrentStatus(rightClickedNode, CurrentStatus.LATER, currentNodes, currentEdges);
     }
 
     // TODO:
@@ -68,7 +68,7 @@ export function WorkItemContextMenu({ id, top, left, right, bottom, ...props }: 
     // Controlled Dropdown Menu: https://base-ui.com/react/components/menu#controlled-mode-with-multiple-triggers
     return (
         <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
-            <ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>
+            {/* {<ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>} */}
             <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}

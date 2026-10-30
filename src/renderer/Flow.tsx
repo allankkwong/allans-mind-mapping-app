@@ -262,7 +262,7 @@ export function Flow() {
             const pane = ref.current.getBoundingClientRect();
 
             setMenu({
-                id: node.id,
+                rightClickedNode: node,
 
                 // if the statement on the LEFT of && return false, CSS will ignore this property
                 top: event.clientY < pane.height - 200 && event.clientY,

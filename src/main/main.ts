@@ -1,3 +1,4 @@
+import { installExtension, REACT_DEVELOPER_TOOLS } from "electron-devtools-installer";
 import { app, BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
@@ -39,6 +40,12 @@ function createWindow() {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+    // Install React Dev Tools
+    installExtension([REACT_DEVELOPER_TOOLS])
+        // .then(([react]) => console.log(`Added Extensions:  ${react.name}`))
+        .catch((err) => console.log("An error occurred: ", err));
+
+    //
     ipcMain.handle("getItemsEdges", getItemsEdges);
     ipcMain.handle("saveData", saveData);
 

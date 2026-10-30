@@ -13,11 +13,6 @@ import { create } from "zustand";
 import { v7 as uuidv7 } from "uuid";
 
 import { configureGraphElements } from "./Flow.tsx";
-import {
-    addAdjacentNodesToDataObj,
-    setAllAncestorsToUnresolved,
-    setAncestorsToResolved,
-} from "./utils/addAdjacentNodesToDataObj.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 
@@ -29,10 +24,8 @@ export type PlanningAppState = {
     setEdges: (edges: Edge[]) => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
     onEdgesChange: OnEdgesChange;
-    // setWorkItemCurrentStatus: (clickedNode: WorkItemNode, newState: CurrentStatus) => void;
     updateNodeContent: (nodeId: string, label: string, notes: string) => void;
     addNode: () => void;
-    deleteNode: (nodeId: string) => void;
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
 };
 
@@ -62,35 +55,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
             edges: applyEdgeChanges(changes, get().edges),
         });
     },
-    // setWorkItemCurrentStatus: (clickedNode: WorkItemNode, newState: CurrentStatus) => {
-    //     // 1. Create a new Graph for traversal
-    //     const graph = addAdjacentNodesToDataObj(get().nodes, get().edges);
-
-    //     switch (newState) {
-    //         case CurrentStatus.UNRESOLVED || CurrentStatus.LATER: {
-    //             setAllAncestorsToUnresolved(clickedNode, CurrentStatus.UNRESOLVED);
-    //             get().updateLayout(get().nodes, get().edges);
-    //             break;
-    //         }
-    //         case CurrentStatus.RESOLVED: {
-    //             setAncestorsToResolved(clickedNode);
-    //             get().updateLayout(get().nodes, get().edges);
-    //             break;
-    //         }
-    //         case CurrentStatus.LATER: {
-    //             /**
-    //              * check if currentNode is a child node or not
-    //              * set all of its ancestors to "unresolved"
-    //              */
-    //             setAllAncestorsToUnresolved(clickedNode, CurrentStatus.LATER);
-    //             get().updateLayout(get().nodes, get().edges);
-    //             break;
-    //         }
-    //         default: {
-    //             console.error("Invalid current status");
-    //         }
-    //     }
-    // },
     updateNodeContent: (nodeId: string, label: string, notes: string) => {
         set({
             nodes: get().nodes.map((node) => {
@@ -115,15 +79,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         get().nodes.push(newNode);
         get().updateLayout(get().nodes, get().edges);
     },
-    deleteNode: (nodeId: string) => {
-        const remainingNodes: WorkItemNode[] = get().nodes.filter((node) => node.id !== nodeId);
-
-        // Also delete edges that are connected to the deleted node
-        const remainingEdges: Edge[] = get().edges.filter((edge) => edge.source !== nodeId);
-
-        get().updateLayout(remainingNodes, remainingEdges);
-    },
-
     // addChildNode: (parentNode: InternalNode, position: XYPosition) => {
     //     const newNode: WorkItemNode = {
     //         id: nanoid(),

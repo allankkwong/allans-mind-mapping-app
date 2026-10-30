@@ -11,9 +11,6 @@ export function updateLastSavedState(newNodes: WorkItemNode[], newEdges: Edge[])
     for (const edge of newEdges) {
         lastSavedEdgesMap.set(edge.id, edge);
     }
-
-    console.log("lastSavedNodes:", lastSavedNodesMap);
-    console.log("lastSavedEdges:", lastSavedEdgesMap);
 }
 
 export type StateChange = {
