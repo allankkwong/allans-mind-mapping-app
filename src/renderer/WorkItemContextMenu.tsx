@@ -25,7 +25,7 @@ type ContextMenuProps = {
     bottom: number;
 };
 
-export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom, ...props }: ContextMenuProps) {
+export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom }: ContextMenuProps) {
     const { getNode, deleteElements } = useReactFlow();
     const { nodes, edges, updateLayout, deleteNode, updateNodeContent } = usePlanningAppStore(useShallow(selector));
 
@@ -93,17 +93,17 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     // consider using shadcn DropdownMenu: https://ui.shadcn.com/docs/components/base/dropdown-menu
     // Controlled Dropdown Menu: https://base-ui.com/react/components/menu#controlled-mode-with-multiple-triggers
     return (
-        <div style={{ top, left, right, bottom }} className="context-menu" {...props}>
+        <div style={{ top, left, right, bottom }} className="context-menu">
             {/* {<ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>} */}
             <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}
-                disabled={false}
+                disabled={currentNodeStatus === CurrentStatus.UNRESOLVED}
                 buttonText={"Set state to UNRESOLVED"}
             ></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleResolvedButtonClick}
-                disabled={false}
+                disabled={currentNodeStatus === CurrentStatus.RESOLVED}
                 buttonText={"Set state to RESOLVED"}
             ></ContextMenuItem>
             {/* <ContextMenuItem

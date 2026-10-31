@@ -258,10 +258,10 @@ export function Flow() {
     }
 
     /**
-     * This event handler gets called when user left clicks anywhere on the screen.
+     * This event handler gets called when user left clicks anywhere on the screen (i.e.: pane, node and edge)
      * This closes the context menu if it's currently open.
      */
-    function onPaneClick() {
+    function handleCloseMenu() {
         if (menu !== null) {
             setMenu(null);
         }
@@ -293,7 +293,9 @@ export function Flow() {
                     onEdgesChange={onEdgesChange}
                     onNodeDoubleClick={handleNodeDoubleClick}
                     onConnect={onConnect}
-                    onPaneClick={onPaneClick}
+                    onPaneClick={handleCloseMenu}
+                    onNodeClick={handleCloseMenu}
+                    onEdgeClick={handleCloseMenu}
                     onNodeContextMenu={onNodeContextMenu}
                     connectionLineType={ConnectionLineType.SmoothStep}
                     fitView
@@ -308,7 +310,7 @@ export function Flow() {
                         </button>
                     </Panel>
                     <Background />
-                    {menu && <WorkItemContextMenu onClick={onPaneClick} {...menu} />}
+                    {menu && <WorkItemContextMenu {...menu} />}
                     {/* <AddTaskIcon /> */}
                 </ReactFlow>
             </div>
