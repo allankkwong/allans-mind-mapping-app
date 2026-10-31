@@ -20,6 +20,8 @@ import { Command } from "./Command.ts";
 import { AddNodeCommand } from "./AddNodeCommand.ts";
 import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
 import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
+import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
@@ -34,7 +36,7 @@ export type PlanningAppState = {
     setEdges: (edges: Edge[]) => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
     onEdgesChange: OnEdgesChange;
-    updateNodeContent: (nodeId: string, label: string, notes: string) => void;
+    updateNodeContent: (node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) => void;
     addNode: (newNode: WorkItemNode) => void;
     deleteNode: (nodeId: string) => void;
     deleteNodes: (nodeIds: Set<string>) => void;
@@ -48,10 +50,10 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         undoStack: [],
         redoStack: [],
 
-        executeCommand: (command) => {
+        executeCommand(command) {
             const state = get();
             command.doIt(state);
-
+            console.log("state after executeCommand:", state);
             const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
                 state.nodes,
                 state.edges,
@@ -63,21 +65,19 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             set((current) => ({
                 nodes: [...layoutedNodes],
                 edges: [...layoutedEdges],
-
-                undoStack: [...current.undoStack, command],
-
-                // A new operation invalidates redo history.
-                redoStack: [],
+                undoStack: [...current.undoStack, command], // push the command to the undoStack
+                redoStack: [], // wipes out redoStack after user performs a new action
             }));
         },
-        undo: () => {
+        undo() {
             const state = get();
-
-            if (state.undoStack.length === 0) return;
-
+            if (state.undoStack.length === 0) {
+                return;
+            }
             const command = state.undoStack[state.undoStack.length - 1];
             command.undo(state);
             console.log("stateAfterUndo:", state);
+
             const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
                 state.nodes,
                 state.edges,
@@ -89,19 +89,19 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             set((current) => ({
                 nodes: [...layoutedNodes],
                 edges: [...layoutedEdges],
-
                 undoStack: current.undoStack.slice(0, -1),
                 redoStack: [...current.redoStack, command],
             }));
         },
-        redo: () => {
+        redo() {
             const state = get();
-
-            if (state.redoStack.length === 0) return;
-
+            if (state.redoStack.length === 0) {
+                return;
+            }
             const command = state.redoStack[state.redoStack.length - 1];
             command.doIt(state);
             console.log("stateAfterRedo:", state);
+
             const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
                 state.nodes,
                 state.edges,
@@ -113,7 +113,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             set((current) => ({
                 nodes: [...layoutedNodes],
                 edges: [...layoutedEdges],
-
                 undoStack: [...current.undoStack, command],
                 redoStack: current.redoStack.slice(0, -1),
             }));
@@ -148,48 +147,19 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 edges: applyEdgeChanges(changes, get().edges),
             });
         },
-        updateNodeContent: (nodeId: string, label: string, notes: string) => {
-            set({
-                nodes: get().nodes.map((node) => {
-                    if (node.id === nodeId) {
-                        // it's important to create a new node here, to inform React Flow about the changes
-                        return {
-                            ...node,
-                            data: { ...node.data, label, notes },
-                        };
-                    }
 
-                    return node;
-                }),
-            });
-        },
-        addNode: (newNode: WorkItemNode) => {
-            // const addCommand: Command = new AddCommand(newNode);
-            // undoStack.push(addCommand);
-            // addCommand.doIt();
-            // redoStack.clear();
-            // // get().nodes.push(newNode);
-            // get().updateLayout(get().nodes, get().edges);
+        addNode(newNode: WorkItemNode) {
             get().executeCommand(new AddNodeCommand(newNode));
         },
         deleteNode(nodeId: string) {
-            const state = get();
-
-            const command = new DeleteNodeCommand(nodeId);
-
-            state.executeCommand(command);
-            // const remainingNodes: WorkItemNode[] = get().nodes.filter((node) => node.id !== nodeId);
-            // // Also delete edges that are connected to the deleted node
-            // const remainingEdges: Edge[] = get().edges.filter(
-            //     (edge) => edge.source !== nodeId || edge.target !== nodeId,
-            // );
-
-            // get().updateLayout(remainingNodes, remainingEdges);
+            get().executeCommand(new DeleteNodeCommand(nodeId));
         },
         deleteNodes(nodeIds: Set<string>) {
             get().executeCommand(new DeleteNodesCommand(nodeIds));
         },
-
+        updateNodeContent(node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) {
+            get().executeCommand(new UpdateNodeCommand(node, label, notes, currentStatus));
+        },
         // addChildNode: (parentNode: InternalNode, position: XYPosition) => {
         //     const newNode: WorkItemNode = {
         //         id: nanoid(),

@@ -9,15 +9,4 @@ export type WorkItemNodeData = {
     children?: WorkItemNode[];
 };
 
-// export class WorkItemNode {
-//     id: string;
-//     data: WorkItemNodeData;
-//     position: XYPosition;
-//     constructor(id: string, label, position: XYPosition) {
-//         this.id = id;
-//         this.data = data;
-//         this.position = position;
-//     }
-// }
-
 export type WorkItemNode = Node<WorkItemNodeData>;

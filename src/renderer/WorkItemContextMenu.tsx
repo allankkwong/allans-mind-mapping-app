@@ -14,6 +14,7 @@ const selector = (state: PlanningAppState) => ({
     edges: state.edges,
     updateLayout: state.updateLayout,
     deleteNode: state.deleteNode,
+    updateNodeContent: state.updateNodeContent,
 });
 
 type ContextMenuProps = {
@@ -26,7 +27,7 @@ type ContextMenuProps = {
 
 export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom, ...props }: ContextMenuProps) {
     const { getNode, deleteElements } = useReactFlow();
-    const { nodes, edges, updateLayout, deleteNode } = usePlanningAppStore(useShallow(selector));
+    const { nodes, edges, updateLayout, deleteNode, updateNodeContent } = usePlanningAppStore(useShallow(selector));
 
     // const duplicateNode = useCallback(() => {
     //     const originalNode = getNode(id);
@@ -49,32 +50,44 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
 
     function handleUnresolvedButtonClick() {
-        setWorkItemCurrentStatus(
+        // setWorkItemCurrentStatus(
+        //     rightClickedNode,
+        //     CurrentStatus.UNRESOLVED,
+        //     usePlanningAppStore.getState().nodes,
+        //     usePlanningAppStore.getState().edges,
+        // );
+        // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+        updateNodeContent(
             rightClickedNode,
+            rightClickedNode.data.label,
+            rightClickedNode.data.notes,
             CurrentStatus.UNRESOLVED,
-            usePlanningAppStore.getState().nodes,
-            usePlanningAppStore.getState().edges,
         );
-        updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     }
     function handleResolvedButtonClick() {
-        setWorkItemCurrentStatus(
+        // setWorkItemCurrentStatus(
+        //     rightClickedNode,
+        //     CurrentStatus.RESOLVED,
+        //     usePlanningAppStore.getState().nodes,
+        //     usePlanningAppStore.getState().edges,
+        // );
+        // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+        updateNodeContent(
             rightClickedNode,
+            rightClickedNode.data.label,
+            rightClickedNode.data.notes,
             CurrentStatus.RESOLVED,
-            usePlanningAppStore.getState().nodes,
-            usePlanningAppStore.getState().edges,
         );
-        updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     }
-    function handleLaterButtonClick() {
-        setWorkItemCurrentStatus(
-            rightClickedNode,
-            CurrentStatus.LATER,
-            usePlanningAppStore.getState().nodes,
-            usePlanningAppStore.getState().edges,
-        );
-        updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
-    }
+    // function handleLaterButtonClick() {
+    //     setWorkItemCurrentStatus(
+    //         rightClickedNode,
+    //         CurrentStatus.LATER,
+    //         usePlanningAppStore.getState().nodes,
+    //         usePlanningAppStore.getState().edges,
+    //     );
+    //     updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+    // }
 
     // TODO:
     // consider using shadcn DropdownMenu: https://ui.shadcn.com/docs/components/base/dropdown-menu
@@ -85,19 +98,19 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
             <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}
-                disabled={notLeafNode || currentNodeStatus === CurrentStatus.UNRESOLVED}
+                disabled={false}
                 buttonText={"Set state to UNRESOLVED"}
             ></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleResolvedButtonClick}
-                disabled={notLeafNode || currentNodeStatus === CurrentStatus.RESOLVED}
+                disabled={false}
                 buttonText={"Set state to RESOLVED"}
             ></ContextMenuItem>
-            <ContextMenuItem
+            {/* <ContextMenuItem
                 onClick={handleLaterButtonClick}
                 disabled={notLeafNode || currentNodeStatus === CurrentStatus.LATER}
                 buttonText={"Set state to LATER"}
-            ></ContextMenuItem>
+            ></ContextMenuItem> */}
         </div>
     );
 }

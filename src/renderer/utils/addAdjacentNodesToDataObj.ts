@@ -6,7 +6,7 @@ import { Queue } from "@/renderer/utils/queue";
 
 /**
  * Creates a graph data structure by adding children array and parents array to each node
- * This function mutates the nodes parameter
+ * This function mutates each node in the nodes parameter
  * @param nodes a list of nodes
  * @param edges a list of edges
  */

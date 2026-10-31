@@ -20,6 +20,7 @@ const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, Curr
 const selector = (state: PlanningAppState) => ({
     edges: state.edges,
     updateLayout: state.updateLayout,
+    updateNodeContent: state.updateNodeContent,
 });
 
 type WorkItemDialogProps = {
@@ -29,7 +30,7 @@ type WorkItemDialogProps = {
 };
 
 export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }: WorkItemDialogProps) {
-    const { edges, updateLayout } = usePlanningAppStore(useShallow(selector));
+    const { edges, updateLayout, updateNodeContent } = usePlanningAppStore(useShallow(selector));
 
     const form = useForm({
         defaultValues: {
@@ -38,21 +39,23 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
             currentStatus: doubleClickedNode?.data.currentStatus ?? CurrentStatus.UNRESOLVED,
         },
         onSubmit: ({ value }) => {
-            // (A) TanStack Form's onSubmit
+            // TanStack Form's onSubmit
             if (doubleClickedNode === null) {
                 console.error("Error: doubleClickedNode should NOT be null when form is submitted.");
             } else {
-                const dataObj = doubleClickedNode.data;
-                dataObj.label = value.label;
-                dataObj.notes = value.notes;
+                // const dataObj = doubleClickedNode.data;
+                // dataObj.label = value.label;
+                // dataObj.notes = value.notes;
+                // dataObj.currentStatus = value.currentStatus;
+                updateNodeContent(doubleClickedNode, value.label, value.notes, value.currentStatus);
 
-                setWorkItemCurrentStatus(
-                    doubleClickedNode,
-                    CurrentStatus.UNRESOLVED,
-                    usePlanningAppStore.getState().nodes,
-                    usePlanningAppStore.getState().edges,
-                );
-                updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+                // setWorkItemCurrentStatus(
+                //     doubleClickedNode,
+                //     CurrentStatus.UNRESOLVED,
+                //     usePlanningAppStore.getState().nodes,
+                //     usePlanningAppStore.getState().edges,
+                // );
+                // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
 
                 onOpenChange(false);
             }
