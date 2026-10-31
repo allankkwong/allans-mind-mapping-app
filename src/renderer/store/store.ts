@@ -1,4 +1,5 @@
 import {
+    Connection,
     Edge,
     EdgeChange,
     NodeChange,
@@ -10,6 +11,7 @@ import {
     InternalNode,
 } from "@xyflow/react";
 import { create } from "zustand";
+import { v7 as uuidv7 } from "uuid";
 
 import { dagreGraph, redoStack, undoStack } from "../Flow.tsx";
 import { configureGraphElements } from "@/renderer/utils/configureGraphElements.ts";
@@ -18,6 +20,8 @@ import { Direction } from "@/types/direction.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { Command } from "./Command.ts";
 import { AddNodeCommand } from "./AddNodeCommand.ts";
+import { AddChildNodeCommand } from "./AddChildNodeCommand.ts";
+import { AddEdgeCommand } from "./AddEdgeCommand.ts";
 import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
 import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
@@ -40,7 +44,8 @@ export type PlanningAppState = {
     addNode: (newNode: WorkItemNode) => void;
     deleteNode: (nodeId: string) => void;
     deleteNodes: (nodeIds: Set<string>) => void;
-    // addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
+    addNewEdge: (sourceId: string, targetId: string) => void;
+    addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
 };
 
 export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
@@ -160,26 +165,11 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         updateNodeContent(node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) {
             get().executeCommand(new UpdateNodeCommand(node, label, notes, currentStatus));
         },
-        // addChildNode: (parentNode: InternalNode, position: XYPosition) => {
-        //     const newNode: WorkItemNode = {
-        //         id: nanoid(),
-        //         type: "mindmap",
-        //         data: { label: "New Node" },
-        //         position,
-        //         dragHandle: ".dragHandle",
-        //         parentId: parentNode.id,
-        //     };
-
-        //     const newEdge = {
-        //         id: nanoid(),
-        //         source: parentNode.id,
-        //         target: newNode.id,
-        //     };
-
-        //     set({
-        //         nodes: [...get().nodes, newNode],
-        //         edges: [...get().edges, newEdge],
-        //     });
-        // },
+        addNewEdge(sourceId: string, targetId: string) {
+            get().executeCommand(new AddEdgeCommand(sourceId, targetId));
+        },
+        addChildNode: (parentNode: InternalNode, position: XYPosition) => {
+            get().executeCommand(new AddChildNodeCommand(parentNode, position));
+        },
     };
 });

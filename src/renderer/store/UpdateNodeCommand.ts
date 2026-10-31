@@ -24,13 +24,22 @@ export class UpdateNodeCommand implements Command {
                 currentNode.data = this.#newDataObj;
             }
         }
+        state.nodes = state.nodes.map((currentNode) => {
+            if (currentNode.id === this.#node.id) {
+                return { ...currentNode, data: this.#newDataObj };
+            } else {
+                return currentNode;
+            }
+        });
     }
 
     undo(state: PlanningAppState): void {
-        for (const currentNode of state.nodes) {
+        state.nodes = state.nodes.map((currentNode) => {
             if (currentNode.id === this.#node.id) {
-                currentNode.data = this.#oldDataObj;
+                return { ...currentNode, data: this.#oldDataObj };
+            } else {
+                return currentNode;
             }
-        }
+        });
     }
 }

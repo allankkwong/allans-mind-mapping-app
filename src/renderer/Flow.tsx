@@ -1,5 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Background, ReactFlow, addEdge, ConnectionLineType, Panel, type Edge, useReactFlow } from "@xyflow/react";
+import {
+    addEdge,
+    Background,
+    ReactFlow,
+    ConnectionLineType,
+    Panel,
+    type Edge,
+    useReactFlow,
+    useStoreApi,
+    NodeOrigin,
+    OnConnectEnd,
+    OnConnectStart,
+    Controls,
+    InternalNode,
+    Connection,
+} from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -36,11 +51,12 @@ function selector(state: PlanningAppState) {
     return {
         nodes: state.nodes,
         edges: state.edges,
-        setEdges: state.setEdges,
         updateLayout: state.updateLayout,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
         deleteNodes: state.deleteNodes,
+        addNewEdge: state.addNewEdge,
+        addChildNode: state.addChildNode,
     };
 }
 
@@ -54,9 +70,10 @@ export function Flow() {
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
     // --------------------------------------------------------------------------------------------------
-    const { nodes, edges, setEdges, updateLayout, onNodesChange, onEdgesChange, deleteNodes } = usePlanningAppStore(
-        useShallow(selector),
-    );
+    const store = useStoreApi();
+
+    const { nodes, edges, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addChildNode, addNewEdge } =
+        usePlanningAppStore(useShallow(selector));
     const { getNodes } = useReactFlow();
 
     // --------------------------------------------------------------------------------------------------
@@ -206,23 +223,76 @@ export function Flow() {
     }
 
     // --------------------------------------------------------------------------------------------------
-    // Event handler. Allows user to connect two nodes by dragging from on handle to another one
-    // When connection occurs, a new Edge is added between the two nodes (Flow gets re-rendered)
-    const onConnect = useCallback(
-        (params) =>
-            setEdges((eds: Edge[]) =>
-                addEdge(
-                    {
-                        ...params,
-                        type: ConnectionLineType.SmoothStep,
-                        animated: true,
-                    },
-                    eds,
-                ),
-            ),
-        [],
-    );
+    // The code below handle the case when user drags from a source node's handler
+    // then drops at pane. This creates a new child node with a new edge connecting the two nodes
 
+    const { screenToFlowPosition } = useReactFlow();
+    const connectingNodeId = useRef<string | null>(null);
+
+    const getChildNodePosition = (event: MouseEvent | TouchEvent, parentNode?: InternalNode) => {
+        const { domNode } = store.getState();
+
+        if (
+            !domNode ||
+            // we need to check if these properites exist, because when a node is not initialized yet,
+            // it doesn't have a positionAbsolute nor a width or height
+            !parentNode?.internals.positionAbsolute ||
+            !parentNode?.measured.width ||
+            !parentNode?.measured.height
+        ) {
+            return;
+        }
+
+        // we need to remove the wrapper bounds, in order to get the correct mouse position
+        const panePosition = screenToFlowPosition({
+            x: "clientX" in event ? event.clientX : event.touches[0].clientX,
+            y: "clientY" in event ? event.clientY : event.touches[0].clientY,
+        });
+
+        // we are calculating with positionAbsolute here because child nodes are positioned relative to their parent
+        return {
+            x: panePosition.x - parentNode.internals.positionAbsolute.x,
+            y: panePosition.y - parentNode.internals.positionAbsolute.y,
+        };
+    };
+
+    const onConnectStart: OnConnectStart = useCallback((_, { nodeId }) => {
+        // we need to remember where the connection started so we can add the new node to the correct parent on connect end
+        connectingNodeId.current = nodeId;
+    }, []);
+
+    const onConnectEnd: OnConnectEnd = useCallback(
+        (event) => {
+            const { nodeLookup } = store.getState();
+            const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
+            const node = (event.target as Element).closest(".react-flow__node");
+
+            if (node) {
+                node.querySelector("input")?.focus({ preventScroll: true });
+            } else if (targetIsPane && connectingNodeId.current) {
+                const parentNode = nodeLookup.get(connectingNodeId.current);
+
+                if (parentNode) {
+                    const childNodePosition = getChildNodePosition(event, parentNode);
+
+                    if (childNodePosition) {
+                        addChildNode(parentNode, childNodePosition);
+                    }
+                }
+            }
+        },
+        [getChildNodePosition],
+    );
+    // --------------------------------------------------------------------------------------------------
+
+    /**
+     * This event handler is called when user drags from a source node's handler then drops at another node's handler
+     * This connects two nodes together with a newly created edge
+     * @param connection an object containing the source node's ID and target node's ID
+     */
+    function onConnect(connection: Connection) {
+        addNewEdge(connection.source, connection.target);
+    }
     // --------------------------------------------------------------------------------------------------
     // Event handler. Gets called when user changes between vertical and horizontal layout
     function onLayout(direction: Direction) {
@@ -292,6 +362,8 @@ export function Flow() {
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onNodeDoubleClick={handleNodeDoubleClick}
+                    onConnectStart={onConnectStart}
+                    onConnectEnd={onConnectEnd}
                     onConnect={onConnect}
                     onPaneClick={handleCloseMenu}
                     onNodeClick={handleCloseMenu}

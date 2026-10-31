@@ -10,7 +10,7 @@ export class AddNodeCommand implements Command {
     }
 
     doIt(state: PlanningAppState): void {
-        state.nodes.push(this.#node);
+        state.nodes = [...state.nodes, this.#node];
     }
 
     undo(state: PlanningAppState): void {

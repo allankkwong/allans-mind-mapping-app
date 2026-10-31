@@ -38,7 +38,7 @@ export class DeleteNodesCommand implements Command {
     }
 
     undo(state: PlanningAppState): void {
-        state.nodes.push(...this.#deletedNodes);
-        state.edges.push(...this.#deletedEdges);
+        state.nodes = state.nodes.concat(this.#deletedNodes);
+        state.edges = state.edges.concat(this.#deletedEdges);
     }
 }
