@@ -1,9 +1,9 @@
 import { useShallow } from "zustand/react/shallow";
 import { useReactFlow } from "@xyflow/react";
 
-import { usePlanningAppStore } from "./store.ts";
+import { usePlanningAppStore } from "./store/store.ts";
 import type { WorkItemNode } from "../types/workItemNode.ts";
-import type { PlanningAppState } from "./store.ts";
+import type { PlanningAppState } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { ContextMenuItem } from "./ContextMenuItem.tsx";
 import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";

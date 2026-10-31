@@ -8,11 +8,11 @@ import { toast } from "@/components/ui/toast";
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeIcon } from "./AddNodeIcon.tsx";
-import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { Stack } from "./utils/stack.ts";
-import { Command } from "./utils/Command.ts";
+import { Command } from "./store/Command.ts";
 
 async function fetchItemsEdges() {
     // TODO: add error handling

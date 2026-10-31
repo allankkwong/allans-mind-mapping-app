@@ -11,15 +11,15 @@ import {
 } from "@xyflow/react";
 import { create } from "zustand";
 
-import { dagreGraph, redoStack, undoStack } from "./Flow.tsx";
+import { dagreGraph, redoStack, undoStack } from "../Flow.tsx";
 import { configureGraphElements } from "@/renderer/utils/configureGraphElements.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
-import { Command } from "./utils/Command.ts";
-import { AddNodeCommand } from "./utils/AddNodeCommand.ts";
-import { DeleteNodeCommand } from "./utils/DeleteNodeCommand.ts";
-import { DeleteNodesCommand } from "./utils/DeleteNodesCommand.ts";
+import { Command } from "./Command.ts";
+import { AddNodeCommand } from "./AddNodeCommand.ts";
+import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
+import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];

@@ -9,7 +9,7 @@ import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { isLeafNode } from "./utils/isLeafNode.ts";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
 

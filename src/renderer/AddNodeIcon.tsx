@@ -3,8 +3,8 @@ import { Plus } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { v7 as uuidv7 } from "uuid";
 
-import { usePlanningAppStore } from "./store.ts";
-import type { PlanningAppState } from "./store.ts";
+import { usePlanningAppStore } from "./store/store.ts";
+import type { PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 

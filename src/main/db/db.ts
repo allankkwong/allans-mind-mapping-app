@@ -12,7 +12,7 @@ import {
     WorkItemDB,
     ParentChildRelationshipSchemaDB,
     ParentChildRelationshipDB,
-} from "@/renderer/schema";
+} from "@/types/schema.ts";
 import type { WorkItemNode } from "@/types/workItemNode";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
 

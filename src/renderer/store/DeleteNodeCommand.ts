@@ -1,22 +1,23 @@
 import { Edge } from "@xyflow/react";
 
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { PlanningAppState } from "../store.ts";
+import { PlanningAppState } from "./store.ts";
 import { Command } from "./Command.ts";
 
 export class DeleteNodeCommand implements Command {
-    private deletedNode: WorkItemNode | null = null;
-    private deletedEdges: Edge[] = [];
+    #deletedNode: WorkItemNode | null = null;
+    #deletedEdges: Edge[] = [];
+    #nodeId: string;
 
-    constructor(private nodeId: string) {
-        this.nodeId = nodeId;
+    constructor(nodeId: string) {
+        this.#nodeId = nodeId;
     }
 
     doIt(state: PlanningAppState): void {
         const remainingNodes: WorkItemNode[] = [];
         for (const node of state.nodes) {
-            if (node.id === this.nodeId) {
-                this.deletedNode = node;
+            if (node.id === this.#nodeId) {
+                this.#deletedNode = node;
             } else {
                 remainingNodes.push(node);
             }
@@ -25,18 +26,17 @@ export class DeleteNodeCommand implements Command {
 
         const remainingEdges: Edge[] = [];
         for (const edge of state.edges) {
-            if (edge.source === this.nodeId || edge.target === this.nodeId) {
-                this.deletedEdges.push(edge);
+            if (edge.source === this.#nodeId || edge.target === this.#nodeId) {
+                this.#deletedEdges.push(edge);
             } else {
                 remainingEdges.push(edge);
             }
         }
-
         state.edges = remainingEdges;
     }
 
     undo(state: PlanningAppState): void {
-        state.nodes.push(this.deletedNode!);
-        state.edges.push(...this.deletedEdges);
+        state.nodes.push(this.#deletedNode!);
+        state.edges.push(...this.#deletedEdges);
     }
 }
