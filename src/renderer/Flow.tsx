@@ -14,6 +14,8 @@ import {
     Controls,
     InternalNode,
     Connection,
+    MarkerType,
+    type DefaultEdgeOptions,
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
@@ -28,6 +30,12 @@ import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { Stack } from "./utils/stack.ts";
 import { Command } from "./store/Command.ts";
+
+const defaultEdgeOptions: DefaultEdgeOptions = {
+    markerEnd: {
+        type: MarkerType.ArrowClosed,
+    },
+};
 
 async function fetchItemsEdges() {
     // TODO: add error handling
@@ -370,6 +378,7 @@ export function Flow() {
                     onEdgeClick={handleCloseMenu}
                     onNodeContextMenu={onNodeContextMenu}
                     connectionLineType={ConnectionLineType.SmoothStep}
+                    defaultEdgeOptions={defaultEdgeOptions}
                     fitView
                     colorMode="system"
                 >

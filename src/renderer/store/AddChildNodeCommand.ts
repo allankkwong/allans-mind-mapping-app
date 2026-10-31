@@ -1,4 +1,4 @@
-import { Edge, XYPosition, InternalNode } from "@xyflow/react";
+import { Edge, XYPosition, InternalNode, MarkerType } from "@xyflow/react";
 import { PlanningAppState } from "./store.ts";
 import { Command } from "./Command.ts";
 import { v7 as uuidv7 } from "uuid";
@@ -22,6 +22,12 @@ export class AddChildNodeCommand implements Command {
             id: uuidv7(),
             source: parentNode.id,
             target: this.#newNode.id,
+            markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: "#555",
+                width: 20,
+                height: 20,
+            },
         };
     }
 

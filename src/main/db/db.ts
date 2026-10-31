@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import path from "path";
 import { app, type IpcMainInvokeEvent } from "electron";
-import type { Edge, XYPosition } from "@xyflow/react";
+import { type Edge, MarkerType, type XYPosition } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { CurrentStatus } from "@/types/currentStatus.ts";
@@ -96,27 +96,27 @@ const updateEdgesStmt = db.prepare(`
 const deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
 const deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE id = ?");
 
-if (!itemsTableExists && !pcrTableExists) {
-    // seed database
-    const itemId1: string = uuidv7();
-    const itemId2: string = uuidv7();
-    const itemId3: string = uuidv7();
+// if (!itemsTableExists && !pcrTableExists) {
+//     // seed database
+//     const itemId1: string = uuidv7();
+//     const itemId2: string = uuidv7();
+//     const itemId3: string = uuidv7();
 
-    try {
-        insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
-        insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
-        insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
-    } catch (e) {
-        console.error("ERROR: Error happened while adding work items into database while seeding");
-    }
+//     try {
+//         insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
+//         insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
+//         insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
+//     } catch (e) {
+//         console.error("ERROR: Error happened while adding work items into database while seeding");
+//     }
 
-    try {
-        insertEdgesStmt.run(uuidv7(), itemId1, itemId2);
-        insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
-    } catch (e) {
-        console.error("ERROR: Error happened while adding edges into database while seeding");
-    }
-}
+//     try {
+//         insertEdgesStmt.run(uuidv7(), itemId1, itemId2);
+//         insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
+//     } catch (e) {
+//         console.error("ERROR: Error happened while adding edges into database while seeding");
+//     }
+// }
 
 export type ItemsEdges = {
     nodes: WorkItemNode[];
@@ -156,7 +156,12 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
                 source: String(assertedParentChildRelationship.source),
                 target: String(assertedParentChildRelationship.target),
                 type: edgeType,
-                animated: true,
+                markerEnd: {
+                    type: MarkerType.ArrowClosed,
+                    color: "#555",
+                    width: 20,
+                    height: 20,
+                },
             };
         });
 
@@ -190,7 +195,6 @@ export async function saveData(
     console.log("changesSinceLastSave:", changesSinceLastSave);
     // 3. Perform INSERT/UPDATE/DELETE in a SQL transaction.
     // Create a transaction
-    // TODO: need to fix bug. Transaction failed
     const transaction = db.transaction((changes: StateChange) => {
         for (const node of changes.addedNodes) {
             const dataObj = node.data;

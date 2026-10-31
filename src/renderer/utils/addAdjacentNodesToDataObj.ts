@@ -139,14 +139,12 @@ edges [
     source: '1',
     target: '2',
     type: 'default',
-    animated: true
   },
   {
     id: '2',
     source: '1',
     target: '3',
     type: 'default',
-    animated: true
   }
 ]
  */
