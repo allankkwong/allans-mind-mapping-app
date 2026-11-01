@@ -61,10 +61,10 @@ export function configureGraphElements(
         };
         switch (newNode.data.currentStatus) {
             case CurrentStatus.UNRESOLVED:
-                newNode.style.backgroundColor = "yellow";
+                newNode.style.backgroundColor = "#f59e0b";
                 break;
             case CurrentStatus.RESOLVED:
-                newNode.style.backgroundColor = "green";
+                newNode.style.backgroundColor = "#10b981";
                 break;
             case CurrentStatus.LATER:
                 newNode.style.backgroundColor = "red";

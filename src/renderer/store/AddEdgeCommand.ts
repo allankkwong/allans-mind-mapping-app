@@ -1,4 +1,3 @@
-import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { PlanningAppState } from "./store.ts";
 import { Command } from "./Command.ts";
 import { type Edge, MarkerType } from "@xyflow/react";

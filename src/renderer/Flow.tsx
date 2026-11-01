@@ -21,6 +21,8 @@ import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
+import { Switch } from "@/components/ui/switch";
+import { Field, FieldGroup, FieldLabel, FieldContent, FieldDescription } from "@/components/ui/field";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
@@ -28,14 +30,8 @@ import { AddNodeIcon } from "./AddNodeIcon.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
-import { Stack } from "./utils/stack.ts";
-import { Command } from "./store/Command.ts";
-
-const defaultEdgeOptions: DefaultEdgeOptions = {
-    markerEnd: {
-        type: MarkerType.ArrowClosed,
-    },
-};
+import { LeftSidebarProvider } from "./LeftSidebarProvider.tsx";
+import { LeftSidebar2 } from "./Drawer.tsx";
 
 async function fetchItemsEdges() {
     // TODO: add error handling
@@ -69,8 +65,6 @@ function selector(state: PlanningAppState) {
 }
 
 export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
-export const undoStack = new Stack<Command>();
-export const redoStack = new Stack<Command>();
 
 export function Flow() {
     // State for controlling the dialog's open or close state
@@ -378,10 +372,13 @@ export function Flow() {
                     onEdgeClick={handleCloseMenu}
                     onNodeContextMenu={onNodeContextMenu}
                     connectionLineType={ConnectionLineType.SmoothStep}
-                    defaultEdgeOptions={defaultEdgeOptions}
                     fitView
                     colorMode="system"
                 >
+                    <Panel position="top-left">
+                        <LeftSidebarProvider />
+                        {/* <LeftSidebar2 /> */}
+                    </Panel>
                     <Panel position="top-right">
                         <button className="xy-theme__button" onClick={() => onLayout(Direction.TB)}>
                             vertical layout
@@ -395,6 +392,7 @@ export function Flow() {
                     {/* <AddTaskIcon /> */}
                 </ReactFlow>
             </div>
+
             <WorkItemDialog
                 isDialogOpen={isDialogOpen}
                 doubleClickedNode={doubleClickedNode}

@@ -26,27 +26,57 @@ console.log(dbPath);
 db.pragma("journal_mode = WAL");
 
 // Check whether the table already exists
-const itemsTableExists = db
-    .prepare(
-        `
-        SELECT name
-        FROM sqlite_master
-        WHERE type = 'table' AND name = ?
-    `,
-    )
-    .get("items");
-const pcrTableExists = db
-    .prepare(
-        `
-        SELECT name
-        FROM sqlite_master
-        WHERE type = 'table' AND name = ?
-    `,
-    )
-    .get("parent_child_relationships");
+function isTablesExist(tables: string[]): boolean {
+    for (const table of tables) {
+        const tableExist = db
+            .prepare(
+                `
+                SELECT name
+                FROM sqlite_master
+                WHERE type = 'table' AND name = ?
+            `,
+            )
+            .get(table);
+        if (!tableExist) {
+            return false;
+        }
+    }
+    return true;
+}
+// const allTablesExist = isTablesExist(["graphs", "items", "parent_child_relationships"]);
+const allTablesExist = isTablesExist(["items", "parent_child_relationships"]);
 
 // Create the tables
+// try {
+//     db.exec(
+//         `
+//         CREATE TABLE IF NOT EXISTS graphs (
+//         id TEXT PRIMARY KEY NOT NULL,
+//         name TEXT NOT NULL,
+//         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//         last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
+//         `,
+//     );
+// } catch (e) {
+//     console.error("ERROR: Error happened while creating graphs table.");
+// }
+
 try {
+    // db.exec(
+    //     `
+    //     CREATE TABLE IF NOT EXISTS items (
+    //     id TEXT PRIMARY KEY NOT NULL,
+    //     label TEXT NOT NULL,
+    //     notes TEXT NOT NULL DEFAULT '',
+    //     current_status TEXT NOT NULL DEFAULT 'UNRESOLVED'
+    //         CHECK (current_status IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
+    //     graph_id TEXT NOT NULL,
+    //     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    //     last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    //     FOREIGN KEY (graph_id)
+    //         REFERENCES graphs(id))
+    //     `,
+    // );
     db.exec(
         `
         CREATE TABLE IF NOT EXISTS items (
@@ -96,7 +126,7 @@ const updateEdgesStmt = db.prepare(`
 const deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
 const deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE id = ?");
 
-// if (!itemsTableExists && !pcrTableExists) {
+// if (allTablesExists) {
 //     // seed database
 //     const itemId1: string = uuidv7();
 //     const itemId2: string = uuidv7();
@@ -185,14 +215,11 @@ export async function saveData(
     newNodes: WorkItemNode[],
     newEdges: Edge[],
 ): Promise<boolean> {
-    console.log("saveData() called");
-    console.log("newNodes:", newNodes);
-    console.log("newEdges:", newEdges);
-    // 1. receive new data from frontend
+    // 1. TODO: validate data from frontend
 
     // 2. compare old vs. new
     const changesSinceLastSave: StateChange = compareOldVsNewState(newNodes, newEdges);
-    console.log("changesSinceLastSave:", changesSinceLastSave);
+
     // 3. Perform INSERT/UPDATE/DELETE in a SQL transaction.
     // Create a transaction
     const transaction = db.transaction((changes: StateChange) => {
