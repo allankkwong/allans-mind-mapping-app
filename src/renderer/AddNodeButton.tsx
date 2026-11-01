@@ -14,7 +14,7 @@ function selector(state: PlanningAppState) {
     };
 }
 
-export function AddNodeIcon() {
+export function AddNodeButton() {
     const { addNode } = usePlanningAppStore(useShallow(selector));
 
     function handleAddNode() {

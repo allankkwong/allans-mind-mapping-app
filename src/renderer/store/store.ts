@@ -13,8 +13,8 @@ import {
 import { create } from "zustand";
 import { v7 as uuidv7 } from "uuid";
 
-import { dagreGraph, redoStack, undoStack } from "../Flow.tsx";
-import { configureGraphElements } from "@/renderer/utils/configureGraphElements.ts";
+import { dagreGraph } from "../Flow.tsx";
+import { configureGraphElements, setNodesColor } from "@/renderer/utils/configureGraphElements.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
@@ -32,6 +32,10 @@ export type PlanningAppState = {
     edges: Edge[];
     undoStack: Command[];
     redoStack: Command[];
+    isApplyColor: boolean;
+    isAutoLayout: boolean;
+    setApplyColor: (isApplyColor: boolean) => void;
+    setAutoLayout: (isAutoLayout: boolean) => void;
     executeCommand: (command: Command) => void;
     undo: () => void;
     redo: () => void;
@@ -54,7 +58,14 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         edges: [],
         undoStack: [],
         redoStack: [],
-
+        isApplyColor: false,
+        isAutoLayout: false,
+        setApplyColor(isApplyColor: boolean) {
+            get().isApplyColor = isApplyColor;
+        },
+        setAutoLayout(isAutoLayout: boolean) {
+            get().isAutoLayout = isAutoLayout;
+        },
         executeCommand(command) {
             const state = get();
             command.doIt(state);
@@ -131,16 +142,30 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
          * @param edges a list of edges
          */
         updateLayout: (nodes: WorkItemNode[], edges: Edge[]) => {
-            const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
-                nodes,
-                edges,
-                Direction.TB,
-                dagreGraph,
-                NODE_WIDTH,
-                NODE_HEIGHT,
-            );
-            get().setNodes([...layoutedNodes]);
-            get().setEdges([...layoutedEdges]);
+            const state = get();
+            let newNodes: WorkItemNode[] = nodes;
+            let newEdges: Edge[] = edges;
+            if (state.isAutoLayout) {
+                const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
+                    nodes,
+                    edges,
+                    Direction.TB,
+                    dagreGraph,
+                    NODE_WIDTH,
+                    NODE_HEIGHT,
+                );
+                newNodes = layoutedNodes;
+                newEdges = layoutedEdges;
+            }
+            if (state.isApplyColor) {
+                const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(newNodes, newEdges);
+                newNodes = coloredNodes;
+                newEdges = coloredEdges;
+            }
+            set({
+                nodes: [...newNodes],
+                edges: [...newEdges],
+            });
         },
         onNodesChange: (changes: NodeChange<WorkItemNode>[]) => {
             set({

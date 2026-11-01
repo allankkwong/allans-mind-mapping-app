@@ -6,7 +6,6 @@ import { v7 as uuidv7 } from "uuid";
 
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { compareOldVsNewState, type StateChange } from "../lastSavedState.ts";
-
 import {
     WorkItemSchemaDB,
     WorkItemDB,
@@ -15,13 +14,12 @@ import {
 } from "@/types/schema.ts";
 import type { WorkItemNode } from "@/types/workItemNode";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
+import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
 // Open (or create) an SQLite database file
 const db = new Database(dbPath);
-console.log(app.getPath("userData"));
-console.log(dbPath);
 
 db.pragma("journal_mode = WAL");
 
@@ -44,7 +42,7 @@ function isTablesExist(tables: string[]): boolean {
     return true;
 }
 // const allTablesExist = isTablesExist(["graphs", "items", "parent_child_relationships"]);
-const allTablesExist = isTablesExist(["items", "parent_child_relationships"]);
+const allTablesExist = isTablesExist(["items", "parent_child_relationships", "settings"]);
 
 // Create the tables
 // try {
@@ -80,17 +78,17 @@ try {
     db.exec(
         `
         CREATE TABLE IF NOT EXISTS items (
-        id TEXT PRIMARY KEY NOT NULL, 
-        label TEXT NOT NULL, 
+        id TEXT PRIMARY KEY NOT NULL,
+        label TEXT NOT NULL,
         notes TEXT NOT NULL DEFAULT '',
         current_status TEXT NOT NULL DEFAULT 'UNRESOLVED'
-            CHECK (current_status IN ('UNRESOLVED', 'RESOLVED', 'LATER')), 
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, 
+            CHECK (current_status IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
         `,
     );
 } catch (e) {
-    console.error("ERROR: Error happened while creating item table.");
+    console.error("ERROR: Error happened while creating item table.\n", e);
 }
 
 try {
@@ -107,12 +105,28 @@ try {
         `,
     );
 } catch (e) {
-    console.error("ERROR: Error happened while creating parent_child_relationships table.");
+    console.error("ERROR: Error happened while creating parent_child_relationships table.\n", e);
+}
+
+try {
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY NOT NULL,
+            value TEXT NOT NULL)
+        `);
+} catch (e) {
+    console.error("ERROR: Error happened while creating settings table.\n", e);
 }
 
 // create reusable SQL statements
 const insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, current_status) VALUES (?, ?, ?, ?)");
 const insertEdgesStmt = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
+const upsertSettingsStmt = db.prepare(`
+        INSERT INTO settings (key, value)
+        VALUES (?, ?)
+        ON CONFLICT(key)
+        DO UPDATE SET value = excluded.value
+    `);
 const updateItemsStmt = db.prepare(`
         UPDATE items
         SET label = ?, notes = ?, current_status = ?, last_updated = CURRENT_TIMESTAMP
@@ -126,35 +140,37 @@ const updateEdgesStmt = db.prepare(`
 const deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
 const deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE id = ?");
 
-// if (allTablesExists) {
-//     // seed database
-//     const itemId1: string = uuidv7();
-//     const itemId2: string = uuidv7();
-//     const itemId3: string = uuidv7();
+if (!allTablesExist) {
+    // seed database
+    const itemId1: string = uuidv7();
+    const itemId2: string = uuidv7();
+    const itemId3: string = uuidv7();
 
-//     try {
-//         insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
-//         insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
-//         insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
-//     } catch (e) {
-//         console.error("ERROR: Error happened while adding work items into database while seeding");
-//     }
+    try {
+        insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
+        insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
+        insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
+    } catch (e) {
+        console.error("ERROR: Error happened while seeding. Unable to add work items into database.\n", e);
+    }
 
-//     try {
-//         insertEdgesStmt.run(uuidv7(), itemId1, itemId2);
-//         insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
-//     } catch (e) {
-//         console.error("ERROR: Error happened while adding edges into database while seeding");
-//     }
-// }
+    try {
+        insertEdgesStmt.run(uuidv7(), itemId1, itemId2);
+        insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
+    } catch (e) {
+        console.error("ERROR: Error happened while seeding. Unable to add edges into database.\n", e);
+    }
 
-export type ItemsEdges = {
-    nodes: WorkItemNode[];
-    edges: Edge[];
-};
+    try {
+        upsertSettingsStmt.run("apply_color", "false");
+        upsertSettingsStmt.run("auto_layout", "false");
+    } catch (e) {
+        console.error("ERROR: Error happened while seeding. Unable to add settings into database.\n", e);
+    }
+}
 
 // Read data
-export async function getItemsEdges(): Promise<ItemsEdges> {
+export async function getData(): Promise<GetDataReturnType> {
     const position: XYPosition = { x: 0, y: 0 };
     const edgeType: string = "default";
 
@@ -195,11 +211,19 @@ export async function getItemsEdges(): Promise<ItemsEdges> {
             };
         });
 
+    const settingsArr = db.prepare("SELECT * FROM settings").all();
+    const settingsObj: Record<string, string> = {};
+    for (const setting of settingsArr) {
+        settingsObj[setting.key] = JSON.parse(setting.value);
+    }
+
+    console.log("settingsObj:", settingsObj);
     updateLastSavedState(nodes, edges);
 
     return {
         nodes: nodes,
         edges: edges,
+        settings: settingsObj,
     };
 }
 

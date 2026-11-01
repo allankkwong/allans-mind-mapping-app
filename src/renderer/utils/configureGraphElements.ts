@@ -1,9 +1,11 @@
 import { type Edge } from "@xyflow/react";
 import { Graph } from "@dagrejs/dagre";
+import dagre from "@dagrejs/dagre";
+
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import dagre from "@dagrejs/dagre";
+import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 /**
  * 1. Calculates the position of each node and edge according to dagre layout algorithm
@@ -53,11 +55,21 @@ export function configureGraphElements(
                 y: nodeWithPosition.y - NODE_HEIGHT / 2,
             },
         };
+        return newNode;
+    });
 
-        // 2. Set the background color of each node dynamically according to its currentStatus
+    return { nodes: newNodes, edges: edges };
+}
+
+export function setNodesColor(nodes: WorkItemNode[], edges: Edge[]) {
+    const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
+        // Set the background color of each node dynamically according to its currentStatus
         // update new color based on node.data.currentStatus
-        newNode.style = {
-            color: "black",
+        const newNode = {
+            ...node,
+            style: {
+                color: "black",
+            },
         };
         switch (newNode.data.currentStatus) {
             case CurrentStatus.UNRESOLVED:
@@ -72,5 +84,5 @@ export function configureGraphElements(
         }
         return newNode;
     });
-    return { nodes: newNodes, edges };
+    return { nodes: newNodes, edges: edges };
 }

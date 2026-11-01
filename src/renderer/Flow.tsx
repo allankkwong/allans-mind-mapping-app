@@ -26,16 +26,18 @@ import { Field, FieldGroup, FieldLabel, FieldContent, FieldDescription } from "@
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
-import { AddNodeIcon } from "./AddNodeIcon.tsx";
+import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
-import { LeftSidebarProvider } from "./LeftSidebarProvider.tsx";
-import { LeftSidebar2 } from "./Drawer.tsx";
+import { SettingsDrawer } from "./SettingsDrawer.tsx";
+import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
+import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
+import { configureGraphElements, setNodesColor } from "@/renderer/utils/configureGraphElements.ts";
 
-async function fetchItemsEdges() {
+async function fetchFromDataBase(): Promise<GetDataReturnType> {
     // TODO: add error handling
-    return await window.electronAPI.getItemsEdges();
+    return await window.electronAPI.getData();
 }
 
 async function saveToDatabase({ nodes, edges }: SaveDataVariables): Promise<void> {
@@ -55,6 +57,10 @@ function selector(state: PlanningAppState) {
     return {
         nodes: state.nodes,
         edges: state.edges,
+        isApplyColor: state.isApplyColor,
+        isAutoLayout: state.isAutoLayout,
+        setApplyColor: state.setApplyColor,
+        setAutoLayout: state.setAutoLayout,
         updateLayout: state.updateLayout,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
@@ -74,8 +80,20 @@ export function Flow() {
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
-    const { nodes, edges, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addChildNode, addNewEdge } =
-        usePlanningAppStore(useShallow(selector));
+    const {
+        nodes,
+        edges,
+        isApplyColor,
+        isAutoLayout,
+        setApplyColor,
+        setAutoLayout,
+        updateLayout,
+        onNodesChange,
+        onEdgesChange,
+        deleteNodes,
+        addChildNode,
+        addNewEdge,
+    } = usePlanningAppStore(useShallow(selector));
     const { getNodes } = useReactFlow();
 
     // --------------------------------------------------------------------------------------------------
@@ -85,7 +103,7 @@ export function Flow() {
     // --------------------------------------------------------------------------------------------------
     // Fetching data from backend
     const { isPending, isError, data, error } = useQuery({
-        queryFn: fetchItemsEdges,
+        queryFn: fetchFromDataBase,
         queryKey: ["itemEdges"],
     });
 
@@ -93,8 +111,27 @@ export function Flow() {
         if (!data) {
             return;
         }
-
-        updateLayout(data.nodes, data.edges);
+        setApplyColor(data.settings.apply_color);
+        setAutoLayout(data.settings.auto_layout);
+        const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
+            data.nodes,
+            data.edges,
+            Direction.TB,
+            dagreGraph,
+            NODE_WIDTH,
+            NODE_HEIGHT,
+        );
+        let newNodes: WorkItemNode[] = layoutedNodes;
+        let newEdges: Edge[] = layoutedEdges;
+        if (data.settings.apply_color) {
+            const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(layoutedNodes, layoutedEdges);
+            newNodes = coloredNodes;
+            newEdges = coloredEdges;
+        }
+        usePlanningAppStore.setState(() => ({
+            nodes: [...newNodes],
+            edges: [...newEdges],
+        }));
     }, [data]);
 
     // --------------------------------------------------------------------------------------------------
@@ -375,11 +412,8 @@ export function Flow() {
                     fitView
                     colorMode="system"
                 >
-                    <Panel position="top-left">
-                        <LeftSidebarProvider />
-                        {/* <LeftSidebar2 /> */}
-                    </Panel>
                     <Panel position="top-right">
+                        <SettingsDrawer />
                         <button className="xy-theme__button" onClick={() => onLayout(Direction.TB)}>
                             vertical layout
                         </button>
@@ -392,13 +426,13 @@ export function Flow() {
                     {/* <AddTaskIcon /> */}
                 </ReactFlow>
             </div>
-
+            {/* <SettingsDrawer /> */}
             <WorkItemDialog
                 isDialogOpen={isDialogOpen}
                 doubleClickedNode={doubleClickedNode}
                 onOpenChange={handleOpenChange}
             />
-            <AddNodeIcon />
+            <AddNodeButton />
         </>
     );
 }

@@ -3,7 +3,7 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
 
-import { getItemsEdges, saveData } from "./db/db.ts";
+import { getData, saveData } from "./db/db.ts";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -20,8 +20,6 @@ function createWindow() {
             preload: path.join(__dirname, "preload.cjs"),
         },
     });
-
-    // mainWindow.webContents.send("tasksEdgesOnAppLaunch", getItemsEdges());
 
     // and load the index.html of the app.
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
@@ -46,7 +44,7 @@ app.whenReady().then(() => {
         .catch((err) => console.log("An error occurred: ", err));
 
     //
-    ipcMain.handle("getItemsEdges", getItemsEdges);
+    ipcMain.handle("getData", getData);
     ipcMain.handle("saveData", saveData);
 
     createWindow();

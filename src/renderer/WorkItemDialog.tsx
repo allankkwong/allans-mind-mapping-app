@@ -43,20 +43,7 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
             if (doubleClickedNode === null) {
                 console.error("Error: doubleClickedNode should NOT be null when form is submitted.");
             } else {
-                // const dataObj = doubleClickedNode.data;
-                // dataObj.label = value.label;
-                // dataObj.notes = value.notes;
-                // dataObj.currentStatus = value.currentStatus;
                 updateNodeContent(doubleClickedNode, value.label, value.notes, value.currentStatus);
-
-                // setWorkItemCurrentStatus(
-                //     doubleClickedNode,
-                //     CurrentStatus.UNRESOLVED,
-                //     usePlanningAppStore.getState().nodes,
-                //     usePlanningAppStore.getState().edges,
-                // );
-                // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
-
                 onOpenChange(false);
             }
         },
@@ -79,7 +66,7 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
             <DialogContent className="sm:max-w-sm">
                 <form
                     onSubmit={(e) => {
-                        // (B) HTML form's onSubmit
+                        // HTML form's onSubmit
                         e.preventDefault();
                         form.handleSubmit();
                     }}
