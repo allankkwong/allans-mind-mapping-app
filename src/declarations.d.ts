@@ -6,7 +6,12 @@ declare module "*.css";
 
 export interface IElectronAPI {
     getData: () => Promise<GetDataReturnType>;
-    saveData: (newNodes: WorkItemNode[], newEdges: Edge[]) => Promise<boolean>;
+    saveData: (
+        newNodes: WorkItemNode[],
+        newEdges: Edge[],
+        newIsApplyColor: boolean,
+        newIsAutoLayout: boolean,
+    ) => Promise<boolean>;
 }
 
 declare global {

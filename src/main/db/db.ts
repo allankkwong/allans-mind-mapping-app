@@ -13,7 +13,7 @@ import {
     ParentChildRelationshipDB,
 } from "@/types/schema.ts";
 import type { WorkItemNode } from "@/types/workItemNode";
-import { updateLastSavedState } from "@/main/lastSavedState.ts";
+import { updateLastSavedState, lastSavedIsApplyColor, lastSavedIsAutoLayout } from "@/main/lastSavedState.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 // Store DB in userData folder
@@ -142,21 +142,63 @@ const deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE
 
 if (!allTablesExist) {
     // seed database
+    const position: XYPosition = { x: 0, y: 0 };
+
     const itemId1: string = uuidv7();
     const itemId2: string = uuidv7();
     const itemId3: string = uuidv7();
 
+    const nodes = [
+        {
+            id: itemId1,
+            data: {
+                label: "lose weight",
+                notes: "",
+                currentStatus: CurrentStatus.UNRESOLVED,
+            },
+            position,
+        },
+        {
+            id: itemId2,
+            data: {
+                label: "exercise",
+                notes: "",
+                currentStatus: CurrentStatus.RESOLVED,
+            },
+            position,
+        },
+        {
+            id: itemId3,
+            data: {
+                label: "on diet",
+                notes: "",
+                currentStatus: CurrentStatus.LATER,
+            },
+            position,
+        },
+    ];
+
     try {
-        insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
-        insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
-        insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
+        // insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
+        // insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
+        // insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
+        for (const node of nodes) {
+            insertItemsStmt.run(node.id, node.data.label, node.data.notes, node.data.currentStatus);
+        }
     } catch (e) {
         console.error("ERROR: Error happened while seeding. Unable to add work items into database.\n", e);
     }
 
+    const edges = [
+        { id: uuidv7(), source: itemId2, target: itemId1 },
+        { id: uuidv7(), source: itemId3, target: itemId1 },
+    ];
     try {
-        insertEdgesStmt.run(uuidv7(), itemId1, itemId2);
-        insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
+        // insertEdgesStmt.run(uuidv7(), itemId2, itemId1);
+        // insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
+        for (const edge of edges) {
+            insertEdgesStmt.run(edge.id, edge.source, edge.target);
+        }
     } catch (e) {
         console.error("ERROR: Error happened while seeding. Unable to add edges into database.\n", e);
     }
@@ -167,6 +209,8 @@ if (!allTablesExist) {
     } catch (e) {
         console.error("ERROR: Error happened while seeding. Unable to add settings into database.\n", e);
     }
+
+    updateLastSavedState(nodes, edges, false, false);
 }
 
 // Read data
@@ -212,13 +256,13 @@ export async function getData(): Promise<GetDataReturnType> {
         });
 
     const settingsArr = db.prepare("SELECT * FROM settings").all();
-    const settingsObj: Record<string, string> = {};
+    const settingsObj: Record<string, any> = {};
     for (const setting of settingsArr) {
         settingsObj[setting.key] = JSON.parse(setting.value);
     }
 
     console.log("settingsObj:", settingsObj);
-    updateLastSavedState(nodes, edges);
+    updateLastSavedState(nodes, edges, settingsObj.apply_color, settingsObj.auto_layout);
 
     return {
         nodes: nodes,
@@ -238,6 +282,8 @@ export async function saveData(
     _event: IpcMainInvokeEvent,
     newNodes: WorkItemNode[],
     newEdges: Edge[],
+    newIsApplyColor: boolean,
+    newIsAutoLayout: boolean,
 ): Promise<boolean> {
     // 1. TODO: validate data from frontend
 
@@ -247,6 +293,8 @@ export async function saveData(
     // 3. Perform INSERT/UPDATE/DELETE in a SQL transaction.
     // Create a transaction
     const transaction = db.transaction((changes: StateChange) => {
+        console.log("newIsApplyColor:", newIsApplyColor);
+        console.log("newIsAutoLayout:", newIsAutoLayout);
         for (const node of changes.addedNodes) {
             const dataObj = node.data;
             insertItemsStmt.run(node.id, dataObj.label, dataObj.notes, dataObj.currentStatus);
@@ -267,6 +315,14 @@ export async function saveData(
         for (const nodeId of changes.deletedNodeIds) {
             deleteItemsStmt.run(nodeId);
         }
+
+        if (lastSavedIsApplyColor !== newIsApplyColor) {
+            upsertSettingsStmt.run("apply_color", JSON.stringify(newIsApplyColor));
+        }
+
+        if (lastSavedIsAutoLayout !== newIsAutoLayout) {
+            upsertSettingsStmt.run("auto_layout", JSON.stringify(newIsAutoLayout));
+        }
     });
 
     // Execute the transaction
@@ -274,11 +330,11 @@ export async function saveData(
         transaction(changesSinceLastSave);
 
         console.log("Transaction performed successfully!");
-        updateLastSavedState(newNodes, newEdges);
+        updateLastSavedState(newNodes, newEdges, newIsApplyColor, newIsAutoLayout);
 
         return true;
     } catch (e) {
-        console.error(e);
+        console.error("ERROR: Transaction failed.\n", e);
         return false;
     }
 }

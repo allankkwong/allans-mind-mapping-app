@@ -1,16 +1,25 @@
 import type { WorkItemNode } from "@/types/workItemNode";
 import type { Edge } from "@xyflow/react";
 
-const lastSavedNodesMap: Map<string, WorkItemNode> = new Map<string, WorkItemNode>();
-const lastSavedEdgesMap: Map<string, Edge> = new Map<string, Edge>();
+const lastSavedNodesMap = new Map<string, WorkItemNode>();
+const lastSavedEdgesMap = new Map<string, Edge>();
+export let lastSavedIsApplyColor: boolean;
+export let lastSavedIsAutoLayout: boolean;
 
-export function updateLastSavedState(newNodes: WorkItemNode[], newEdges: Edge[]): void {
+export function updateLastSavedState(
+    newNodes: WorkItemNode[],
+    newEdges: Edge[],
+    newIsApplyColor: boolean,
+    newIsAutoLayout: boolean,
+): void {
     for (const node of newNodes) {
         lastSavedNodesMap.set(node.id, node);
     }
     for (const edge of newEdges) {
         lastSavedEdgesMap.set(edge.id, edge);
     }
+    lastSavedIsApplyColor = newIsApplyColor;
+    lastSavedIsAutoLayout = newIsAutoLayout;
 }
 
 export type StateChange = {
@@ -20,6 +29,7 @@ export type StateChange = {
     addedEdges: Edge[];
     updatedEdges: Edge[];
     deletedEdgeIds: string[];
+    updatedSettings: string[];
 };
 
 /**
@@ -36,6 +46,7 @@ export function compareOldVsNewState(newNodes: WorkItemNode[], newEdges: Edge[])
         addedEdges: [],
         updatedEdges: [],
         deletedEdgeIds: [],
+        updatedSettings: [],
     };
 
     // Convert newNodes and newEdges to Maps for O(1) retrival and deletion
@@ -82,16 +93,16 @@ export function compareOldVsNewState(newNodes: WorkItemNode[], newEdges: Edge[])
     }
     for (const newEdge of newEdges) {
         if (lastSavedEdgesMap.has(newEdge.id)) {
-            // Handle updating existing nodes
+            // Handle updating existing edges
             const oldEdge: Edge = lastSavedEdgesMap.get(newEdge.id) as Edge;
             if (oldEdge.source !== newEdge.source || oldEdge.target !== newEdge.target) {
                 changes.updatedEdges.push(newEdge);
             }
         } else {
-            // Handle adding new nodes
+            // Handle adding new edges
             changes.addedEdges.push(newEdge);
         }
     }
-
+    console.log("changes:", changes);
     return changes;
 }

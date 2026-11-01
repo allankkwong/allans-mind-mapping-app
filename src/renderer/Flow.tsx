@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, RefObject } from "react";
 import {
     addEdge,
     Background,
@@ -35,23 +35,25 @@ import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { configureGraphElements, setNodesColor } from "@/renderer/utils/configureGraphElements.ts";
 
+type SaveDataVariables = {
+    nodes: WorkItemNode[];
+    edges: Edge[];
+    newIsApplyColor: boolean;
+    newIsAutoLayout: boolean;
+};
+
 async function fetchFromDataBase(): Promise<GetDataReturnType> {
     // TODO: add error handling
     return await window.electronAPI.getData();
 }
 
-async function saveToDatabase({ nodes, edges }: SaveDataVariables): Promise<void> {
-    const response: boolean = await window.electronAPI.saveData(nodes, edges);
+async function saveToDatabase({ nodes, edges, newIsApplyColor, newIsAutoLayout }: SaveDataVariables): Promise<void> {
+    const response: boolean = await window.electronAPI.saveData(nodes, edges, newIsApplyColor, newIsAutoLayout);
 
     if (!response) {
         throw new Error("Failed to save data.");
     }
 }
-
-type SaveDataVariables = {
-    nodes: WorkItemNode[];
-    edges: Edge[];
-};
 
 function selector(state: PlanningAppState) {
     return {
@@ -98,7 +100,7 @@ export function Flow() {
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
-    const ref: React.Ref<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
+    const ref: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
 
     // --------------------------------------------------------------------------------------------------
     // Fetching data from backend
@@ -111,8 +113,8 @@ export function Flow() {
         if (!data) {
             return;
         }
-        setApplyColor(data.settings.apply_color);
-        setAutoLayout(data.settings.auto_layout);
+        // setApplyColor(data.settings.apply_color);
+        // setAutoLayout(data.settings.auto_layout);
         const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
             data.nodes,
             data.edges,
@@ -123,14 +125,19 @@ export function Flow() {
         );
         let newNodes: WorkItemNode[] = layoutedNodes;
         let newEdges: Edge[] = layoutedEdges;
-        if (data.settings.apply_color) {
-            const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(layoutedNodes, layoutedEdges);
-            newNodes = coloredNodes;
-            newEdges = coloredEdges;
-        }
+        const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(
+            layoutedNodes,
+            layoutedEdges,
+            data.settings.apply_color,
+        );
+        newNodes = coloredNodes;
+        newEdges = coloredEdges;
+
         usePlanningAppStore.setState(() => ({
             nodes: [...newNodes],
             edges: [...newEdges],
+            isApplyColor: data.settings.apply_color,
+            isAutoLayout: data.settings.auto_layout,
         }));
     }, [data]);
 
@@ -159,14 +166,12 @@ export function Flow() {
                 // Prevent the browser's default "Save Page" dialog from opening
                 e.preventDefault();
 
-                // Obtain the most updated nodes and edges
-                const currentNodes = usePlanningAppStore.getState().nodes;
-                const currentEdges = usePlanningAppStore.getState().edges;
-
                 // send the current state to the main process for saving to the database
                 mutate({
-                    nodes: currentNodes,
-                    edges: currentEdges,
+                    nodes: usePlanningAppStore.getState().nodes,
+                    edges: usePlanningAppStore.getState().edges,
+                    newIsApplyColor: usePlanningAppStore.getState().isApplyColor,
+                    newIsAutoLayout: usePlanningAppStore.getState().isAutoLayout,
                 });
             }
         }
@@ -266,7 +271,7 @@ export function Flow() {
     // then drops at pane. This creates a new child node with a new edge connecting the two nodes
 
     const { screenToFlowPosition } = useReactFlow();
-    const connectingNodeId = useRef<string | null>(null);
+    const connectingNodeId: RefObject<string | null> = useRef<string | null>(null);
 
     const getChildNodePosition = (event: MouseEvent | TouchEvent, parentNode?: InternalNode) => {
         const { domNode } = store.getState();
@@ -353,7 +358,7 @@ export function Flow() {
 
         // Calculate position of the context menu. We want to make sure it
         // doesn't get positioned off-screen.
-        const pane = ref.current.getBoundingClientRect();
+        const pane = ref!.current!.getBoundingClientRect();
 
         setMenu({
             rightClickedNode: node,

@@ -53,14 +53,6 @@ export function SettingsDrawer() {
         },
     });
 
-    function handleConfirm() {
-        setOpen(false);
-        // TODO:
-        // 1. save settings to local state
-
-        // 2. save settings to database
-    }
-
     return (
         <Drawer
             open={open}
@@ -119,7 +111,7 @@ export function SettingsDrawer() {
                         </form.Field>
                     </FieldGroup>
                     <DrawerFooter>
-                        <Button type="submit" onClick={handleConfirm} className="h-[34px]">
+                        <Button type="submit" className="h-[34px]">
                             Save changes
                         </Button>
                         <DrawerClose render={<Button variant="outline">Cancel</Button>} />

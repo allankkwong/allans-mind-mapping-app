@@ -157,15 +157,17 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 newNodes = layoutedNodes;
                 newEdges = layoutedEdges;
             }
-            if (state.isApplyColor) {
-                const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(newNodes, newEdges);
-                newNodes = coloredNodes;
-                newEdges = coloredEdges;
-            }
-            set({
+            console.log("state.isApplyColor", state.isApplyColor);
+
+            const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(newNodes, newEdges, state.isApplyColor);
+            newNodes = coloredNodes;
+            newEdges = coloredEdges;
+            set((current) => ({
                 nodes: [...newNodes],
                 edges: [...newEdges],
-            });
+                isApplyColor: current.isApplyColor,
+                isAutoLayout: current.isAutoLayout,
+            }));
         },
         onNodesChange: (changes: NodeChange<WorkItemNode>[]) => {
             set({

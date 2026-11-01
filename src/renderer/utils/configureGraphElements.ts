@@ -61,26 +61,32 @@ export function configureGraphElements(
     return { nodes: newNodes, edges: edges };
 }
 
-export function setNodesColor(nodes: WorkItemNode[], edges: Edge[]) {
+export function setNodesColor(nodes: WorkItemNode[], edges: Edge[], isApplyColor: boolean) {
     const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
         // Set the background color of each node dynamically according to its currentStatus
         // update new color based on node.data.currentStatus
-        const newNode = {
-            ...node,
-            style: {
-                color: "black",
-            },
-        };
-        switch (newNode.data.currentStatus) {
-            case CurrentStatus.UNRESOLVED:
-                newNode.style.backgroundColor = "#f59e0b";
-                break;
-            case CurrentStatus.RESOLVED:
-                newNode.style.backgroundColor = "#10b981";
-                break;
-            case CurrentStatus.LATER:
-                newNode.style.backgroundColor = "red";
-                break;
+        let newNode;
+        if (isApplyColor) {
+            newNode = {
+                ...node,
+                style: {
+                    color: "black",
+                },
+            };
+            switch (newNode.data.currentStatus) {
+                case CurrentStatus.UNRESOLVED:
+                    newNode.style.backgroundColor = "#f59e0b";
+                    break;
+                case CurrentStatus.RESOLVED:
+                    newNode.style.backgroundColor = "#10b981";
+                    break;
+                case CurrentStatus.LATER:
+                    newNode.style.backgroundColor = "red";
+                    break;
+            }
+        } else {
+            newNode = { ...node };
+            delete newNode.style;
         }
         return newNode;
     });
