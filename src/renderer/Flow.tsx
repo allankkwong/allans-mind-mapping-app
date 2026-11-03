@@ -181,19 +181,19 @@ export function Flow() {
 
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
-                event.preventDefault();
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+                e.preventDefault();
 
-                if (event.shiftKey) {
+                if (e.shiftKey) {
                     usePlanningAppStore.getState().redo();
                 } else {
                     usePlanningAppStore.getState().undo();
                 }
             }
 
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
-                event.preventDefault();
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+                e.preventDefault();
                 usePlanningAppStore.getState().redo();
             }
         };
@@ -202,6 +202,24 @@ export function Flow() {
 
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, []);
+    // --------------------------------------------------------------------------------------------------
+    useEffect(() => {
+        function handleF5(e: KeyboardEvent) {
+            if (e.key === "F5") {
+                e.preventDefault();
+                updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+            }
+        }
+
+        const controller = new AbortController();
+        window.addEventListener("keydown", handleF5, {
+            signal: controller.signal,
+        });
+
+        return () => {
+            controller.abort();
         };
     }, []);
     // --------------------------------------------------------------------------------------------------
