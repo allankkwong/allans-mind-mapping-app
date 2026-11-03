@@ -15,6 +15,8 @@ import {
 import type { WorkItemNode } from "@/types/workItemNode";
 import { updateLastSavedState, lastSavedIsApplyColor, lastSavedIsAutoLayout } from "@/main/lastSavedState.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
+import type { SettingsObj } from "@/types/settingsObj";
+import { Direction } from "@/types/direction.ts";
 
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
@@ -41,8 +43,8 @@ function isTablesExist(tables: string[]): boolean {
     }
     return true;
 }
-// const allTablesExist = isTablesExist(["graphs", "items", "parent_child_relationships"]);
-const allTablesExist = isTablesExist(["items", "parent_child_relationships", "settings"]);
+// const allTablesExist = isTablesExist(["graphs", "items", "parentChildRelationships"]);
+const allTablesExist = isTablesExist(["items", "parentChildRelationships", "settings"]);
 
 // Create the tables
 // try {
@@ -51,8 +53,8 @@ const allTablesExist = isTablesExist(["items", "parent_child_relationships", "se
 //         CREATE TABLE IF NOT EXISTS graphs (
 //         id TEXT PRIMARY KEY NOT NULL,
 //         name TEXT NOT NULL,
-//         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-//         last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
+//         createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//         lastUpdated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
 //         `,
 //     );
 // } catch (e) {
@@ -66,12 +68,12 @@ try {
     //     id TEXT PRIMARY KEY NOT NULL,
     //     label TEXT NOT NULL,
     //     notes TEXT NOT NULL DEFAULT '',
-    //     current_status TEXT NOT NULL DEFAULT 'UNRESOLVED'
-    //         CHECK (current_status IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
-    //     graph_id TEXT NOT NULL,
-    //     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    //     last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    //     FOREIGN KEY (graph_id)
+    //     currentStatus TEXT NOT NULL DEFAULT 'UNRESOLVED'
+    //         CHECK (currentStatus IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
+    //     graphId TEXT NOT NULL,
+    //     createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    //     lastUpdated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    //     FOREIGN KEY (graphId)
     //         REFERENCES graphs(id))
     //     `,
     // );
@@ -81,10 +83,10 @@ try {
         id TEXT PRIMARY KEY NOT NULL,
         label TEXT NOT NULL,
         notes TEXT NOT NULL DEFAULT '',
-        current_status TEXT NOT NULL DEFAULT 'UNRESOLVED'
-            CHECK (current_status IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        last_updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
+        currentStatus TEXT NOT NULL DEFAULT 'UNRESOLVED'
+            CHECK (currentStatus IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
+        createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        lastUpdated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
         `,
     );
 } catch (e) {
@@ -94,7 +96,7 @@ try {
 try {
     db.exec(
         `
-        CREATE TABLE IF NOT EXISTS parent_child_relationships (
+        CREATE TABLE IF NOT EXISTS parentChildRelationships (
         id TEXT PRIMARY KEY NOT NULL,
         source TEXT NOT NULL,
         target TEXT NOT NULL,
@@ -105,7 +107,7 @@ try {
         `,
     );
 } catch (e) {
-    console.error("ERROR: Error happened while creating parent_child_relationships table.\n", e);
+    console.error("ERROR: Error happened while creating parentChildRelationships table.\n", e);
 }
 
 try {
@@ -119,8 +121,8 @@ try {
 }
 
 // create reusable SQL statements
-const insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, current_status) VALUES (?, ?, ?, ?)");
-const insertEdgesStmt = db.prepare("INSERT INTO parent_child_relationships (id, source, target) VALUES (?, ?, ?)");
+const insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, currentStatus) VALUES (?, ?, ?, ?)");
+const insertEdgesStmt = db.prepare("INSERT INTO parentChildRelationships (id, source, target) VALUES (?, ?, ?)");
 const upsertSettingsStmt = db.prepare(`
         INSERT INTO settings (key, value)
         VALUES (?, ?)
@@ -129,28 +131,28 @@ const upsertSettingsStmt = db.prepare(`
     `);
 const updateItemsStmt = db.prepare(`
         UPDATE items
-        SET label = ?, notes = ?, current_status = ?, last_updated = CURRENT_TIMESTAMP
+        SET label = ?, notes = ?, currentStatus = ?, lastUpdated = CURRENT_TIMESTAMP
         WHERE id = ?
     `);
 const updateEdgesStmt = db.prepare(`
-        UPDATE parent_child_relationships
+        UPDATE parentChildRelationships
         SET source = ?, target = ?
         WHERE id = ?
     `);
 const deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
-const deleteEdgesStmt = db.prepare("DELETE FROM parent_child_relationships WHERE id = ?");
+const deleteEdgesStmt = db.prepare("DELETE FROM parentChildRelationships WHERE id = ?");
 
 if (!allTablesExist) {
     // seed database
     const position: XYPosition = { x: 0, y: 0 };
 
-    const itemId1: string = uuidv7();
-    const itemId2: string = uuidv7();
-    const itemId3: string = uuidv7();
+    const loseWeightId: string = uuidv7();
+    const exerciseId: string = uuidv7();
+    const onDietId: string = uuidv7();
 
     const nodes = [
         {
-            id: itemId1,
+            id: loseWeightId,
             data: {
                 label: "lose weight",
                 notes: "",
@@ -159,7 +161,7 @@ if (!allTablesExist) {
             position,
         },
         {
-            id: itemId2,
+            id: exerciseId,
             data: {
                 label: "exercise",
                 notes: "",
@@ -168,7 +170,7 @@ if (!allTablesExist) {
             position,
         },
         {
-            id: itemId3,
+            id: onDietId,
             data: {
                 label: "on diet",
                 notes: "",
@@ -190,8 +192,8 @@ if (!allTablesExist) {
     }
 
     const edges = [
-        { id: uuidv7(), source: itemId2, target: itemId1 },
-        { id: uuidv7(), source: itemId3, target: itemId1 },
+        { id: uuidv7(), source: exerciseId, target: loseWeightId },
+        { id: uuidv7(), source: onDietId, target: loseWeightId },
     ];
     try {
         // insertEdgesStmt.run(uuidv7(), itemId2, itemId1);
@@ -203,14 +205,20 @@ if (!allTablesExist) {
         console.error("ERROR: Error happened while seeding. Unable to add edges into database.\n", e);
     }
 
+    const settings = [
+        { key: "isApplyColor", value: false },
+        { key: "isAutoLayout", value: false },
+        { key: "direction", value: Direction.BT },
+    ];
     try {
-        upsertSettingsStmt.run("apply_color", "false");
-        upsertSettingsStmt.run("auto_layout", "false");
+        for (const setting of settings) {
+            upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
+        }
     } catch (e) {
         console.error("ERROR: Error happened while seeding. Unable to add settings into database.\n", e);
     }
 
-    updateLastSavedState(nodes, edges, false, false);
+    updateLastSavedState(nodes, edges, settings);
 }
 
 // Read data
@@ -219,7 +227,7 @@ export async function getData(): Promise<GetDataReturnType> {
     const edgeType: string = "default";
 
     const nodes: WorkItemNode[] = db
-        .prepare("SELECT id, label, notes, current_status FROM items")
+        .prepare("SELECT id, label, notes, currentStatus FROM items")
         .all()
         .map((item) => {
             WorkItemSchemaDB.parse(item);
@@ -229,14 +237,14 @@ export async function getData(): Promise<GetDataReturnType> {
                 data: {
                     label: assertedWorkItemSchema.label,
                     notes: assertedWorkItemSchema.notes,
-                    currentStatus: assertedWorkItemSchema.current_status,
+                    currentStatus: assertedWorkItemSchema.currentStatus,
                 },
                 position,
             };
         });
 
     const edges: Edge[] = db
-        .prepare("SELECT * FROM parent_child_relationships")
+        .prepare("SELECT * FROM parentChildRelationships")
         .all()
         .map((pcr) => {
             ParentChildRelationshipSchemaDB.parse(pcr);
@@ -256,13 +264,13 @@ export async function getData(): Promise<GetDataReturnType> {
         });
 
     const settingsArr = db.prepare("SELECT * FROM settings").all();
-    const settingsObj: Record<string, any> = {};
+    const settingsObj: SettingsObj = {};
     for (const setting of settingsArr) {
         settingsObj[setting.key] = JSON.parse(setting.value);
     }
 
     console.log("settingsObj:", settingsObj);
-    updateLastSavedState(nodes, edges, settingsObj.apply_color, settingsObj.auto_layout);
+    updateLastSavedState(nodes, edges, settingsObj);
 
     return {
         nodes: nodes,
@@ -282,19 +290,18 @@ export async function saveData(
     _event: IpcMainInvokeEvent,
     newNodes: WorkItemNode[],
     newEdges: Edge[],
-    newIsApplyColor: boolean,
-    newIsAutoLayout: boolean,
+    newSettingsObj: SettingsObj,
+    // newIsApplyColor: boolean,
+    // newIsAutoLayout: boolean,
 ): Promise<boolean> {
     // 1. TODO: validate data from frontend
 
     // 2. compare old vs. new
-    const changesSinceLastSave: StateChange = compareOldVsNewState(newNodes, newEdges);
+    const changesSinceLastSave: StateChange = compareOldVsNewState(newNodes, newEdges, newSettingsObj);
 
     // 3. Perform INSERT/UPDATE/DELETE in a SQL transaction.
     // Create a transaction
     const transaction = db.transaction((changes: StateChange) => {
-        console.log("newIsApplyColor:", newIsApplyColor);
-        console.log("newIsAutoLayout:", newIsAutoLayout);
         for (const node of changes.addedNodes) {
             const dataObj = node.data;
             insertItemsStmt.run(node.id, dataObj.label, dataObj.notes, dataObj.currentStatus);
@@ -316,13 +323,17 @@ export async function saveData(
             deleteItemsStmt.run(nodeId);
         }
 
-        if (lastSavedIsApplyColor !== newIsApplyColor) {
-            upsertSettingsStmt.run("apply_color", JSON.stringify(newIsApplyColor));
+        for (const setting of changes.updatedSettings) {
+            upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
         }
 
-        if (lastSavedIsAutoLayout !== newIsAutoLayout) {
-            upsertSettingsStmt.run("auto_layout", JSON.stringify(newIsAutoLayout));
-        }
+        // if (lastSavedIsApplyColor !== newIsApplyColor) {
+        //     upsertSettingsStmt.run("isApplyColor", JSON.stringify(newIsApplyColor));
+        // }
+
+        // if (lastSavedIsAutoLayout !== newIsAutoLayout) {
+        //     upsertSettingsStmt.run("isAutoLayout", JSON.stringify(newIsAutoLayout));
+        // }
     });
 
     // Execute the transaction
@@ -330,7 +341,7 @@ export async function saveData(
         transaction(changesSinceLastSave);
 
         console.log("Transaction performed successfully!");
-        updateLastSavedState(newNodes, newEdges, newIsApplyColor, newIsAutoLayout);
+        updateLastSavedState(newNodes, newEdges, newSettingsObj);
 
         return true;
     } catch (e) {

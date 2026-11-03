@@ -1,25 +1,21 @@
 import type { WorkItemNode } from "@/types/workItemNode";
 import type { Edge } from "@xyflow/react";
+import type { SettingsObj } from "@/types/settingsObj";
 
 const lastSavedNodesMap = new Map<string, WorkItemNode>();
 const lastSavedEdgesMap = new Map<string, Edge>();
+const lastSavedSettingsObj: SettingsObj = {};
 export let lastSavedIsApplyColor: boolean;
 export let lastSavedIsAutoLayout: boolean;
 
-export function updateLastSavedState(
-    newNodes: WorkItemNode[],
-    newEdges: Edge[],
-    newIsApplyColor: boolean,
-    newIsAutoLayout: boolean,
-): void {
+export function updateLastSavedState(newNodes: WorkItemNode[], newEdges: Edge[], newSettingsObj: SettingsObj): void {
     for (const node of newNodes) {
         lastSavedNodesMap.set(node.id, node);
     }
     for (const edge of newEdges) {
         lastSavedEdgesMap.set(edge.id, edge);
     }
-    lastSavedIsApplyColor = newIsApplyColor;
-    lastSavedIsAutoLayout = newIsAutoLayout;
+    Object.assign(lastSavedSettingsObj, newSettingsObj);
 }
 
 export type StateChange = {
@@ -29,7 +25,7 @@ export type StateChange = {
     addedEdges: Edge[];
     updatedEdges: Edge[];
     deletedEdgeIds: string[];
-    updatedSettings: string[];
+    updatedSettings: SettingsObj[];
 };
 
 /**
@@ -38,7 +34,11 @@ export type StateChange = {
  * @param newEdges new edges received from user after user saved their work
  * @returns The diff between old state vs. new state
  */
-export function compareOldVsNewState(newNodes: WorkItemNode[], newEdges: Edge[]): StateChange {
+export function compareOldVsNewState(
+    newNodes: WorkItemNode[],
+    newEdges: Edge[],
+    newSettingsObj: SettingsObj,
+): StateChange {
     const changes: StateChange = {
         addedNodes: [],
         updatedNodes: [],
@@ -103,6 +103,19 @@ export function compareOldVsNewState(newNodes: WorkItemNode[], newEdges: Edge[])
             changes.addedEdges.push(newEdge);
         }
     }
+
+    // --------------------------------------------------------------------------------------------------
+    // Handle updated settings
+    for (const [settingType, newSettingValue] of newSettingsObj.entries()) {
+        if (Object.hasOwn(lastSavedSettingsObj, settingType)) {
+            if (lastSavedSettingsObj[settingType] !== newSettingValue) {
+                changes.updatedSettings.push({ key: settingType, value: newSettingValue });
+            }
+        } else {
+            throw new Error("Trying to access setting type that does not exist in lastSavedSettingsObj.");
+        }
+    }
+
     console.log("changes:", changes);
     return changes;
 }

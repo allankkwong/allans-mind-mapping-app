@@ -23,10 +23,8 @@ import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 
 function selector(state: PlanningAppState) {
     return {
-        isApplyColor: state.isApplyColor,
-        isAutoLayout: state.isAutoLayout,
-        setApplyColor: state.setApplyColor,
-        setAutoLayout: state.setAutoLayout,
+        settings: state.settings,
+        setSettings: state.setSettings,
         updateLayout: state.updateLayout,
     };
 }
@@ -35,19 +33,13 @@ export function SettingsDrawer() {
     const [open, setOpen] = React.useState(false);
     const isMobile = useIsMobile();
 
-    const { isApplyColor, isAutoLayout, setApplyColor, setAutoLayout, updateLayout } = usePlanningAppStore(
-        useShallow(selector),
-    );
+    const { settings, setSettings, updateLayout } = usePlanningAppStore(useShallow(selector));
 
     const form = useForm({
-        defaultValues: {
-            applyColor: isApplyColor,
-            autoLayout: isAutoLayout,
-        },
+        defaultValues: settings,
         onSubmit: ({ value }) => {
             // TanStack Form's onSubmit
-            setApplyColor(value.applyColor);
-            setAutoLayout(value.autoLayout);
+            setSettings({ ...value });
             updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
             setOpen(false);
         },
@@ -79,7 +71,7 @@ export function SettingsDrawer() {
                         <DrawerTitle>Settings</DrawerTitle>
                     </DrawerHeader>
                     <FieldGroup>
-                        <form.Field name="applyColor">
+                        <form.Field name="isApplyColor">
                             {(field) => {
                                 return (
                                     <Field>
@@ -93,7 +85,7 @@ export function SettingsDrawer() {
                                 );
                             }}
                         </form.Field>
-                        <form.Field name="autoLayout">
+                        <form.Field name="isAutoLayout">
                             {(field) => {
                                 return (
                                     <Field>

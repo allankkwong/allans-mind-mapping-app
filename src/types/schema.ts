@@ -7,7 +7,7 @@ export const WorkItemSchemaDB = z.strictObject({
     id: z.uuidv7(),
     label: z.string(),
     notes: z.string(),
-    current_status: z.enum(CurrentStatus),
+    currentStatus: z.enum(CurrentStatus),
     // created_at: z.string(),
     // last_updated: z.string(),
 });

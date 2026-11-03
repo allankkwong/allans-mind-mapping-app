@@ -34,12 +34,12 @@ import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { configureGraphElements, setNodesColor } from "@/renderer/utils/configureGraphElements.ts";
+import type { SettingsObj } from "@/types/settingsObj";
 
 type SaveDataVariables = {
     nodes: WorkItemNode[];
     edges: Edge[];
-    newIsApplyColor: boolean;
-    newIsAutoLayout: boolean;
+    settingsObj: SettingsObj;
 };
 
 async function fetchFromDataBase(): Promise<GetDataReturnType> {
@@ -47,8 +47,8 @@ async function fetchFromDataBase(): Promise<GetDataReturnType> {
     return await window.electronAPI.getData();
 }
 
-async function saveToDatabase({ nodes, edges, newIsApplyColor, newIsAutoLayout }: SaveDataVariables): Promise<void> {
-    const response: boolean = await window.electronAPI.saveData(nodes, edges, newIsApplyColor, newIsAutoLayout);
+async function saveToDatabase({ nodes, edges, settingsObj }: SaveDataVariables): Promise<void> {
+    const response: boolean = await window.electronAPI.saveData(nodes, edges, settingsObj);
 
     if (!response) {
         throw new Error("Failed to save data.");
@@ -59,10 +59,6 @@ function selector(state: PlanningAppState) {
     return {
         nodes: state.nodes,
         edges: state.edges,
-        isApplyColor: state.isApplyColor,
-        isAutoLayout: state.isAutoLayout,
-        setApplyColor: state.setApplyColor,
-        setAutoLayout: state.setAutoLayout,
         updateLayout: state.updateLayout,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
@@ -82,20 +78,8 @@ export function Flow() {
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
-    const {
-        nodes,
-        edges,
-        isApplyColor,
-        isAutoLayout,
-        setApplyColor,
-        setAutoLayout,
-        updateLayout,
-        onNodesChange,
-        onEdgesChange,
-        deleteNodes,
-        addChildNode,
-        addNewEdge,
-    } = usePlanningAppStore(useShallow(selector));
+    const { nodes, edges, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addChildNode, addNewEdge } =
+        usePlanningAppStore(useShallow(selector));
     const { getNodes } = useReactFlow();
 
     // --------------------------------------------------------------------------------------------------
@@ -108,17 +92,14 @@ export function Flow() {
         queryFn: fetchFromDataBase,
         queryKey: ["itemEdges"],
     });
-
     useEffect(() => {
         if (!data) {
             return;
         }
-        // setApplyColor(data.settings.apply_color);
-        // setAutoLayout(data.settings.auto_layout);
         const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
             data.nodes,
             data.edges,
-            Direction.TB,
+            Direction.BT,
             dagreGraph,
             NODE_WIDTH,
             NODE_HEIGHT,
@@ -134,10 +115,9 @@ export function Flow() {
         newEdges = coloredEdges;
 
         usePlanningAppStore.setState(() => ({
-            nodes: [...newNodes],
-            edges: [...newEdges],
-            isApplyColor: data.settings.apply_color,
-            isAutoLayout: data.settings.auto_layout,
+            nodes: newNodes,
+            edges: newEdges,
+            settings: data.settings,
         }));
     }, [data]);
 
@@ -170,8 +150,7 @@ export function Flow() {
                 mutate({
                     nodes: usePlanningAppStore.getState().nodes,
                     edges: usePlanningAppStore.getState().edges,
-                    newIsApplyColor: usePlanningAppStore.getState().isApplyColor,
-                    newIsAutoLayout: usePlanningAppStore.getState().isAutoLayout,
+                    settingsObj: usePlanningAppStore.getState().settings,
                 });
             }
         }

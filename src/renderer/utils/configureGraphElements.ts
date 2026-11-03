@@ -46,8 +46,8 @@ export function configureGraphElements(
         const nodeWithPosition = dagreGraph.node(node.id);
         const newNode = {
             ...node,
-            targetPosition: isHorizontal ? "left" : "top",
-            sourcePosition: isHorizontal ? "right" : "bottom",
+            targetPosition: isHorizontal ? "right" : "bottom",
+            sourcePosition: isHorizontal ? "left" : "top",
             // We are shifting the dagre node position (anchor=center center) to the top left
             // so it matches the React Flow node anchor point (top left).
             position: {

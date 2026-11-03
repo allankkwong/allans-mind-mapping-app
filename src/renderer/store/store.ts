@@ -26,16 +26,15 @@ import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
 import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
+import { SettingsObj } from "@/types/settingsObj.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
     edges: Edge[];
     undoStack: Command[];
     redoStack: Command[];
-    isApplyColor: boolean;
-    isAutoLayout: boolean;
-    setApplyColor: (isApplyColor: boolean) => void;
-    setAutoLayout: (isAutoLayout: boolean) => void;
+    settings: SettingsObj;
+    setSettings: (settings: SettingsObj) => void;
     executeCommand: (command: Command) => void;
     undo: () => void;
     redo: () => void;
@@ -58,13 +57,13 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         edges: [],
         undoStack: [],
         redoStack: [],
-        isApplyColor: false,
-        isAutoLayout: false,
-        setApplyColor(isApplyColor: boolean) {
-            get().isApplyColor = isApplyColor;
+        settings: {
+            isApplyColor: false,
+            isAutoLayout: false,
+            direction: Direction.BT,
         },
-        setAutoLayout(isAutoLayout: boolean) {
-            get().isAutoLayout = isAutoLayout;
+        setSettings(settings: SettingsObj) {
+            get().settings = settings;
         },
         executeCommand(command) {
             const state = get();
@@ -145,7 +144,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const state = get();
             let newNodes: WorkItemNode[] = nodes;
             let newEdges: Edge[] = edges;
-            if (state.isAutoLayout) {
+            if (state.settings.isAutoLayout) {
                 const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
                     nodes,
                     edges,
@@ -157,17 +156,20 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 newNodes = layoutedNodes;
                 newEdges = layoutedEdges;
             }
-            console.log("state.isApplyColor", state.isApplyColor);
+            console.log("state.settings.isApplyColor", state.settings.isApplyColor);
 
-            const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(newNodes, newEdges, state.isApplyColor);
+            const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(
+                newNodes,
+                newEdges,
+                state.settings.isApplyColor,
+            );
             newNodes = coloredNodes;
             newEdges = coloredEdges;
-            set((current) => ({
+            set({
                 nodes: [...newNodes],
                 edges: [...newEdges],
-                isApplyColor: current.isApplyColor,
-                isAutoLayout: current.isAutoLayout,
-            }));
+                settings: { ...state.settings },
+            });
         },
         onNodesChange: (changes: NodeChange<WorkItemNode>[]) => {
             set({
