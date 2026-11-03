@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { CurrentStatus } from "./currentStatus";
+import { CurrentStatus } from "@/types/currentStatus.ts";
+import { Direction } from "@/types/direction.ts";
 
 // TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({
@@ -20,3 +21,26 @@ export const ParentChildRelationshipSchemaDB = z.strictObject({
     target: z.uuidv7(),
 });
 export type ParentChildRelationshipDB = z.infer<typeof ParentChildRelationshipSchemaDB>;
+
+const settingsSchemaObj = {
+    isApplyColor: z.boolean(),
+    isAutoLayout: z.boolean(),
+    direction: z.enum(Direction),
+} as const;
+
+export const SettingsObjSchema = z.strictObject(settingsSchemaObj);
+export type SettingsObj = z.infer<typeof SettingsObjSchema>;
+
+export const SettingsSchemaDB = z.strictObject({
+    key: z.string(),
+    value: z.string(),
+});
+
+export type SettingsSchemaDB = z.infer<typeof SettingsSchemaDB>;
+// export type SettingDb = {
+//     [K in keyof SettingsObj]: {
+//         key: K;
+//         value: SettingsObj[K];
+//     };
+// }[keyof SettingsObj];
+export type Setting = Record<string, any>;

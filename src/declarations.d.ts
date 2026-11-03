@@ -1,7 +1,7 @@
 /// <reference types="@electron-forge/plugin-vite/forge-vite-env" />
 
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
-import type { SettingsObj } from "@/types/settingsObj";
+import { SettingsObj } from "@/types/schema.ts";
 
 declare module "*.css";
 

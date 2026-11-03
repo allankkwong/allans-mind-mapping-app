@@ -5,7 +5,8 @@ import dagre from "@dagrejs/dagre";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
+import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
+import { dagreGraph } from "../Flow.tsx";
 
 /**
  * 1. Calculates the position of each node and edge according to dagre layout algorithm
@@ -15,21 +16,14 @@ import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
  * @param direction direction of the graph
  * @returns an object which has a list of nodes and edges with their respective positions
  */
-export function configureGraphElements(
-    nodes: WorkItemNode[],
-    edges: Edge[],
-    direction: Direction = Direction.TB,
-    dagreGraph: Graph<any, any, any>,
-    NODE_WIDTH: number,
-    NODE_HEIGHT: number,
-) {
+export function configureGraphElements(nodes: WorkItemNode[], edges: Edge[], direction: Direction) {
     // TODO:
     // Store direction somewhere in state so that everytime I call configureGraphElements,
     // I can dynamically retrieve the user's decision from that state
     // -    Store state in URL (learn Tanstack Query)
 
     // 1. Calculates the position of each node and edge according to dagre layout algorithm
-    const isHorizontal: boolean = direction === Direction.LR;
+    const isHorizontal: boolean = direction === Direction.RL;
     dagreGraph.setGraph({ rankdir: direction });
 
     nodes.forEach((node: WorkItemNode) => {
@@ -61,16 +55,24 @@ export function configureGraphElements(
     return { nodes: newNodes, edges: edges };
 }
 
-export function setNodesColor(nodes: WorkItemNode[], edges: Edge[], isApplyColor: boolean) {
+/**
+ * If isApplyColor is true, set nodes' color according to its currentStatus if isApplyColor is true.
+ * Otherwise, set the nodes' background color to the default color.
+ * @param nodes a list of nodes
+ * @param isApplyColor A boolean which determines whether the user wants to colorize the nodes' background color
+ * @returns A list of new nodes with updated background color
+ */
+export function setNodesBackgroundColor(nodes: WorkItemNode[], isApplyColor: boolean): WorkItemNode[] {
     const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
-        // Set the background color of each node dynamically according to its currentStatus
-        // update new color based on node.data.currentStatus
         let newNode;
         if (isApplyColor) {
+            // Set the background color of each node dynamically according to its currentStatus
+            // update new color based on node.data.currentStatus
             newNode = {
                 ...node,
                 style: {
                     color: "black",
+                    backgroundColor: "#f59e0b",
                 },
             };
             switch (newNode.data.currentStatus) {
@@ -90,5 +92,5 @@ export function setNodesColor(nodes: WorkItemNode[], edges: Edge[], isApplyColor
         }
         return newNode;
     });
-    return { nodes: newNodes, edges: edges };
+    return newNodes;
 }

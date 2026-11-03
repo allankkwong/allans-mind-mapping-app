@@ -8,14 +8,16 @@ import { CurrentStatus } from "@/types/currentStatus.ts";
 import { compareOldVsNewState, type StateChange } from "../lastSavedState.ts";
 import {
     WorkItemSchemaDB,
-    WorkItemDB,
+    type WorkItemDB,
     ParentChildRelationshipSchemaDB,
-    ParentChildRelationshipDB,
+    type ParentChildRelationshipDB,
+    SettingsObj,
+    Setting,
+    SettingsSchemaDB,
 } from "@/types/schema.ts";
 import type { WorkItemNode } from "@/types/workItemNode";
-import { updateLastSavedState, lastSavedIsApplyColor, lastSavedIsAutoLayout } from "@/main/lastSavedState.ts";
+import { updateLastSavedState } from "@/main/lastSavedState.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
-import type { SettingsObj } from "@/types/settingsObj";
 import { Direction } from "@/types/direction.ts";
 
 // Store DB in userData folder
@@ -205,7 +207,7 @@ if (!allTablesExist) {
         console.error("ERROR: Error happened while seeding. Unable to add edges into database.\n", e);
     }
 
-    const settings = [
+    const settings: Setting[] = [
         { key: "isApplyColor", value: false },
         { key: "isAutoLayout", value: false },
         { key: "direction", value: Direction.BT },
@@ -218,7 +220,11 @@ if (!allTablesExist) {
         console.error("ERROR: Error happened while seeding. Unable to add settings into database.\n", e);
     }
 
-    updateLastSavedState(nodes, edges, settings);
+    const settingsObj: Partial<SettingsObj> = {};
+    for (const setting of settings) {
+        settingsObj[setting.key as keyof SettingsObj] = setting.value;
+    }
+    updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
 }
 
 // Read data
@@ -233,7 +239,7 @@ export async function getData(): Promise<GetDataReturnType> {
             WorkItemSchemaDB.parse(item);
             const assertedWorkItemSchema = item as WorkItemDB;
             return {
-                id: String(assertedWorkItemSchema.id),
+                id: assertedWorkItemSchema.id,
                 data: {
                     label: assertedWorkItemSchema.label,
                     notes: assertedWorkItemSchema.notes,
@@ -250,9 +256,9 @@ export async function getData(): Promise<GetDataReturnType> {
             ParentChildRelationshipSchemaDB.parse(pcr);
             const assertedParentChildRelationship = pcr as ParentChildRelationshipDB;
             return {
-                id: String(assertedParentChildRelationship.id),
-                source: String(assertedParentChildRelationship.source),
-                target: String(assertedParentChildRelationship.target),
+                id: assertedParentChildRelationship.id,
+                source: assertedParentChildRelationship.source,
+                target: assertedParentChildRelationship.target,
                 type: edgeType,
                 markerEnd: {
                     type: MarkerType.ArrowClosed,
@@ -263,19 +269,23 @@ export async function getData(): Promise<GetDataReturnType> {
             };
         });
 
-    const settingsArr = db.prepare("SELECT * FROM settings").all();
-    const settingsObj: SettingsObj = {};
+    const settingsArr = db
+        .prepare("SELECT * FROM settings")
+        .all()
+        .map((setting) => SettingsSchemaDB.parse(setting));
+
+    const settingsObj: Partial<SettingsObj> = {};
     for (const setting of settingsArr) {
-        settingsObj[setting.key] = JSON.parse(setting.value);
+        settingsObj[setting.key as keyof SettingsObj] = JSON.parse(setting.value);
     }
 
     console.log("settingsObj:", settingsObj);
-    updateLastSavedState(nodes, edges, settingsObj);
+    updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
 
     return {
         nodes: nodes,
         edges: edges,
-        settings: settingsObj,
+        settings: settingsObj as SettingsObj,
     };
 }
 
@@ -326,14 +336,6 @@ export async function saveData(
         for (const setting of changes.updatedSettings) {
             upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
         }
-
-        // if (lastSavedIsApplyColor !== newIsApplyColor) {
-        //     upsertSettingsStmt.run("isApplyColor", JSON.stringify(newIsApplyColor));
-        // }
-
-        // if (lastSavedIsAutoLayout !== newIsAutoLayout) {
-        //     upsertSettingsStmt.run("isAutoLayout", JSON.stringify(newIsAutoLayout));
-        // }
     });
 
     // Execute the transaction

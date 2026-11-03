@@ -14,12 +14,14 @@ import {
     DrawerTrigger,
 } from "@/components/ui/drawer";
 import { Switch } from "@/components/ui/switch";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldContent, FieldTitle, FieldDescription } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 
 import { SettingsButton } from "./SettingsButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { Direction } from "@/types/direction.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -39,6 +41,7 @@ export function SettingsDrawer() {
         defaultValues: settings,
         onSubmit: ({ value }) => {
             // TanStack Form's onSubmit
+            console.log("value:", value);
             setSettings({ ...value });
             updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
             setOpen(false);
@@ -98,6 +101,39 @@ export function SettingsDrawer() {
                                             onCheckedChange={field.handleChange}
                                         />
                                     </Field>
+                                );
+                            }}
+                        </form.Field>
+                        <form.Field name="direction">
+                            {(field) => {
+                                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                                return (
+                                    <RadioGroup
+                                        name={field.name}
+                                        value={field.state.value}
+                                        onValueChange={field.handleChange}
+                                    >
+                                        <Field orientation="horizontal" data-invalid={isInvalid}>
+                                            <RadioGroupItem
+                                                value={Direction.RL}
+                                                id={Direction.RL}
+                                                aria-invalid={isInvalid}
+                                            />
+                                            <FieldLabel key={Direction.RL} htmlFor={Direction.RL}>
+                                                Horizontal layout
+                                            </FieldLabel>
+                                        </Field>
+                                        <Field orientation="horizontal" data-invalid={isInvalid}>
+                                            <RadioGroupItem
+                                                value={Direction.BT}
+                                                id={Direction.BT}
+                                                aria-invalid={isInvalid}
+                                            />
+                                            <FieldLabel key={Direction.BT} htmlFor={Direction.BT}>
+                                                Vertical layout
+                                            </FieldLabel>
+                                        </Field>
+                                    </RadioGroup>
                                 );
                             }}
                         </form.Field>

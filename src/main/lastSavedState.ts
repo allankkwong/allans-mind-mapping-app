@@ -1,12 +1,10 @@
 import type { WorkItemNode } from "@/types/workItemNode";
 import type { Edge } from "@xyflow/react";
-import type { SettingsObj } from "@/types/settingsObj";
+import { SettingsObj, Setting } from "@/types/schema.ts";
 
 const lastSavedNodesMap = new Map<string, WorkItemNode>();
 const lastSavedEdgesMap = new Map<string, Edge>();
-const lastSavedSettingsObj: SettingsObj = {};
-export let lastSavedIsApplyColor: boolean;
-export let lastSavedIsAutoLayout: boolean;
+const lastSavedSettingsObj: Partial<SettingsObj> = {};
 
 export function updateLastSavedState(newNodes: WorkItemNode[], newEdges: Edge[], newSettingsObj: SettingsObj): void {
     for (const node of newNodes) {
@@ -25,7 +23,7 @@ export type StateChange = {
     addedEdges: Edge[];
     updatedEdges: Edge[];
     deletedEdgeIds: string[];
-    updatedSettings: SettingsObj[];
+    updatedSettings: Setting[];
 };
 
 /**
@@ -106,9 +104,9 @@ export function compareOldVsNewState(
 
     // --------------------------------------------------------------------------------------------------
     // Handle updated settings
-    for (const [settingType, newSettingValue] of newSettingsObj.entries()) {
+    for (const [settingType, newSettingValue] of Object.entries(newSettingsObj)) {
         if (Object.hasOwn(lastSavedSettingsObj, settingType)) {
-            if (lastSavedSettingsObj[settingType] !== newSettingValue) {
+            if (lastSavedSettingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
                 changes.updatedSettings.push({ key: settingType, value: newSettingValue });
             }
         } else {

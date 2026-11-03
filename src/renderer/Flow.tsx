@@ -20,9 +20,6 @@ import {
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "@/components/ui/toast";
-import { Switch } from "@/components/ui/switch";
-import { Field, FieldGroup, FieldLabel, FieldContent, FieldDescription } from "@/components/ui/field";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
@@ -33,8 +30,8 @@ import { Direction } from "@/types/direction.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
-import { configureGraphElements, setNodesColor } from "@/renderer/utils/configureGraphElements.ts";
-import type { SettingsObj } from "@/types/settingsObj";
+import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
+import { SettingsObj } from "@/types/schema.ts";
 
 type SaveDataVariables = {
     nodes: WorkItemNode[];
@@ -96,23 +93,12 @@ export function Flow() {
         if (!data) {
             return;
         }
-        const { nodes: layoutedNodes, edges: layoutedEdges } = configureGraphElements(
-            data.nodes,
-            data.edges,
-            Direction.BT,
-            dagreGraph,
-            NODE_WIDTH,
-            NODE_HEIGHT,
-        );
-        let newNodes: WorkItemNode[] = layoutedNodes;
-        let newEdges: Edge[] = layoutedEdges;
-        const { nodes: coloredNodes, edges: coloredEdges } = setNodesColor(
-            layoutedNodes,
-            layoutedEdges,
-            data.settings.apply_color,
-        );
-        newNodes = coloredNodes;
-        newEdges = coloredEdges;
+
+        const layoutedNodesEdges = configureGraphElements(data.nodes, data.edges, data.settings.direction);
+        let newNodes: WorkItemNode[] = layoutedNodesEdges.nodes;
+        const newEdges: Edge[] = layoutedNodesEdges.edges;
+
+        newNodes = setNodesBackgroundColor(newNodes, data.settings.isApplyColor);
 
         usePlanningAppStore.setState(() => ({
             nodes: newNodes,
