@@ -126,6 +126,7 @@ export function Flow() {
         },
     });
 
+    // --------------------------------------------------------------------------------------------------
     useEffect(() => {
         function handleCtrlS(e: KeyboardEvent) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -181,27 +182,24 @@ export function Flow() {
 
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-                e.preventDefault();
-
-                if (e.shiftKey) {
+        function handleUndoRedo(e: KeyboardEvent) {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z")) {
+                    // User presses "Ctrl + Y" or "Ctrl + Shift + Z"
+                    e.preventDefault();
                     usePlanningAppStore.getState().redo();
-                } else {
+                } else if (e.key.toLowerCase() === "z") {
+                    // User presses "Ctrl + Z"
+                    e.preventDefault();
                     usePlanningAppStore.getState().undo();
                 }
             }
+        }
 
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
-                e.preventDefault();
-                usePlanningAppStore.getState().redo();
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("keydown", handleUndoRedo);
 
         return () => {
-            window.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener("keydown", handleUndoRedo);
         };
     }, []);
     // --------------------------------------------------------------------------------------------------
@@ -209,7 +207,7 @@ export function Flow() {
         function handleF5(e: KeyboardEvent) {
             if (e.key === "F5") {
                 e.preventDefault();
-                updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+                updateLayout();
             }
         }
 
@@ -317,14 +315,8 @@ export function Flow() {
      * This connects two nodes together with a newly created edge
      * @param connection an object containing the source node's ID and target node's ID
      */
-    function onConnect(connection: Connection) {
+    function handleOnConnect(connection: Connection) {
         addNewEdge(connection.source, connection.target);
-    }
-    // --------------------------------------------------------------------------------------------------
-    // Event handler. Gets called when user changes between vertical and horizontal layout
-    function onLayout(direction: Direction) {
-        // TODO: fix this
-        updateLayout(nodes, direction);
     }
 
     // --------------------------------------------------------------------------------------------------
@@ -335,7 +327,7 @@ export function Flow() {
      * @param e Event object
      * @param node The node user right clicked on
      */
-    function onNodeContextMenu(e: React.MouseEvent, node: WorkItemNode): void {
+    function handleOnNodeContextMenu(e: React.MouseEvent, node: WorkItemNode): void {
         // Prevent native context menu from showing
         e.preventDefault();
 
@@ -389,13 +381,13 @@ export function Flow() {
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onNodeDoubleClick={handleNodeDoubleClick}
-                    // onConnectStart={onConnectStart}
-                    // onConnectEnd={onConnectEnd}
-                    onConnect={onConnect}
+                    onConnectStart={onConnectStart}
+                    onConnectEnd={onConnectEnd}
+                    onConnect={handleOnConnect}
                     onPaneClick={handleCloseMenu}
                     onNodeClick={handleCloseMenu}
                     onEdgeClick={handleCloseMenu}
-                    onNodeContextMenu={onNodeContextMenu}
+                    onNodeContextMenu={handleOnNodeContextMenu}
                     connectionLineType={ConnectionLineType.SmoothStep}
                     fitView
                     colorMode="system"

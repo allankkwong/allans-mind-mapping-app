@@ -19,7 +19,6 @@ const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, Curr
 
 const selector = (state: PlanningAppState) => ({
     edges: state.edges,
-    updateLayout: state.updateLayout,
     updateNodeContent: state.updateNodeContent,
 });
 
@@ -30,7 +29,7 @@ type WorkItemDialogProps = {
 };
 
 export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }: WorkItemDialogProps) {
-    const { edges, updateLayout, updateNodeContent } = usePlanningAppStore(useShallow(selector));
+    const { edges, updateNodeContent } = usePlanningAppStore(useShallow(selector));
 
     const form = useForm({
         defaultValues: {

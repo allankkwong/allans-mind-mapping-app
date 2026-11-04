@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,6 @@ import {
     Drawer,
     DrawerClose,
     DrawerContent,
-    DrawerDescription,
     DrawerFooter,
     DrawerHeader,
     DrawerTitle,
@@ -32,7 +31,7 @@ function selector(state: PlanningAppState) {
 }
 
 export function SettingsDrawer() {
-    const [open, setOpen] = React.useState(false);
+    const [open, setOpen] = useState<boolean>(false);
     const isMobile = useIsMobile();
 
     const { settings, setSettings, updateLayout } = usePlanningAppStore(useShallow(selector));
@@ -43,7 +42,7 @@ export function SettingsDrawer() {
             // TanStack Form's onSubmit
             console.log("value:", value);
             setSettings({ ...value });
-            updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+            updateLayout();
             setOpen(false);
         },
     });

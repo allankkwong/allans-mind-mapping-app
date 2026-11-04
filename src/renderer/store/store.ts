@@ -1,5 +1,4 @@
 import {
-    Connection,
     Edge,
     EdgeChange,
     NodeChange,
@@ -35,9 +34,7 @@ export type PlanningAppState = {
     executeCommand: (command: Command) => void;
     undo: () => void;
     redo: () => void;
-    updateLayout: (nodes: WorkItemNode[], edges: Edge[]) => void;
-    setNodes: (nodes: WorkItemNode[]) => void;
-    setEdges: (edges: Edge[]) => void;
+    updateLayout: () => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
     onEdgesChange: OnEdgesChange;
     updateNodeContent: (node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) => void;
@@ -137,12 +134,10 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             }));
         },
         /**
-         * Updates the layout and re-renders the React Flow graph.
+         * Repositions all nodes and edges in the graph by applying the dagre algorithm.
          * Note: No need to create a new array of nodes or edges before passing in the parameters
-         * @param nodes a list of nodes
-         * @param edges a list of edges
          */
-        updateLayout(nodes: WorkItemNode[], edges: Edge[]): void {
+        updateLayout(): void {
             const state = get();
 
             const layoutedNodesEdges = configureGraphElements(state.nodes, state.edges, state.settings.direction, true);

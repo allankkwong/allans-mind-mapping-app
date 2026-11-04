@@ -10,9 +10,7 @@ import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentSta
 import { isLeafNode } from "./utils/isLeafNode.ts";
 
 const selector = (state: PlanningAppState) => ({
-    nodes: state.nodes,
     edges: state.edges,
-    updateLayout: state.updateLayout,
     deleteNode: state.deleteNode,
     updateNodeContent: state.updateNodeContent,
 });
@@ -27,7 +25,7 @@ type ContextMenuProps = {
 
 export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom }: ContextMenuProps) {
     const { getNode, deleteElements } = useReactFlow();
-    const { nodes, edges, updateLayout, deleteNode, updateNodeContent } = usePlanningAppStore(useShallow(selector));
+    const { edges, deleteNode, updateNodeContent } = usePlanningAppStore(useShallow(selector));
 
     // const duplicateNode = useCallback(() => {
     //     const originalNode = getNode(id);
