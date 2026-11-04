@@ -184,9 +184,6 @@ if (!allTablesExist) {
     ];
 
     try {
-        // insertItemsStmt.run(itemId1, "lose weight", "", CurrentStatus.UNRESOLVED);
-        // insertItemsStmt.run(itemId2, "exercise", "", CurrentStatus.RESOLVED);
-        // insertItemsStmt.run(itemId3, "on diet", "", CurrentStatus.LATER);
         for (const node of nodes) {
             insertItemsStmt.run(node.id, node.data.label, node.data.notes, node.data.currentStatus);
         }
@@ -199,8 +196,6 @@ if (!allTablesExist) {
         { id: uuidv7(), source: onDietId, target: loseWeightId },
     ];
     try {
-        // insertEdgesStmt.run(uuidv7(), itemId2, itemId1);
-        // insertEdgesStmt.run(uuidv7(), itemId1, itemId3);
         for (const edge of edges) {
             insertEdgesStmt.run(edge.id, edge.source, edge.target);
         }
@@ -230,8 +225,6 @@ if (!allTablesExist) {
 
 // Read data
 export async function getData(): Promise<GetDataReturnType> {
-    // const edgeType: string = "default";
-
     const nodes: WorkItemNode[] = db
         .prepare("SELECT id, label, notes, currentStatus FROM items")
         .all()
@@ -243,11 +236,6 @@ export async function getData(): Promise<GetDataReturnType> {
                 assertedWorkItem.id,
                 createNewDataObj(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
             );
-            // return new WorkItemNode(
-            //     assertedWorkItem.id,
-            //     new WorkItemNodeData(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
-            //     (settingsObj as SettingsObj).direction,
-            // );
         });
 
     const edges: Edge[] = db
@@ -262,18 +250,6 @@ export async function getData(): Promise<GetDataReturnType> {
                 assertedParentChildRelationship.source,
                 assertedParentChildRelationship.target,
             );
-            // return {
-            //     id: assertedParentChildRelationship.id,
-            //     source: assertedParentChildRelationship.source,
-            //     target: assertedParentChildRelationship.target,
-            //     type: edgeType,
-            //     markerEnd: {
-            //         type: MarkerType.ArrowClosed,
-            //         color: "#555",
-            //         width: 20,
-            //         height: 20,
-            //     },
-            // };
         });
 
     const settingsArr = db
@@ -308,8 +284,6 @@ export async function saveData(
     newNodes: WorkItemNode[],
     newEdges: Edge[],
     newSettingsObj: SettingsObj,
-    // newIsApplyColor: boolean,
-    // newIsAutoLayout: boolean,
 ): Promise<boolean> {
     // 1. TODO: validate data from frontend
 

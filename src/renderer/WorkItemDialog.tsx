@@ -25,10 +25,16 @@ const selector = (state: PlanningAppState) => ({
 type WorkItemDialogProps = {
     isDialogOpen: boolean;
     doubleClickedNode: WorkItemNode | null;
-    onOpenChange: (newIsOpen: boolean) => void;
+    onOpenChange: (open: boolean) => void;
+    setDoubleClickedNode: (doubleClickedNode: WorkItemNode | null) => void;
 };
 
-export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }: WorkItemDialogProps) {
+export function WorkItemDialog({
+    isDialogOpen,
+    doubleClickedNode,
+    onOpenChange,
+    setDoubleClickedNode,
+}: WorkItemDialogProps) {
     const { edges, updateNodeContent } = usePlanningAppStore(useShallow(selector));
 
     const form = useForm({
@@ -44,6 +50,7 @@ export function WorkItemDialog({ isDialogOpen, doubleClickedNode, onOpenChange }
             } else {
                 updateNodeContent(doubleClickedNode, value.label, value.notes, value.currentStatus);
                 onOpenChange(false);
+                setDoubleClickedNode(null);
             }
         },
     });

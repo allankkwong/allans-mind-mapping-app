@@ -22,12 +22,6 @@ export class AddChildNodeCommand implements Command {
      * @param direction direction of the
      */
     constructor(parentNode: InternalNode, position: XYPosition) {
-        // this.#newNode = {
-        //     id: uuidv7(),
-        //     type: "default",
-        //     data: { label: "New Node", notes: "", currentStatus: CurrentStatus.UNRESOLVED },
-        //     position,
-        // };
         this.#newChildNode = createWorkItemNode(
             uuidv7(),
             createNewDataObj("New work item", "", CurrentStatus.UNRESOLVED),

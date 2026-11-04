@@ -17,6 +17,7 @@ import {
     MarkerType,
     type DefaultEdgeOptions,
 } from "@xyflow/react";
+import { Dialog } from "@base-ui/react/dialog";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import { SettingsObj } from "@/types/schema.ts";
+// import { AlertDialogNoCancelBtn } from "./AlertDialogNoCancelBtn.tsx";
 
 type SaveDataVariables = {
     nodes: WorkItemNode[];
@@ -71,6 +73,12 @@ export function Flow() {
     // State for controlling the dialog's open or close state
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
+
+    // --------------------------------------------------------------------------------------------------
+    // State for controlling the alert dialog's open or close state
+    // const [isAlertDialogOpen, setAlertDialogOpen] = useState<boolean>(false);
+    // const [alertDialogTitle, setAlertDialogTitle] = useState<string>("");
+    // const [alertDialogDescription, setAlertDialogDescription] = useState<string>("");
 
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
@@ -116,13 +124,16 @@ export function Flow() {
                 description: "All changes are successfully saved.",
             });
         },
-        onError: (e) => {
+        onError: (e: Error) => {
             console.error(e);
             toast.add({
                 type: "error",
                 description: `${e.name}: ${e.message}`,
                 priority: "high",
             });
+            // setAlertDialogTitle("Error");
+            // setAlertDialogDescription(`${e.name}: ${e.message}`);
+            // setAlertDialogOpen(true);
         },
     });
 
@@ -154,7 +165,7 @@ export function Flow() {
 
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
-        function handleDeleteKey(e: KeyboardEvent) {
+        function handlePressDeleteKey(e: KeyboardEvent) {
             if (e.key === "Delete") {
                 const nodeIdSet = new Set<string>();
                 for (const node of getNodes()) {
@@ -171,7 +182,7 @@ export function Flow() {
         }
 
         const controller = new AbortController();
-        window.addEventListener("keydown", handleDeleteKey, {
+        window.addEventListener("keydown", handlePressDeleteKey, {
             signal: controller.signal,
         });
 
@@ -204,7 +215,7 @@ export function Flow() {
     }, []);
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
-        function handleF5(e: KeyboardEvent) {
+        function handlePressF5Key(e: KeyboardEvent) {
             if (e.key === "F5") {
                 e.preventDefault();
                 updateLayout();
@@ -212,7 +223,7 @@ export function Flow() {
         }
 
         const controller = new AbortController();
-        window.addEventListener("keydown", handleF5, {
+        window.addEventListener("keydown", handlePressF5Key, {
             signal: controller.signal,
         });
 
@@ -220,32 +231,57 @@ export function Flow() {
             controller.abort();
         };
     }, []);
+
     // --------------------------------------------------------------------------------------------------
     /**
      * This event handler is called when user double clicked on a node.
      * This will open a dialog which allows user to edit the node.
-     * @param _ Event object, not used
-     * @param node the node being double clicked
      */
-    function handleNodeDoubleClick(_: React.MouseEvent, node: WorkItemNode) {
-        setDoubleClickedNode(node);
+    function handleOpenDialog() {
         setDialogOpen(true);
+        setDoubleClickedNode(doubleClickedNode);
     }
 
-    /**
-     * This event handler is called when the `open` state of shadcn Dialog component
-     * is changed from true to false or vice versa
-     * @param newIsOpen true if the dialog is opened, false if the dialog is closed
-     */
-    function handleOpenChange(newIsOpen: boolean): void {
-        // set Dialog from open to close or vice versa
-        setDialogOpen(newIsOpen);
+    useEffect(() => {
+        function handlePressEnterKey(e: KeyboardEvent) {
+            if (e.key === "Enter") {
+                e.preventDefault();
 
-        // if dialog is getting closed, also set the doubleClickedNode state to null
-        if (!newIsOpen) {
-            setDoubleClickedNode(null);
+                // 1. get selected node (if more than one selected, then display message that you can only select one)
+                const selectedNodesId = new Set<string>();
+                for (const node of getNodes()) {
+                    if (node.selected) {
+                        selectedNodesId.add(node.id);
+                    }
+                }
+
+                if (selectedNodesId.size === 0) {
+                    return;
+                }
+
+                if (selectedNodesId.size >= 2) {
+                    toast.add({
+                        type: "error",
+                        description: `To edit a node, please select only one node`,
+                        priority: "high",
+                    });
+                    return;
+                }
+
+                // 2. If only one node selected, then open dialog to allow user to edit the node
+                handleOpenDialog();
+            }
         }
-    }
+
+        const controller = new AbortController();
+        window.addEventListener("keydown", handlePressEnterKey, {
+            signal: controller.signal,
+        });
+
+        return () => {
+            controller.abort();
+        };
+    }, []);
 
     // --------------------------------------------------------------------------------------------------
     // The code below handle the case when user drags from a source node's handler
@@ -308,8 +344,8 @@ export function Flow() {
         },
         [getChildNodePosition],
     );
-    // --------------------------------------------------------------------------------------------------
 
+    // --------------------------------------------------------------------------------------------------
     /**
      * This event handler is called when user drags from a source node's handler then drops at another node's handler
      * This connects two nodes together with a newly created edge
@@ -380,7 +416,7 @@ export function Flow() {
                     deleteKeyCode={[]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
-                    onNodeDoubleClick={handleNodeDoubleClick}
+                    onNodeDoubleClick={handleOpenDialog}
                     onConnectStart={onConnectStart}
                     onConnectEnd={onConnectEnd}
                     onConnect={handleOnConnect}
@@ -404,8 +440,15 @@ export function Flow() {
             <WorkItemDialog
                 isDialogOpen={isDialogOpen}
                 doubleClickedNode={doubleClickedNode}
-                onOpenChange={handleOpenChange}
+                onOpenChange={setDialogOpen}
+                setDoubleClickedNode={setDoubleClickedNode}
             />
+            {/* <AlertDialogNoCancelBtn
+                isOpen={isAlertDialogOpen}
+                onOpenChange={setAlertDialogOpen}
+                title={alertDialogTitle}
+                description={alertDialogDescription}
+            /> */}
             <AddNodeButton />
         </>
     );
