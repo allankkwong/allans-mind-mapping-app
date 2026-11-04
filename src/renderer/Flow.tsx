@@ -288,6 +288,20 @@ export function Flow() {
     // The code below handle the case when user drags from a source node's handler
     // then drops at pane. This creates a new child node with a new edge connecting the two nodes
 
+    /**
+     * Checks if at least one handle is within the hit range of being connected to by an edge
+     * (i.e.: would be connecting to that handle if the user drops the cursor at this position)
+     * @returns true if at least one handle is within the hit range of being connected to by an edge;
+     * false otherwise
+     */
+    function isWithinHandleHitRange(): boolean {
+        // if at least one handle has the CSS class ".react-flow__handle.connectingto",
+        // then document.querySelector returns the Handle element.
+        // Otherwise, it returns null
+        const connectingToHandle: Element | null = document.querySelector(".react-flow__handle.connectingto");
+        return connectingToHandle !== null;
+    }
+
     const { screenToFlowPosition } = useReactFlow();
     const connectingNodeId: RefObject<string | null> = useRef<string | null>(null);
     const isFromTargetHandle: RefObject<boolean | null> = useRef<boolean | null>(null);
@@ -319,7 +333,6 @@ export function Flow() {
             y: "clientY" in event ? event.clientY : event.touches[0].clientY,
         });
 
-        // we are calculating with positionAbsolute here because child nodes are positioned relative to their parent
         return {
             x: panePosition.x,
             y: panePosition.y,
@@ -351,13 +364,22 @@ export function Flow() {
             } else if (targetIsPane && connectingNodeId.current) {
                 // the node user started dragging from
                 const connectingFromNode = nodeLookup.get(connectingNodeId.current);
-
                 if (connectingFromNode) {
-                    const childNodePosition = getConnectingToNodePosition(event, connectingFromNode);
+                    const connectingToNodePosition = getConnectingToNodePosition(event, connectingFromNode);
 
-                    if (childNodePosition) {
+                    if (isWithinHandleHitRange()) {
+                        // check whether mouse drop position is within the hitting range of a node's handle
+                        // if so, then do nothing (and let the edge connect to node)
+                        return;
+                    }
+
+                    if (connectingToNodePosition) {
                         if (isFromTargetHandle.current !== null) {
-                            addConnectedToNode(connectingFromNode, childNodePosition, isFromTargetHandle.current);
+                            addConnectedToNode(
+                                connectingFromNode,
+                                connectingToNodePosition,
+                                isFromTargetHandle.current,
+                            );
                         }
                     }
                 }
