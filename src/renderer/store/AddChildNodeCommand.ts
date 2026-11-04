@@ -9,9 +9,18 @@ import { Direction } from "@/types/direction.ts";
 import { createWorkItemEdge } from "@/types/WorkItemEdge.ts";
 
 export class AddChildNodeCommand implements Command {
-    #newNode: WorkItemNode;
+    // #childNodeId: string;
+    // #direction: Direction;
+    // #position;
+    #newChildNode: WorkItemNode;
     #newEdge: Edge;
 
+    /**
+     *
+     * @param parentNode
+     * @param position
+     * @param direction direction of the
+     */
     constructor(parentNode: InternalNode, position: XYPosition) {
         // this.#newNode = {
         //     id: uuidv7(),
@@ -19,23 +28,22 @@ export class AddChildNodeCommand implements Command {
         //     data: { label: "New Node", notes: "", currentStatus: CurrentStatus.UNRESOLVED },
         //     position,
         // };
-        this.#newNode = createWorkItemNode(
+        this.#newChildNode = createWorkItemNode(
             uuidv7(),
             createNewDataObj("New work item", "", CurrentStatus.UNRESOLVED),
-            usePlanningAppStore.getState().settings.direction,
+            position,
         );
 
-        this.#newEdge = createWorkItemEdge(uuidv7(), parentNode.id, this.#newNode.id);
+        this.#newEdge = createWorkItemEdge(uuidv7(), parentNode.id, this.#newChildNode.id);
     }
 
     doIt(state: PlanningAppState): void {
-        this.#newNode.setDirection(state.settings.direction);
-        state.nodes = [...state.nodes, this.#newNode];
+        state.nodes = [...state.nodes, this.#newChildNode];
         state.edges = [...state.edges, this.#newEdge];
     }
 
     undo(state: PlanningAppState): void {
-        state.nodes = state.nodes.filter((node) => node.id !== this.#newNode.id);
+        state.nodes = state.nodes.filter((node) => node.id !== this.#newChildNode.id);
         state.edges = state.edges.filter((edge) => edge.id !== this.#newEdge.id);
     }
 }

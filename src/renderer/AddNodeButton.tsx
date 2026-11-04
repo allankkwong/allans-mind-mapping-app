@@ -21,7 +21,6 @@ export function AddNodeButton() {
         const newNode: WorkItemNode = createWorkItemNode(
             uuidv7(),
             createNewDataObj("New work item", "", CurrentStatus.UNRESOLVED),
-            usePlanningAppStore.getState().settings.direction,
         );
         addNode(newNode);
     }

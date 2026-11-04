@@ -12,13 +12,22 @@ export type WorkItemNodeData = {
 
 export type WorkItemNode = Node<WorkItemNodeData>;
 
-export function createWorkItemNode(id: string, data: WorkItemNodeData, direction: Direction): WorkItemNode {
+/**
+ * Creates a new WorkItemNode object.
+ * @param id node.id
+ * @param data node.data
+ * @param position defaults to { x: 0, y: 0 }.
+ * @returns
+ */
+export function createWorkItemNode(
+    id: string,
+    data: WorkItemNodeData,
+    position: XYPosition = { x: 0, y: 0 },
+): WorkItemNode {
     return {
         id: id,
         data: data,
-        targetPosition: direction === Direction.RL ? Position.Right : Position.Bottom,
-        sourcePosition: direction === Direction.RL ? Position.Left : Position.Top,
-        position: { x: 0, y: 0 },
+        position: position,
     };
 }
 

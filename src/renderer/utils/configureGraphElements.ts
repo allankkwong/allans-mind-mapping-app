@@ -8,54 +8,74 @@ import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { dagreGraph } from "../Flow.tsx";
 
 /**
- * 1. Calculates the position of each node and edge according to dagre layout algorithm
- * 2. Set the background color of each node dynamically according to its currentState
- * @param nodes a list of nodes (without positions)
- * @param edges a list of edges (without target position and source position)
- * @param direction direction of the graph
+ * 1. Set targetPosition and sourcePosition of the nodes' handles according to the current direction.
+ * if direction === Direction.RL:
+ *  targetPosition = right of the node
+ *  sourcePosition = left of the node
+ * otherwise:
+ *  targetPosition = bottom of the node
+ *  sourcePosition = top of the node
+ * 2. if isApplyLayout === true: Calculates the position of each node and edge according to the dagre layout algorithm
+ * @param nodes a list of nodes
+ * @param edges a list of edges
+ * @param direction the current direction set by the user
+ * @param isApplyLayout determines whether we want to reset the positions of the nodes and edge according to the dagre layout algorithm
  * @returns an object which has a list of nodes and edges with their respective positions
  */
-export function configureGraphElements(nodes: WorkItemNode[], edges: Edge[], direction: Direction) {
-    // TODO:
-    // Store direction somewhere in state so that everytime I call configureGraphElements,
-    // I can dynamically retrieve the user's decision from that state
-    // -    Store state in URL (learn Tanstack Query)
-
-    // 1. Calculates the position of each node and edge according to dagre layout algorithm
+export function configureGraphElements(
+    nodes: WorkItemNode[],
+    edges: Edge[],
+    direction: Direction,
+    isApplyLayout: boolean,
+) {
     const isHorizontal: boolean = direction === Direction.RL;
-    dagreGraph.setGraph({ rankdir: direction });
 
-    nodes.forEach((node: WorkItemNode) => {
-        dagreGraph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
-    });
+    if (isApplyLayout) {
+        // Calculates the position of each node and edge according to dagre layout algorithm
+        dagreGraph.setGraph({ rankdir: direction });
 
-    edges.forEach((edge: Edge) => {
-        dagreGraph.setEdge(edge.source, edge.target);
-    });
+        nodes.forEach((node: WorkItemNode) => {
+            dagreGraph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
+        });
 
-    dagre.layout(dagreGraph);
+        edges.forEach((edge: Edge) => {
+            dagreGraph.setEdge(edge.source, edge.target);
+        });
 
-    const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
-        const nodeWithPosition = dagreGraph.node(node.id);
-        const newNode = {
-            ...node,
-            targetPosition: isHorizontal ? "right" : "bottom",
-            sourcePosition: isHorizontal ? "left" : "top",
-            // We are shifting the dagre node position (anchor=center center) to the top left
-            // so it matches the React Flow node anchor point (top left).
-            position: {
-                x: nodeWithPosition.x - NODE_WIDTH / 2,
-                y: nodeWithPosition.y - NODE_HEIGHT / 2,
-            },
-        };
-        return newNode;
-    });
+        dagre.layout(dagreGraph);
 
-    return { nodes: newNodes, edges: edges };
+        const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
+            const nodeWithPosition = dagreGraph.node(node.id);
+            const newNode = {
+                ...node,
+                targetPosition: isHorizontal ? Position.Right : Position.Bottom,
+                sourcePosition: isHorizontal ? Position.Left : Position.Top,
+                // We are shifting the dagre node position (anchor=center center) to the top left
+                // so it matches the React Flow node anchor point (top left).
+                position: {
+                    x: nodeWithPosition.x - NODE_WIDTH / 2,
+                    y: nodeWithPosition.y - NODE_HEIGHT / 2,
+                },
+            };
+            return newNode;
+        });
+
+        return { nodes: newNodes, edges: edges };
+    } else {
+        const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
+            return {
+                ...node,
+                targetPosition: isHorizontal ? Position.Right : Position.Bottom,
+                sourcePosition: isHorizontal ? Position.Left : Position.Top,
+            };
+        });
+
+        return { nodes: newNodes, edges: edges };
+    }
 }
 
 /**
- * If isApplyColor is true, set nodes' color according to its currentStatus if isApplyColor is true.
+ * If isApplyColor is true, set nodes' color according to its currentStatus.
  * Otherwise, set the nodes' background color to the default color.
  * @param nodes a list of nodes
  * @param isApplyColor A boolean which determines whether the user wants to colorize the nodes' background color
@@ -88,7 +108,6 @@ export function setNodesBackgroundColor(nodes: WorkItemNode[], isApplyColor: boo
         } else {
             newNode = { ...node };
             delete newNode.style;
-            // newNode = new WorkItemNode(node.id, node.data, node.getDirection(), undefined, "default");
         }
         return newNode;
     });

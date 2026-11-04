@@ -68,13 +68,14 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             command.doIt(state);
             console.log("state after executeCommand:", state);
 
-            let newNodes = state.nodes;
-            let newEdges = state.edges;
-            if (state.settings.isAutoLayout) {
-                const layoutedNodesEdges = configureGraphElements(state.nodes, state.edges, state.settings.direction);
-                newNodes = layoutedNodesEdges.nodes;
-                newEdges = layoutedNodesEdges.edges;
-            }
+            const layoutedNodesEdges = configureGraphElements(
+                state.nodes,
+                state.edges,
+                state.settings.direction,
+                state.settings.isAutoLayout,
+            );
+            let newNodes = layoutedNodesEdges.nodes;
+            const newEdges = layoutedNodesEdges.edges;
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
             console.log("nodes:", newNodes);
             console.log("edges:", newEdges);
@@ -94,13 +95,14 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             command.undo(state);
             console.log("stateAfterUndo:", state);
 
-            let newNodes = state.nodes;
-            let newEdges = state.edges;
-            if (state.settings.isAutoLayout) {
-                const layoutedNodesEdges = configureGraphElements(state.nodes, state.edges, state.settings.direction);
-                newNodes = layoutedNodesEdges.nodes;
-                newEdges = layoutedNodesEdges.edges;
-            }
+            const layoutedNodesEdges = configureGraphElements(
+                state.nodes,
+                state.edges,
+                state.settings.direction,
+                state.settings.isAutoLayout,
+            );
+            let newNodes = layoutedNodesEdges.nodes;
+            const newEdges = layoutedNodesEdges.edges;
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
             set((current) => ({
                 nodes: [...newNodes],
@@ -118,13 +120,14 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             command.doIt(state);
             console.log("stateAfterRedo:", state);
 
-            let newNodes = state.nodes;
-            let newEdges = state.edges;
-            if (state.settings.isAutoLayout) {
-                const layoutedNodesEdges = configureGraphElements(state.nodes, state.edges, state.settings.direction);
-                newNodes = layoutedNodesEdges.nodes;
-                newEdges = layoutedNodesEdges.edges;
-            }
+            const layoutedNodesEdges = configureGraphElements(
+                state.nodes,
+                state.edges,
+                state.settings.direction,
+                state.settings.isAutoLayout,
+            );
+            let newNodes = layoutedNodesEdges.nodes;
+            const newEdges = layoutedNodesEdges.edges;
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
             set((current) => ({
                 nodes: [...newNodes],
@@ -142,7 +145,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         updateLayout(nodes: WorkItemNode[], edges: Edge[]): void {
             const state = get();
 
-            const layoutedNodesEdges = configureGraphElements(nodes, edges, state.settings.direction);
+            const layoutedNodesEdges = configureGraphElements(state.nodes, state.edges, state.settings.direction, true);
             let newNodes = layoutedNodesEdges.nodes;
             const newEdges = layoutedNodesEdges.edges;
 
@@ -180,8 +183,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         addNewEdge(sourceId: string, targetId: string): void {
             get().executeCommand(new AddEdgeCommand(sourceId, targetId));
         },
-        addChildNode: (parentNode: InternalNode, position: XYPosition) => {
-            get().executeCommand(new AddChildNodeCommand(parentNode, position, get().settings.direction));
+        addChildNode(parentNode: InternalNode, position: XYPosition): void {
+            get().executeCommand(new AddChildNodeCommand(parentNode, position));
         },
     };
 });

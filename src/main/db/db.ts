@@ -230,8 +230,25 @@ if (!allTablesExist) {
 
 // Read data
 export async function getData(): Promise<GetDataReturnType> {
-    const position: XYPosition = { x: 0, y: 0 };
-    const edgeType: string = "default";
+    // const edgeType: string = "default";
+
+    const nodes: WorkItemNode[] = db
+        .prepare("SELECT id, label, notes, currentStatus FROM items")
+        .all()
+        .map((item) => {
+            WorkItemSchemaDB.parse(item);
+            const assertedWorkItem = item as WorkItemDB;
+
+            return createWorkItemNode(
+                assertedWorkItem.id,
+                createNewDataObj(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
+            );
+            // return new WorkItemNode(
+            //     assertedWorkItem.id,
+            //     new WorkItemNodeData(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
+            //     (settingsObj as SettingsObj).direction,
+            // );
+        });
 
     const edges: Edge[] = db
         .prepare("SELECT * FROM parentChildRelationships")
@@ -245,18 +262,18 @@ export async function getData(): Promise<GetDataReturnType> {
                 assertedParentChildRelationship.source,
                 assertedParentChildRelationship.target,
             );
-            return {
-                id: assertedParentChildRelationship.id,
-                source: assertedParentChildRelationship.source,
-                target: assertedParentChildRelationship.target,
-                type: edgeType,
-                markerEnd: {
-                    type: MarkerType.ArrowClosed,
-                    color: "#555",
-                    width: 20,
-                    height: 20,
-                },
-            };
+            // return {
+            //     id: assertedParentChildRelationship.id,
+            //     source: assertedParentChildRelationship.source,
+            //     target: assertedParentChildRelationship.target,
+            //     type: edgeType,
+            //     markerEnd: {
+            //         type: MarkerType.ArrowClosed,
+            //         color: "#555",
+            //         width: 20,
+            //         height: 20,
+            //     },
+            // };
         });
 
     const settingsArr = db
@@ -268,25 +285,6 @@ export async function getData(): Promise<GetDataReturnType> {
     for (const setting of settingsArr) {
         settingsObj[setting.key as keyof SettingsObj] = JSON.parse(setting.value);
     }
-
-    const nodes: WorkItemNode[] = db
-        .prepare("SELECT id, label, notes, currentStatus FROM items")
-        .all()
-        .map((item) => {
-            WorkItemSchemaDB.parse(item);
-            const assertedWorkItem = item as WorkItemDB;
-
-            return createWorkItemNode(
-                assertedWorkItem.id,
-                createNewDataObj(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
-                (settingsObj as SettingsObj).direction,
-            );
-            // return new WorkItemNode(
-            //     assertedWorkItem.id,
-            //     new WorkItemNodeData(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
-            //     (settingsObj as SettingsObj).direction,
-            // );
-        });
 
     console.log("settingsObj:", settingsObj);
     updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
