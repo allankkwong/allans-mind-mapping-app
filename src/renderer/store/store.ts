@@ -23,7 +23,7 @@ import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
 import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { SettingsObj } from "@/types/settingsObj.ts";
+import { SettingsObj } from "@/types/schema.ts";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
@@ -60,10 +60,10 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             isAutoLayout: false,
             direction: Direction.BT,
         },
-        setSettings(settings: SettingsObj) {
+        setSettings(settings: SettingsObj): void {
             get().settings = settings;
         },
-        executeCommand(command) {
+        executeCommand(command): void {
             const state = get();
             command.doIt(state);
             console.log("state after executeCommand:", state);
@@ -76,6 +76,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 newEdges = layoutedNodesEdges.edges;
             }
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
+            console.log("nodes:", newNodes);
+            console.log("edges:", newEdges);
             set((current) => ({
                 nodes: [...newNodes],
                 edges: [...newEdges],
@@ -83,7 +85,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 redoStack: [], // wipes out redoStack after user performs a new action
             }));
         },
-        undo() {
+        undo(): void {
             const state = get();
             if (state.undoStack.length === 0) {
                 return;
@@ -107,7 +109,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 redoStack: [...current.redoStack, command],
             }));
         },
-        redo() {
+        redo(): void {
             const state = get();
             if (state.redoStack.length === 0) {
                 return;
@@ -131,15 +133,13 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 redoStack: current.redoStack.slice(0, -1),
             }));
         },
-        setNodes: (nodes) => set({ nodes }),
-        setEdges: (edges) => set({ edges }),
         /**
          * Updates the layout and re-renders the React Flow graph.
          * Note: No need to create a new array of nodes or edges before passing in the parameters
          * @param nodes a list of nodes
          * @param edges a list of edges
          */
-        updateLayout: (nodes: WorkItemNode[], edges: Edge[]) => {
+        updateLayout(nodes: WorkItemNode[], edges: Edge[]): void {
             const state = get();
 
             const layoutedNodesEdges = configureGraphElements(nodes, edges, state.settings.direction);
@@ -154,34 +154,34 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 settings: { ...current.settings },
             }));
         },
-        onNodesChange: (changes: NodeChange<WorkItemNode>[]) => {
+        onNodesChange(changes: NodeChange<WorkItemNode>[]): void {
             set({
                 nodes: applyNodeChanges<WorkItemNode>(changes, get().nodes),
             });
         },
-        onEdgesChange: (changes: EdgeChange[]) => {
+        onEdgesChange(changes: EdgeChange[]): void {
             set({
                 edges: applyEdgeChanges(changes, get().edges),
             });
         },
 
-        addNode(newNode: WorkItemNode) {
+        addNode(newNode: WorkItemNode): void {
             get().executeCommand(new AddNodeCommand(newNode));
         },
-        deleteNode(nodeId: string) {
+        deleteNode(nodeId: string): void {
             get().executeCommand(new DeleteNodeCommand(nodeId));
         },
-        deleteNodes(nodeIds: Set<string>) {
+        deleteNodes(nodeIds: Set<string>): void {
             get().executeCommand(new DeleteNodesCommand(nodeIds));
         },
-        updateNodeContent(node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) {
+        updateNodeContent(node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus): void {
             get().executeCommand(new UpdateNodeCommand(node, label, notes, currentStatus));
         },
-        addNewEdge(sourceId: string, targetId: string) {
+        addNewEdge(sourceId: string, targetId: string): void {
             get().executeCommand(new AddEdgeCommand(sourceId, targetId));
         },
         addChildNode: (parentNode: InternalNode, position: XYPosition) => {
-            get().executeCommand(new AddChildNodeCommand(parentNode, position));
+            get().executeCommand(new AddChildNodeCommand(parentNode, position, get().settings.direction));
         },
     };
 });

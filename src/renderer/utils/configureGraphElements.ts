@@ -1,8 +1,7 @@
-import { type Edge } from "@xyflow/react";
-import { Graph } from "@dagrejs/dagre";
+import { type Edge, Position } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
@@ -89,6 +88,7 @@ export function setNodesBackgroundColor(nodes: WorkItemNode[], isApplyColor: boo
         } else {
             newNode = { ...node };
             delete newNode.style;
+            // newNode = new WorkItemNode(node.id, node.data, node.getDirection(), undefined, "default");
         }
         return newNode;
     });

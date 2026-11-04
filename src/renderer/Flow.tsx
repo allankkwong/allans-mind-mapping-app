@@ -20,6 +20,7 @@ import {
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "@/components/ui/toast";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
@@ -29,7 +30,6 @@ import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
-import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import { SettingsObj } from "@/types/schema.ts";
 
@@ -253,63 +253,63 @@ export function Flow() {
     // The code below handle the case when user drags from a source node's handler
     // then drops at pane. This creates a new child node with a new edge connecting the two nodes
 
-    const { screenToFlowPosition } = useReactFlow();
-    const connectingNodeId: RefObject<string | null> = useRef<string | null>(null);
+    // const { screenToFlowPosition } = useReactFlow();
+    // const connectingNodeId: RefObject<string | null> = useRef<string | null>(null);
 
-    const getChildNodePosition = (event: MouseEvent | TouchEvent, parentNode?: InternalNode) => {
-        const { domNode } = store.getState();
+    // const getChildNodePosition = (event: MouseEvent | TouchEvent, parentNode?: InternalNode) => {
+    //     const { domNode } = store.getState();
 
-        if (
-            !domNode ||
-            // we need to check if these properites exist, because when a node is not initialized yet,
-            // it doesn't have a positionAbsolute nor a width or height
-            !parentNode?.internals.positionAbsolute ||
-            !parentNode?.measured.width ||
-            !parentNode?.measured.height
-        ) {
-            return;
-        }
+    //     if (
+    //         !domNode ||
+    //         // we need to check if these properites exist, because when a node is not initialized yet,
+    //         // it doesn't have a positionAbsolute nor a width or height
+    //         !parentNode?.internals.positionAbsolute ||
+    //         !parentNode?.measured.width ||
+    //         !parentNode?.measured.height
+    //     ) {
+    //         return;
+    //     }
 
-        // we need to remove the wrapper bounds, in order to get the correct mouse position
-        const panePosition = screenToFlowPosition({
-            x: "clientX" in event ? event.clientX : event.touches[0].clientX,
-            y: "clientY" in event ? event.clientY : event.touches[0].clientY,
-        });
+    //     // we need to remove the wrapper bounds, in order to get the correct mouse position
+    //     const panePosition = screenToFlowPosition({
+    //         x: "clientX" in event ? event.clientX : event.touches[0].clientX,
+    //         y: "clientY" in event ? event.clientY : event.touches[0].clientY,
+    //     });
 
-        // we are calculating with positionAbsolute here because child nodes are positioned relative to their parent
-        return {
-            x: panePosition.x - parentNode.internals.positionAbsolute.x,
-            y: panePosition.y - parentNode.internals.positionAbsolute.y,
-        };
-    };
+    //     // we are calculating with positionAbsolute here because child nodes are positioned relative to their parent
+    //     return {
+    //         x: panePosition.x - parentNode.internals.positionAbsolute.x,
+    //         y: panePosition.y - parentNode.internals.positionAbsolute.y,
+    //     };
+    // };
 
-    const onConnectStart: OnConnectStart = useCallback((_, { nodeId }) => {
-        // we need to remember where the connection started so we can add the new node to the correct parent on connect end
-        connectingNodeId.current = nodeId;
-    }, []);
+    // const onConnectStart: OnConnectStart = useCallback((_, { nodeId }) => {
+    //     // we need to remember where the connection started so we can add the new node to the correct parent on connect end
+    //     connectingNodeId.current = nodeId;
+    // }, []);
 
-    const onConnectEnd: OnConnectEnd = useCallback(
-        (event) => {
-            const { nodeLookup } = store.getState();
-            const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
-            const node = (event.target as Element).closest(".react-flow__node");
+    // const onConnectEnd: OnConnectEnd = useCallback(
+    //     (event) => {
+    //         const { nodeLookup } = store.getState();
+    //         const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
+    //         const node = (event.target as Element).closest(".react-flow__node");
 
-            if (node) {
-                node.querySelector("input")?.focus({ preventScroll: true });
-            } else if (targetIsPane && connectingNodeId.current) {
-                const parentNode = nodeLookup.get(connectingNodeId.current);
+    //         if (node) {
+    //             node.querySelector("input")?.focus({ preventScroll: true });
+    //         } else if (targetIsPane && connectingNodeId.current) {
+    //             const parentNode = nodeLookup.get(connectingNodeId.current);
 
-                if (parentNode) {
-                    const childNodePosition = getChildNodePosition(event, parentNode);
+    //             if (parentNode) {
+    //                 const childNodePosition = getChildNodePosition(event, parentNode);
 
-                    if (childNodePosition) {
-                        addChildNode(parentNode, childNodePosition);
-                    }
-                }
-            }
-        },
-        [getChildNodePosition],
-    );
+    //                 if (childNodePosition) {
+    //                     addChildNode(parentNode, childNodePosition);
+    //                 }
+    //             }
+    //         }
+    //     },
+    //     [getChildNodePosition],
+    // );
     // --------------------------------------------------------------------------------------------------
 
     /**
@@ -324,7 +324,7 @@ export function Flow() {
     // Event handler. Gets called when user changes between vertical and horizontal layout
     function onLayout(direction: Direction) {
         // TODO: fix this
-        updateLayout(nodes, edges, direction);
+        updateLayout(nodes, direction);
     }
 
     // --------------------------------------------------------------------------------------------------
@@ -389,8 +389,8 @@ export function Flow() {
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onNodeDoubleClick={handleNodeDoubleClick}
-                    onConnectStart={onConnectStart}
-                    onConnectEnd={onConnectEnd}
+                    // onConnectStart={onConnectStart}
+                    // onConnectEnd={onConnectEnd}
                     onConnect={onConnect}
                     onPaneClick={handleCloseMenu}
                     onNodeClick={handleCloseMenu}
@@ -402,12 +402,6 @@ export function Flow() {
                 >
                     <Panel position="top-right">
                         <SettingsDrawer />
-                        <button className="xy-theme__button" onClick={() => onLayout(Direction.TB)}>
-                            vertical layout
-                        </button>
-                        <button className="xy-theme__button" onClick={() => onLayout(Direction.LR)}>
-                            horizontal layout
-                        </button>
                     </Panel>
                     <Background />
                     {menu && <WorkItemContextMenu {...menu} />}

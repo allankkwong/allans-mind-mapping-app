@@ -5,7 +5,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { usePlanningAppStore } from "./store/store.ts";
 import type { PlanningAppState } from "./store/store.ts";
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { createWorkItemNode, createNewDataObj, WorkItemNode, WorkItemNodeData } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 
 function selector(state: PlanningAppState) {
@@ -18,11 +18,11 @@ export function AddNodeButton() {
     const { addNode } = usePlanningAppStore(useShallow(selector));
 
     function handleAddNode() {
-        const newNode: WorkItemNode = {
-            id: uuidv7(),
-            data: { label: "New work item", notes: "", currentStatus: CurrentStatus.UNRESOLVED },
-            position: { x: 0, y: 0 },
-        };
+        const newNode: WorkItemNode = createWorkItemNode(
+            uuidv7(),
+            createNewDataObj("New work item", "", CurrentStatus.UNRESOLVED),
+            usePlanningAppStore.getState().settings.direction,
+        );
         addNode(newNode);
     }
 

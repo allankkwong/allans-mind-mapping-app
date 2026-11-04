@@ -2,6 +2,7 @@ import { PlanningAppState } from "./store.ts";
 import { Command } from "./Command.ts";
 import { type Edge, MarkerType } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
+import { createWorkItemEdge } from "@/types/WorkItemEdge.ts";
 
 export class AddEdgeCommand implements Command {
     #id: string;
@@ -15,19 +16,7 @@ export class AddEdgeCommand implements Command {
     }
 
     doIt(state: PlanningAppState): void {
-        const newEdge: Edge = {
-            id: this.#id,
-            source: this.#source,
-            target: this.#target,
-            type: "default",
-            markerEnd: {
-                type: MarkerType.ArrowClosed,
-                color: "#555",
-                width: 20,
-                height: 20,
-            },
-        };
-
+        const newEdge: Edge = createWorkItemEdge(this.#id, this.#source, this.#target);
         state.edges = [...state.edges, newEdge];
     }
 

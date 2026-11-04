@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import path from "path";
 import { app, type IpcMainInvokeEvent } from "electron";
-import { type Edge, MarkerType, type XYPosition } from "@xyflow/react";
+import { Edge, MarkerType, type XYPosition } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { CurrentStatus } from "@/types/currentStatus.ts";
@@ -15,7 +15,8 @@ import {
     Setting,
     SettingsSchemaDB,
 } from "@/types/schema.ts";
-import type { WorkItemNode } from "@/types/workItemNode";
+import { WorkItemNode, WorkItemNodeData, createWorkItemNode, createNewDataObj } from "@/types/workItemNode";
+import { createWorkItemEdge } from "@/types/WorkItemEdge.ts";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { Direction } from "@/types/direction.ts";
@@ -232,29 +233,18 @@ export async function getData(): Promise<GetDataReturnType> {
     const position: XYPosition = { x: 0, y: 0 };
     const edgeType: string = "default";
 
-    const nodes: WorkItemNode[] = db
-        .prepare("SELECT id, label, notes, currentStatus FROM items")
-        .all()
-        .map((item) => {
-            WorkItemSchemaDB.parse(item);
-            const assertedWorkItemSchema = item as WorkItemDB;
-            return {
-                id: assertedWorkItemSchema.id,
-                data: {
-                    label: assertedWorkItemSchema.label,
-                    notes: assertedWorkItemSchema.notes,
-                    currentStatus: assertedWorkItemSchema.currentStatus,
-                },
-                position,
-            };
-        });
-
     const edges: Edge[] = db
         .prepare("SELECT * FROM parentChildRelationships")
         .all()
         .map((pcr) => {
             ParentChildRelationshipSchemaDB.parse(pcr);
             const assertedParentChildRelationship = pcr as ParentChildRelationshipDB;
+
+            return createWorkItemEdge(
+                assertedParentChildRelationship.id,
+                assertedParentChildRelationship.source,
+                assertedParentChildRelationship.target,
+            );
             return {
                 id: assertedParentChildRelationship.id,
                 source: assertedParentChildRelationship.source,
@@ -278,6 +268,25 @@ export async function getData(): Promise<GetDataReturnType> {
     for (const setting of settingsArr) {
         settingsObj[setting.key as keyof SettingsObj] = JSON.parse(setting.value);
     }
+
+    const nodes: WorkItemNode[] = db
+        .prepare("SELECT id, label, notes, currentStatus FROM items")
+        .all()
+        .map((item) => {
+            WorkItemSchemaDB.parse(item);
+            const assertedWorkItem = item as WorkItemDB;
+
+            return createWorkItemNode(
+                assertedWorkItem.id,
+                createNewDataObj(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
+                (settingsObj as SettingsObj).direction,
+            );
+            // return new WorkItemNode(
+            //     assertedWorkItem.id,
+            //     new WorkItemNodeData(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
+            //     (settingsObj as SettingsObj).direction,
+            // );
+        });
 
     console.log("settingsObj:", settingsObj);
     updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
