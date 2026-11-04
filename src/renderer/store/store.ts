@@ -16,7 +16,7 @@ import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { Command } from "./Command.ts";
 import { AddNodeCommand } from "./AddNodeCommand.ts";
-import { AddChildNodeCommand } from "./AddChildNodeCommand.ts";
+import { AddConnectedToNodeCommand } from "./AddChildNodeCommand.ts";
 import { AddEdgeCommand } from "./AddEdgeCommand.ts";
 import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
 import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
@@ -42,7 +42,7 @@ export type PlanningAppState = {
     deleteNode: (nodeId: string) => void;
     deleteNodes: (nodeIds: Set<string>) => void;
     addNewEdge: (sourceId: string, targetId: string) => void;
-    addChildNode: (parentNode: InternalNode, position: XYPosition) => void;
+    addConnectedToNode: (parentNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean) => void;
 };
 
 export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
@@ -178,8 +178,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         addNewEdge(sourceId: string, targetId: string): void {
             get().executeCommand(new AddEdgeCommand(sourceId, targetId));
         },
-        addChildNode(parentNode: InternalNode, position: XYPosition): void {
-            get().executeCommand(new AddChildNodeCommand(parentNode, position));
+        addConnectedToNode(connectedFromNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean): void {
+            get().executeCommand(new AddConnectedToNodeCommand(connectedFromNode, position, isFromTargetHandle));
         },
     };
 });

@@ -63,11 +63,12 @@ function selector(state: PlanningAppState) {
         onEdgesChange: state.onEdgesChange,
         deleteNodes: state.deleteNodes,
         addNewEdge: state.addNewEdge,
-        addChildNode: state.addChildNode,
+        addConnectedToNode: state.addConnectedToNode,
     };
 }
 
 export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
+const nodeOrigin: NodeOrigin = [0.5, 0.5];
 
 export function Flow() {
     // State for controlling the dialog's open or close state
@@ -83,7 +84,7 @@ export function Flow() {
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
-    const { nodes, edges, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addChildNode, addNewEdge } =
+    const { nodes, edges, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addConnectedToNode, addNewEdge } =
         usePlanningAppStore(useShallow(selector));
     const { getNodes } = useReactFlow();
 
@@ -289,17 +290,25 @@ export function Flow() {
 
     const { screenToFlowPosition } = useReactFlow();
     const connectingNodeId: RefObject<string | null> = useRef<string | null>(null);
+    const isFromTargetHandle: RefObject<boolean | null> = useRef<boolean | null>(null);
 
-    const getChildNodePosition = (event: MouseEvent | TouchEvent, parentNode?: InternalNode) => {
+    /**
+     *
+     * @param event event object passed from the onConnectEnd event
+     * @param connectingFromNode The node which the user started the connection from
+     * @returns
+     */
+    const getConnectingToNodePosition = (event: MouseEvent | TouchEvent, connectingFromNode?: InternalNode) => {
+        // In React Flow, domNode is a reference to the HTML DOM element that serves as the root container of the React Flow instance.
         const { domNode } = store.getState();
 
         if (
             !domNode ||
             // we need to check if these properites exist, because when a node is not initialized yet,
             // it doesn't have a positionAbsolute nor a width or height
-            !parentNode?.internals.positionAbsolute ||
-            !parentNode?.measured.width ||
-            !parentNode?.measured.height
+            !connectingFromNode?.internals.positionAbsolute ||
+            !connectingFromNode?.measured.width ||
+            !connectingFromNode?.measured.height
         ) {
             return;
         }
@@ -312,12 +321,21 @@ export function Flow() {
 
         // we are calculating with positionAbsolute here because child nodes are positioned relative to their parent
         return {
-            x: panePosition.x - parentNode.internals.positionAbsolute.x,
-            y: panePosition.y - parentNode.internals.positionAbsolute.y,
+            x: panePosition.x,
+            y: panePosition.y,
         };
     };
 
-    const onConnectStart: OnConnectStart = useCallback((_, { nodeId }) => {
+    const onConnectStart: OnConnectStart = useCallback((event, { nodeId }) => {
+        // TODO: also handle horizontal view
+        // if connectionStart handle is bottom, then point from child to parent
+        // else: point from parent to child (current way)
+        const isBottomHandle = (event.target as Element).closest(".react-flow__handle-bottom");
+        const isRightHandle = (event.target as Element).closest(".react-flow__handle-right");
+
+        // remember whether the connection started from a target handle
+        isFromTargetHandle.current = isBottomHandle !== null || isRightHandle !== null;
+
         // we need to remember where the connection started so we can add the new node to the correct parent on connect end
         connectingNodeId.current = nodeId;
     }, []);
@@ -331,18 +349,21 @@ export function Flow() {
             if (node) {
                 node.querySelector("input")?.focus({ preventScroll: true });
             } else if (targetIsPane && connectingNodeId.current) {
-                const parentNode = nodeLookup.get(connectingNodeId.current);
+                // the node user started dragging from
+                const connectingFromNode = nodeLookup.get(connectingNodeId.current);
 
-                if (parentNode) {
-                    const childNodePosition = getChildNodePosition(event, parentNode);
+                if (connectingFromNode) {
+                    const childNodePosition = getConnectingToNodePosition(event, connectingFromNode);
 
                     if (childNodePosition) {
-                        addChildNode(parentNode, childNodePosition);
+                        if (isFromTargetHandle.current !== null) {
+                            addConnectedToNode(connectingFromNode, childNodePosition, isFromTargetHandle.current);
+                        }
                     }
                 }
             }
         },
-        [getChildNodePosition],
+        [getConnectingToNodePosition],
     );
 
     // --------------------------------------------------------------------------------------------------
@@ -424,6 +445,7 @@ export function Flow() {
                     onNodeClick={handleCloseMenu}
                     onEdgeClick={handleCloseMenu}
                     onNodeContextMenu={handleOnNodeContextMenu}
+                    nodeOrigin={nodeOrigin}
                     connectionLineType={ConnectionLineType.SmoothStep}
                     fitView
                     colorMode="system"

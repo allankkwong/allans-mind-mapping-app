@@ -8,36 +8,38 @@ import { Command } from "./Command.ts";
 import { Direction } from "@/types/direction.ts";
 import { createWorkItemEdge } from "@/types/WorkItemEdge.ts";
 
-export class AddChildNodeCommand implements Command {
+export class AddConnectedToNodeCommand implements Command {
     // #childNodeId: string;
     // #direction: Direction;
     // #position;
-    #newChildNode: WorkItemNode;
+    #newConnectedToNode: WorkItemNode;
     #newEdge: Edge;
 
     /**
      *
-     * @param parentNode
+     * @param connectedFromNode
      * @param position
-     * @param direction direction of the
      */
-    constructor(parentNode: InternalNode, position: XYPosition) {
-        this.#newChildNode = createWorkItemNode(
+    constructor(connectedFromNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean) {
+        this.#newConnectedToNode = createWorkItemNode(
             uuidv7(),
             createNewDataObj("New work item", "", CurrentStatus.UNRESOLVED),
             position,
         );
-
-        this.#newEdge = createWorkItemEdge(uuidv7(), parentNode.id, this.#newChildNode.id);
+        if (isFromTargetHandle) {
+            this.#newEdge = createWorkItemEdge(uuidv7(), this.#newConnectedToNode.id, connectedFromNode.id);
+        } else {
+            this.#newEdge = createWorkItemEdge(uuidv7(), connectedFromNode.id, this.#newConnectedToNode.id);
+        }
     }
 
     doIt(state: PlanningAppState): void {
-        state.nodes = [...state.nodes, this.#newChildNode];
+        state.nodes = [...state.nodes, this.#newConnectedToNode];
         state.edges = [...state.edges, this.#newEdge];
     }
 
     undo(state: PlanningAppState): void {
-        state.nodes = state.nodes.filter((node) => node.id !== this.#newChildNode.id);
+        state.nodes = state.nodes.filter((node) => node.id !== this.#newConnectedToNode.id);
         state.edges = state.edges.filter((edge) => edge.id !== this.#newEdge.id);
     }
 }
