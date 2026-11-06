@@ -157,8 +157,9 @@ export function Flow() {
     useEffect(() => {
         function handlePressDeleteKey(e: KeyboardEvent) {
             if (e.key === "Delete") {
+                const nodes = usePlanningAppStore.getState().nodes;
                 const nodeIdSet = new Set<string>();
-                for (const node of getNodes()) {
+                for (const node of nodes) {
                     if (node.selected) {
                         nodeIdSet.add(node.id);
                     }
@@ -227,9 +228,13 @@ export function Flow() {
      * This event handler is called when user double clicked on a node.
      * This will open a dialog which allows user to edit the node.
      */
-    function handleOpenDialog() {
+    function handleNodeDoubleClick(_: React.MouseEvent, node: WorkItemNode) {
+        handleOpenDialog(node);
+    }
+
+    function handleOpenDialog(node: WorkItemNode) {
+        setDoubleClickedNode(node);
         setDialogOpen(true);
-        setDoubleClickedNode(doubleClickedNode);
     }
 
     useEffect(() => {
@@ -237,9 +242,10 @@ export function Flow() {
             if (e.key === "Enter") {
                 e.preventDefault();
 
+                const nodes = usePlanningAppStore.getState().nodes;
                 // 1. get selected node (if more than one selected, then display message that you can only select one)
                 const selectedNodesId = new Set<string>();
-                for (const node of getNodes()) {
+                for (const node of nodes) {
                     if (node.selected) {
                         selectedNodesId.add(node.id);
                     }
@@ -259,7 +265,7 @@ export function Flow() {
                 }
 
                 // 2. If only one node selected, then open dialog to allow user to edit the node
-                handleOpenDialog();
+                handleOpenDialog(nodes[0]);
             }
         }
 
@@ -287,6 +293,7 @@ export function Flow() {
 
         return cleanupFunction;
     }, []);
+
     // --------------------------------------------------------------------------------------------------
     // The code below handle the case when user drags from a source node's handler
     // then drops at pane. This creates a new child node with a new edge connecting the two nodes
@@ -451,7 +458,7 @@ export function Flow() {
                     deleteKeyCode={[]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
-                    onNodeDoubleClick={handleOpenDialog}
+                    onNodeDoubleClick={handleNodeDoubleClick}
                     onConnectStart={handleConnectStart}
                     onConnectEnd={handleConnectEnd}
                     onConnect={handleOnConnect}

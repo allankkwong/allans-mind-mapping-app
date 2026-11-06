@@ -36,7 +36,7 @@ export function WorkItemDialog({
     setDoubleClickedNode,
 }: WorkItemDialogProps) {
     const { edges, updateNodeContent } = usePlanningAppStore(useShallow(selector));
-
+    console.log("doubleClickedNode:", doubleClickedNode);
     const form = useForm({
         defaultValues: {
             label: doubleClickedNode?.data.label ?? "",
@@ -50,7 +50,6 @@ export function WorkItemDialog({
             } else {
                 updateNodeContent(doubleClickedNode, value.label, value.notes, value.currentStatus);
                 onOpenChange(false);
-                setDoubleClickedNode(null);
             }
         },
     });
@@ -68,7 +67,13 @@ export function WorkItemDialog({
     }
 
     return (
-        <Dialog open={isDialogOpen} onOpenChange={onOpenChange}>
+        <Dialog
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+                onOpenChange(open);
+                setDoubleClickedNode(null);
+            }}
+        >
             <DialogContent className="sm:max-w-sm">
                 <form
                     onSubmit={(e) => {
