@@ -14,13 +14,9 @@ import { CurrentStatus } from "@/types/currentStatus.ts";
 import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
 
 import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { useEffect, useLayoutEffect } from "react";
 
 const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, CurrentStatus.LATER];
-
-const selector = (state: PlanningAppState) => ({
-    edges: state.edges,
-    updateNodeContent: state.updateNodeContent,
-});
 
 type WorkItemDialogProps = {
     isDialogOpen: boolean;
@@ -35,8 +31,6 @@ export function WorkItemDialog({
     onOpenChange,
     setDoubleClickedNode,
 }: WorkItemDialogProps) {
-    const { edges, updateNodeContent } = usePlanningAppStore(useShallow(selector));
-    console.log("doubleClickedNode:", doubleClickedNode);
     const form = useForm({
         defaultValues: {
             label: doubleClickedNode?.data.label ?? "",
@@ -48,23 +42,26 @@ export function WorkItemDialog({
             if (doubleClickedNode === null) {
                 console.error("Error: doubleClickedNode should NOT be null when form is submitted.");
             } else {
-                updateNodeContent(doubleClickedNode, value.label, value.notes, value.currentStatus);
+                usePlanningAppStore
+                    .getState()
+                    .updateNodeContent(doubleClickedNode, value.label, value.notes, value.currentStatus);
                 onOpenChange(false);
             }
         },
     });
-
-    if (doubleClickedNode !== null) {
-        // Reset the form with data of the double clicked node,
-        // otherwise the form will always display data of the first double clicked node.
-        // This is necessary because Tanstack Form doesn't re-render its form fields unless
-        // we subscribe or listen to the form fields
-        form.reset({
-            label: doubleClickedNode.data.label,
-            notes: doubleClickedNode.data.notes,
-            currentStatus: doubleClickedNode.data.currentStatus,
-        });
-    }
+    useLayoutEffect(() => {
+        if (doubleClickedNode !== null) {
+            // Reset the form with data of the double clicked node,
+            // otherwise the form will always display data of the first double clicked node.
+            // This is necessary because Tanstack Form doesn't re-render its form fields unless
+            // we subscribe or listen to the form fields
+            form.reset({
+                label: doubleClickedNode.data.label,
+                notes: doubleClickedNode.data.notes,
+                currentStatus: doubleClickedNode.data.currentStatus,
+            });
+        }
+    }, [doubleClickedNode]);
 
     return (
         <Dialog
@@ -150,7 +147,10 @@ export function WorkItemDialog({
                                             disabled={
                                                 doubleClickedNode === null
                                                     ? true
-                                                    : !isLeafNode(edges, doubleClickedNode.id)
+                                                    : !isLeafNode(
+                                                          usePlanningAppStore.getState().edges,
+                                                          doubleClickedNode.id,
+                                                      )
                                             }
                                         >
                                             <SelectTrigger id={field.name}>

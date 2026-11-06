@@ -79,7 +79,6 @@ export function Flow() {
 
     const { nodes, edges, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addConnectedToNode, addNewEdge } =
         usePlanningAppStore(useShallow(selector));
-    const { getNodes } = useReactFlow();
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
