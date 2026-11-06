@@ -124,26 +124,26 @@ try {
 }
 
 // create reusable SQL statements
-const insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, currentStatus) VALUES (?, ?, ?, ?)");
-const insertEdgesStmt = db.prepare("INSERT INTO parentChildRelationships (id, source, target) VALUES (?, ?, ?)");
-const upsertSettingsStmt = db.prepare(`
+export const insertItemsStmt = db.prepare("INSERT INTO items (id, label, notes, currentStatus) VALUES (?, ?, ?, ?)");
+export const insertEdgesStmt = db.prepare("INSERT INTO parentChildRelationships (id, source, target) VALUES (?, ?, ?)");
+export const upsertSettingsStmt = db.prepare(`
         INSERT INTO settings (key, value)
         VALUES (?, ?)
         ON CONFLICT(key)
         DO UPDATE SET value = excluded.value
     `);
-const updateItemsStmt = db.prepare(`
+export const updateItemsStmt = db.prepare(`
         UPDATE items
         SET label = ?, notes = ?, currentStatus = ?, lastUpdated = CURRENT_TIMESTAMP
         WHERE id = ?
     `);
-const updateEdgesStmt = db.prepare(`
+export const updateEdgesStmt = db.prepare(`
         UPDATE parentChildRelationships
         SET source = ?, target = ?
         WHERE id = ?
     `);
-const deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
-const deleteEdgesStmt = db.prepare("DELETE FROM parentChildRelationships WHERE id = ?");
+export const deleteItemsStmt = db.prepare("DELETE FROM items WHERE id = ?");
+export const deleteEdgesStmt = db.prepare("DELETE FROM parentChildRelationships WHERE id = ?");
 
 if (!allTablesExist) {
     // seed database
@@ -221,65 +221,4 @@ if (!allTablesExist) {
         settingsObj[setting.key as keyof SettingsObj] = setting.value;
     }
     updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
-}
-
-//
-/**
- * Save data to database
- * @param newNodes nodes received from frontend after user saved their progress
- * @param newEdges edges received from frontend after user saved their progress
- * @returns true if the SQL transaction is successful, false otherwise
- */
-export async function saveData(
-    _event: IpcMainInvokeEvent,
-    newNodes: WorkItemNode[],
-    newEdges: Edge[],
-    newSettingsObj: SettingsObj,
-): Promise<boolean> {
-    // 1. TODO: validate data from frontend
-
-    // 2. compare old vs. new
-    const changesSinceLastSave: StateChange = compareOldVsNewState(newNodes, newEdges, newSettingsObj);
-
-    // 3. Perform INSERT/UPDATE/DELETE in a SQL transaction.
-    // Create a transaction
-    const transaction = db.transaction((changes: StateChange) => {
-        for (const node of changes.addedNodes) {
-            const dataObj = node.data;
-            insertItemsStmt.run(node.id, dataObj.label, dataObj.notes, dataObj.currentStatus);
-        }
-        for (const node of changes.updatedNodes) {
-            const dataObj = node.data;
-            updateItemsStmt.run(dataObj.label, dataObj.notes, dataObj.currentStatus, node.id);
-        }
-        for (const edge of changes.addedEdges) {
-            insertEdgesStmt.run(edge.id, edge.source, edge.target);
-        }
-        for (const edge of changes.updatedEdges) {
-            updateEdgesStmt.run(edge.source, edge.target, edge.id);
-        }
-        for (const edgeId of changes.deletedEdgeIds) {
-            deleteEdgesStmt.run(edgeId);
-        }
-        for (const nodeId of changes.deletedNodeIds) {
-            deleteItemsStmt.run(nodeId);
-        }
-
-        for (const setting of changes.updatedSettings) {
-            upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
-        }
-    });
-
-    // Execute the transaction
-    try {
-        transaction(changesSinceLastSave);
-
-        console.log("Transaction performed successfully!");
-        updateLastSavedState(newNodes, newEdges, newSettingsObj);
-
-        return true;
-    } catch (e) {
-        console.error("ERROR: Transaction failed.\n", e);
-        return false;
-    }
 }

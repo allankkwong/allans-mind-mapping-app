@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, RefObject } from "react";
+import { useEffect, useRef, useState, RefObject } from "react";
 import {
     Background,
     ReactFlow,
@@ -8,12 +8,10 @@ import {
     useReactFlow,
     useStoreApi,
     NodeOrigin,
-    OnConnectEnd,
     InternalNode,
     Connection,
     type OnConnectStartParams,
 } from "@xyflow/react";
-import { Dialog } from "@base-ui/react/dialog";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -24,7 +22,6 @@ import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { Direction } from "@/types/direction.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
@@ -42,8 +39,12 @@ async function fetchFromDataBase(): Promise<GetDataReturnType> {
     return await window.electronAPI.getData();
 }
 
-async function saveToDatabase({ nodes, edges, settingsObj }: SaveDataVariables): Promise<void> {
-    const response: boolean = await window.electronAPI.saveData(nodes, edges, settingsObj);
+async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
+    const response: boolean = await window.electronAPI.saveData(
+        variables.nodes,
+        variables.edges,
+        variables.settingsObj,
+    );
 
     if (!response) {
         throw new Error("Failed to save data.");
@@ -64,18 +65,12 @@ function selector(state: PlanningAppState) {
 }
 
 export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
-const nodeOrigin: NodeOrigin = [0.5, 0.5];
+const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
 export function Flow() {
     // State for controlling the dialog's open or close state
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
-
-    // --------------------------------------------------------------------------------------------------
-    // State for controlling the alert dialog's open or close state
-    // const [isAlertDialogOpen, setAlertDialogOpen] = useState<boolean>(false);
-    // const [alertDialogTitle, setAlertDialogTitle] = useState<string>("");
-    // const [alertDialogDescription, setAlertDialogDescription] = useState<string>("");
 
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
@@ -452,7 +447,7 @@ export function Flow() {
                     onNodeClick={handleCloseMenu}
                     onEdgeClick={handleCloseMenu}
                     onNodeContextMenu={handleOnNodeContextMenu}
-                    nodeOrigin={nodeOrigin}
+                    nodeOrigin={NODE_ORIGIN}
                     connectionLineType={ConnectionLineType.SmoothStep}
                     fitView
                     colorMode="system"
