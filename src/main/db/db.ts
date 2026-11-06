@@ -24,7 +24,7 @@ import { Direction } from "@/types/direction.ts";
 // Store DB in userData folder
 const dbPath: string = path.join(app.getPath("userData"), "app.db");
 // Open (or create) an SQLite database file
-const db = new Database(dbPath);
+export const db = new Database(dbPath);
 
 db.pragma("journal_mode = WAL");
 
@@ -221,55 +221,6 @@ if (!allTablesExist) {
         settingsObj[setting.key as keyof SettingsObj] = setting.value;
     }
     updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
-}
-
-// Read data
-export async function getData(): Promise<GetDataReturnType> {
-    const nodes: WorkItemNode[] = db
-        .prepare("SELECT id, label, notes, currentStatus FROM items")
-        .all()
-        .map((item) => {
-            WorkItemSchemaDB.parse(item);
-            const assertedWorkItem = item as WorkItemDB;
-
-            return createWorkItemNode(
-                assertedWorkItem.id,
-                createNewDataObj(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
-            );
-        });
-
-    const edges: Edge[] = db
-        .prepare("SELECT * FROM parentChildRelationships")
-        .all()
-        .map((pcr) => {
-            ParentChildRelationshipSchemaDB.parse(pcr);
-            const assertedParentChildRelationship = pcr as ParentChildRelationshipDB;
-
-            return createWorkItemEdge(
-                assertedParentChildRelationship.id,
-                assertedParentChildRelationship.source,
-                assertedParentChildRelationship.target,
-            );
-        });
-
-    const settingsArr = db
-        .prepare("SELECT * FROM settings")
-        .all()
-        .map((setting) => SettingsSchemaDB.parse(setting));
-
-    const settingsObj: Partial<SettingsObj> = {};
-    for (const setting of settingsArr) {
-        settingsObj[setting.key as keyof SettingsObj] = JSON.parse(setting.value);
-    }
-
-    console.log("settingsObj:", settingsObj);
-    updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
-
-    return {
-        nodes: nodes,
-        edges: edges,
-        settings: settingsObj as SettingsObj,
-    };
 }
 
 //
