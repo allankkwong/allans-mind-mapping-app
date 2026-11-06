@@ -1,24 +1,12 @@
 import Database from "better-sqlite3";
 import path from "path";
-import { app, type IpcMainInvokeEvent } from "electron";
-import { Edge, MarkerType, type XYPosition } from "@xyflow/react";
+import { app } from "electron";
+import { type XYPosition } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { compareOldVsNewState, type StateChange } from "../lastSavedState.ts";
-import {
-    WorkItemSchemaDB,
-    type WorkItemDB,
-    ParentChildRelationshipSchemaDB,
-    type ParentChildRelationshipDB,
-    SettingsObj,
-    Setting,
-    SettingsSchemaDB,
-} from "@/types/schema.ts";
-import { WorkItemNode, WorkItemNodeData, createWorkItemNode, createNewDataObj } from "@/types/workItemNode";
-import { createWorkItemEdge } from "@/types/WorkItemEdge.ts";
+import { SettingsObj, Setting } from "@/types/schema.ts";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
-import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { Direction } from "@/types/direction.ts";
 
 // Store DB in userData folder

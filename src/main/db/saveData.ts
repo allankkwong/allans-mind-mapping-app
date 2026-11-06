@@ -1,4 +1,4 @@
-import { type IpcMainInvokeEvent } from "electron";
+import { type IpcMainInvokeEvent, BrowserWindow } from "electron";
 import { Edge } from "@xyflow/react";
 
 import { compareOldVsNewState, type StateChange } from "../lastSavedState.ts";
@@ -29,7 +29,7 @@ import {
  * @returns true if the SQL transaction is successful, false otherwise
  */
 export async function saveData(
-    _event: IpcMainInvokeEvent,
+    event: IpcMainInvokeEvent,
     newNodes: WorkItemNode[],
     newEdges: Edge[],
     newSettingsObj: SettingsObj,
@@ -74,6 +74,7 @@ export async function saveData(
 
         console.log("Transaction performed successfully!");
         updateLastSavedState(newNodes, newEdges, newSettingsObj);
+        // TODO: Change return value to return a promise which rejects when something failed
 
         return true;
     } catch (e) {

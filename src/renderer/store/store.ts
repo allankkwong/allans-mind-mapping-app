@@ -23,6 +23,7 @@ import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj } from "@/types/schema.ts";
+import { unSavedChangesExists } from "@/renderer/Flow.tsx";
 
 export type PlanningAppState = {
     nodes: WorkItemNode[];
@@ -61,9 +62,11 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             get().settings = settings;
         },
         executeCommand(command): void {
+            unSavedChangesExists.status = true;
+
             const state = get();
             command.doIt(state);
-            console.log("state after executeCommand:", state);
+            // console.log("state after executeCommand:", state);
 
             const layoutedNodesEdges = configureGraphElements(
                 state.nodes,
@@ -74,8 +77,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             let newNodes = layoutedNodesEdges.nodes;
             const newEdges = layoutedNodesEdges.edges;
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            console.log("nodes:", newNodes);
-            console.log("edges:", newEdges);
+            // console.log("nodes:", newNodes);
+            // console.log("edges:", newEdges);
             set((current) => ({
                 nodes: [...newNodes],
                 edges: [...newEdges],

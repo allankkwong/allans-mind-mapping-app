@@ -8,6 +8,8 @@ declare module "*.css";
 export interface IElectronAPI {
     getData: () => Promise<GetDataReturnType>;
     saveData: (newNodes: WorkItemNode[], newEdges: Edge[], newSettingsObj: SettingsObj) => Promise<boolean>;
+    onBeforeQuit: (listenerFunction: () => void) => () => void;
+    quitApp: () => void;
 }
 
 declare global {

@@ -61,9 +61,9 @@ export async function getData(): Promise<GetDataReturnType> {
         settingsObj[setting.key as keyof SettingsObj] = JSON.parse(setting.value);
     }
 
-    console.log("settingsObj:", settingsObj);
     updateLastSavedState(nodes, edges, settingsObj as SettingsObj);
 
+    // TODO: Change return value to return a promise which rejects when something failed
     return {
         nodes: nodes,
         edges: edges,

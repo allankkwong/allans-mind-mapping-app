@@ -24,21 +24,17 @@ import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
+import type { SaveDataVariables } from "@/types/saveDataVariables.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
-import { SettingsObj } from "@/types/schema.ts";
-// import { AlertDialogNoCancelBtn } from "./AlertDialogNoCancelBtn.tsx";
-
-type SaveDataVariables = {
-    nodes: WorkItemNode[];
-    edges: Edge[];
-    settingsObj: SettingsObj;
-};
+import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
 
 async function fetchFromDataBase(): Promise<GetDataReturnType> {
     // TODO: add error handling
     return await window.electronAPI.getData();
 }
-
+export let unSavedChangesExists = {
+    status: false,
+};
 async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
     const response: boolean = await window.electronAPI.saveData(
         variables.nodes,
@@ -49,6 +45,8 @@ async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
     if (!response) {
         throw new Error("Failed to save data.");
     }
+
+    unSavedChangesExists.status = false;
 }
 
 function selector(state: PlanningAppState) {
@@ -71,6 +69,10 @@ export function Flow() {
     // State for controlling the dialog's open or close state
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
+
+    // --------------------------------------------------------------------------------------------------
+    // State for controlling the Alert Dialog's open or close state
+    const [isAppQuitAlertDialogOpen, setAppQuitAlertDialogOpen] = useState<boolean>(false);
 
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
@@ -109,39 +111,35 @@ export function Flow() {
 
     // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
-    const { mutate } = useMutation({
+    const { mutateAsync } = useMutation({
         mutationFn: saveToDatabase,
-        onSuccess: () => {
-            toast.add({
-                description: "All changes are successfully saved.",
-            });
-        },
-        onError: (e: Error) => {
-            console.error(e);
-            toast.add({
-                type: "error",
-                description: `${e.name}: ${e.message}`,
-                priority: "high",
-            });
-            // setAlertDialogTitle("Error");
-            // setAlertDialogDescription(`${e.name}: ${e.message}`);
-            // setAlertDialogOpen(true);
-        },
     });
 
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
-        function handleCtrlS(e: KeyboardEvent) {
+        async function handleCtrlS(e: KeyboardEvent) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
                 // Prevent the browser's default "Save Page" dialog from opening
                 e.preventDefault();
 
                 // send the current state to the main process for saving to the database
-                mutate({
-                    nodes: usePlanningAppStore.getState().nodes,
-                    edges: usePlanningAppStore.getState().edges,
-                    settingsObj: usePlanningAppStore.getState().settings,
-                });
+                try {
+                    await mutateAsync({
+                        nodes: usePlanningAppStore.getState().nodes,
+                        edges: usePlanningAppStore.getState().edges,
+                        settingsObj: usePlanningAppStore.getState().settings,
+                    });
+                    toast.add({
+                        description: "All changes are successfully saved.",
+                    });
+                } catch (e) {
+                    console.error(e);
+                    toast.add({
+                        type: "error",
+                        description: `${e.name}: ${e.message}`,
+                        priority: "high",
+                    });
+                }
             }
         }
 
@@ -274,7 +272,21 @@ export function Flow() {
             controller.abort();
         };
     }, []);
+    // --------------------------------------------------------------------------------------------------
+    useEffect(() => {
+        function handleUserQuitApp() {
+            if (!unSavedChangesExists.status) {
+                // if there are no unsaved changes, just quit app without displaying the alert dialog
+                window.electronAPI.quitApp();
+                return;
+            }
 
+            setAppQuitAlertDialogOpen(true);
+        }
+        const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);
+
+        return cleanupFunction;
+    }, []);
     // --------------------------------------------------------------------------------------------------
     // The code below handle the case when user drags from a source node's handler
     // then drops at pane. This creates a new child node with a new edge connecting the two nodes
@@ -467,12 +479,11 @@ export function Flow() {
                 onOpenChange={setDialogOpen}
                 setDoubleClickedNode={setDoubleClickedNode}
             />
-            {/* <AlertDialogNoCancelBtn
-                isOpen={isAlertDialogOpen}
-                onOpenChange={setAlertDialogOpen}
-                title={alertDialogTitle}
-                description={alertDialogDescription}
-            /> */}
+            <AppQuitAlertDialog
+                isOpen={isAppQuitAlertDialogOpen}
+                onOpenChange={setAppQuitAlertDialogOpen}
+                mutateAsync={mutateAsync}
+            />
             <AddNodeButton />
         </>
     );

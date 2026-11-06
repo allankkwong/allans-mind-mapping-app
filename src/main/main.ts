@@ -11,9 +11,12 @@ if (started) {
     app.quit();
 }
 
+let mainWindow: BrowserWindow;
+let isQuitting: boolean = false;
+
 function createWindow() {
     // Create the browser window.
-    const mainWindow = new BrowserWindow({
+    mainWindow = new BrowserWindow({
         width: 800,
         height: 600,
         webPreferences: {
@@ -40,15 +43,23 @@ function createWindow() {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
     // Install React Dev Tools
-    installExtension([REACT_DEVELOPER_TOOLS])
-        // .then(([react]) => console.log(`Added Extensions:  ${react.name}`))
+    installExtension(REACT_DEVELOPER_TOOLS)
+        // .then((react) => console.log(`Added Extensions:  ${react.name}`))
         .catch((err) => console.log("An error occurred: ", err));
 
-    //
     ipcMain.handle("getData", getData);
     ipcMain.handle("saveData", saveData);
 
     createWindow();
+
+    mainWindow.on("close", (e) => {
+        if (!isQuitting) {
+            e.preventDefault();
+
+            // ask user whether he wants to update unsaved changes by displaying an alert dialog
+            mainWindow.webContents.send("user-quit-app");
+        }
+    });
 
     // On OS X it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
@@ -70,3 +81,8 @@ app.on("window-all-closed", () => {
 
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and import them here.
+
+ipcMain.on("app-quit-ready", () => {
+    isQuitting = true;
+    app.quit();
+});
