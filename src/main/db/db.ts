@@ -192,8 +192,8 @@ if (!allTablesExist) {
     }
 
     const edges = [
-        { id: uuidv7(), source: exerciseId, target: loseWeightId },
-        { id: uuidv7(), source: onDietId, target: loseWeightId },
+        { id: uuidv7(), source: loseWeightId, target: exerciseId },
+        { id: uuidv7(), source: loseWeightId, target: onDietId },
     ];
     try {
         for (const edge of edges) {
@@ -206,7 +206,7 @@ if (!allTablesExist) {
     const settings: Setting[] = [
         { key: "isApplyColor", value: false },
         { key: "isAutoLayout", value: false },
-        { key: "direction", value: Direction.BT },
+        { key: "direction", value: Direction.TB },
     ];
     try {
         for (const setting of settings) {

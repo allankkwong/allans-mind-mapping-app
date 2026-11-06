@@ -28,7 +28,7 @@ export function configureGraphElements(
     direction: Direction,
     isApplyLayout: boolean,
 ) {
-    const isHorizontal: boolean = direction === Direction.RL;
+    const isHorizontal: boolean = direction === Direction.LR;
 
     if (isApplyLayout) {
         // Calculates the position of each node and edge according to dagre layout algorithm
@@ -48,8 +48,8 @@ export function configureGraphElements(
             const nodeWithPosition = dagreGraph.node(node.id);
             const newNode = {
                 ...node,
-                targetPosition: isHorizontal ? Position.Right : Position.Bottom,
-                sourcePosition: isHorizontal ? Position.Left : Position.Top,
+                targetPosition: isHorizontal ? Position.Left : Position.Top,
+                sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
                 // We are shifting the dagre node position (anchor=center center) to the top left
                 // so it matches the React Flow node anchor point (top left).
                 position: {
@@ -65,8 +65,8 @@ export function configureGraphElements(
         const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
             return {
                 ...node,
-                targetPosition: isHorizontal ? Position.Right : Position.Bottom,
-                sourcePosition: isHorizontal ? Position.Left : Position.Top,
+                targetPosition: isHorizontal ? Position.Left : Position.Top,
+                sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
             };
         });
 

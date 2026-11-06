@@ -145,7 +145,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const newEdges = layoutedNodesEdges.edges;
 
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-
+            console.log("newNodes:", newNodes);
+            console.log("newEdges:", newEdges);
             set((current) => ({
                 nodes: [...newNodes],
                 edges: [...newEdges],

@@ -5,7 +5,7 @@ export function createWorkItemEdge(id: string, source: string, target: string): 
         id: id,
         source: source,
         target: target,
-        markerEnd: {
+        markerStart: {
             type: MarkerType.ArrowClosed,
             color: "#555",
             width: 20,

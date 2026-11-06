@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, RefObject } from "react";
 import {
-    addEdge,
     Background,
     ReactFlow,
     ConnectionLineType,
@@ -10,12 +9,9 @@ import {
     useStoreApi,
     NodeOrigin,
     OnConnectEnd,
-    OnConnectStart,
-    Controls,
     InternalNode,
     Connection,
-    MarkerType,
-    type DefaultEdgeOptions,
+    type OnConnectStartParams,
 } from "@xyflow/react";
 import { Dialog } from "@base-ui/react/dialog";
 import dagre from "@dagrejs/dagre";
@@ -339,54 +335,43 @@ export function Flow() {
         };
     };
 
-    const onConnectStart: OnConnectStart = useCallback((event, { nodeId }) => {
-        // TODO: also handle horizontal view
-        // if connectionStart handle is bottom, then point from child to parent
+    function handleConnectStart(event: MouseEvent | TouchEvent, params: OnConnectStartParams): void {
+        // if connectionStart handle is a target handle (top/left), then point from child to parent
         // else: point from parent to child (current way)
-        const isBottomHandle = (event.target as Element).closest(".react-flow__handle-bottom");
-        const isRightHandle = (event.target as Element).closest(".react-flow__handle-right");
-
         // remember whether the connection started from a target handle
-        isFromTargetHandle.current = isBottomHandle !== null || isRightHandle !== null;
+        isFromTargetHandle.current = params.handleType === "target";
 
         // we need to remember where the connection started so we can add the new node to the correct parent on connect end
-        connectingNodeId.current = nodeId;
-    }, []);
+        connectingNodeId.current = params.nodeId;
+    }
 
-    const onConnectEnd: OnConnectEnd = useCallback(
-        (event) => {
-            const { nodeLookup } = store.getState();
-            const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
-            const node = (event.target as Element).closest(".react-flow__node");
+    function handleConnectEnd(event: MouseEvent | TouchEvent) {
+        const { nodeLookup } = store.getState();
+        const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
+        const node = (event.target as Element).closest(".react-flow__node");
 
-            if (node) {
-                node.querySelector("input")?.focus({ preventScroll: true });
-            } else if (targetIsPane && connectingNodeId.current) {
-                // the node user started dragging from
-                const connectingFromNode = nodeLookup.get(connectingNodeId.current);
-                if (connectingFromNode) {
-                    const connectingToNodePosition = getConnectingToNodePosition(event, connectingFromNode);
+        if (node) {
+            node.querySelector("input")?.focus({ preventScroll: true });
+        } else if (targetIsPane && connectingNodeId.current) {
+            // the node user started dragging from
+            const connectingFromNode = nodeLookup.get(connectingNodeId.current);
+            if (connectingFromNode) {
+                const connectingToNodePosition = getConnectingToNodePosition(event, connectingFromNode);
 
-                    if (isWithinHandleHitRange()) {
-                        // check whether mouse drop position is within the hitting range of a node's handle
-                        // if so, then do nothing (and let the edge connect to node)
-                        return;
-                    }
+                if (isWithinHandleHitRange()) {
+                    // check whether mouse drop position is within the hitting range of a node's handle
+                    // if so, then do nothing (and let the edge connect to node)
+                    return;
+                }
 
-                    if (connectingToNodePosition) {
-                        if (isFromTargetHandle.current !== null) {
-                            addConnectedToNode(
-                                connectingFromNode,
-                                connectingToNodePosition,
-                                isFromTargetHandle.current,
-                            );
-                        }
+                if (connectingToNodePosition) {
+                    if (isFromTargetHandle.current !== null) {
+                        addConnectedToNode(connectingFromNode, connectingToNodePosition, isFromTargetHandle.current);
                     }
                 }
             }
-        },
-        [getConnectingToNodePosition],
-    );
+        }
+    }
 
     // --------------------------------------------------------------------------------------------------
     /**
@@ -460,8 +445,8 @@ export function Flow() {
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onNodeDoubleClick={handleOpenDialog}
-                    onConnectStart={onConnectStart}
-                    onConnectEnd={onConnectEnd}
+                    onConnectStart={handleConnectStart}
+                    onConnectEnd={handleConnectEnd}
                     onConnect={handleOnConnect}
                     onPaneClick={handleCloseMenu}
                     onNodeClick={handleCloseMenu}

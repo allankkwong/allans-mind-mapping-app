@@ -148,3 +148,33 @@ edges [
   }
 ]
  */
+
+/**
+ * If setToHidden === true: sets the hidden prop of all ancestor nodes to true.
+ * Otherwise: sets the hidden prop of all ancestor nodes to false.
+ *
+ * @param node the node which the user clicked on
+ * @param setToHidden a boolean
+ */
+export function hideAllAncestors(node: WorkItemNode, setToHidden: boolean): void {
+    const visitedNodesSet = new Set<WorkItemNode>();
+
+    function dfsHelper(currentNode: WorkItemNode): void {
+        visitedNodesSet.add(currentNode);
+        // Visit operation for currentNode
+        if (setToHidden) {
+            currentNode.hidden = true;
+        } else {
+            currentNode.hidden = false;
+        }
+
+        for (const parent of currentNode.data.parents) {
+            if (!visitedNodesSet.has(parent)) {
+                dfsHelper(parent);
+            }
+        }
+    }
+    dfsHelper(node);
+
+    node.hidden = false;
+}

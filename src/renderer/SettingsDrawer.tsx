@@ -114,21 +114,21 @@ export function SettingsDrawer() {
                                     >
                                         <Field orientation="horizontal" data-invalid={isInvalid}>
                                             <RadioGroupItem
-                                                value={Direction.RL}
-                                                id={Direction.RL}
+                                                value={Direction.LR}
+                                                id={Direction.LR}
                                                 aria-invalid={isInvalid}
                                             />
-                                            <FieldLabel key={Direction.RL} htmlFor={Direction.RL}>
+                                            <FieldLabel key={Direction.LR} htmlFor={Direction.LR}>
                                                 Horizontal layout
                                             </FieldLabel>
                                         </Field>
                                         <Field orientation="horizontal" data-invalid={isInvalid}>
                                             <RadioGroupItem
-                                                value={Direction.BT}
-                                                id={Direction.BT}
+                                                value={Direction.TB}
+                                                id={Direction.TB}
                                                 aria-invalid={isInvalid}
                                             />
-                                            <FieldLabel key={Direction.BT} htmlFor={Direction.BT}>
+                                            <FieldLabel key={Direction.TB} htmlFor={Direction.TB}>
                                                 Vertical layout
                                             </FieldLabel>
                                         </Field>

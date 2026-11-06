@@ -1,4 +1,4 @@
-import type { WorkItemNode, WorkItemNodeData } from "@/types/workItemNode.ts";
+import { createNewDataObj, type WorkItemNode, type WorkItemNodeData } from "@/types/workItemNode.ts";
 import { PlanningAppState } from "./store.ts";
 import { Command } from "./Command.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
@@ -11,11 +11,7 @@ export class UpdateNodeCommand implements Command {
     constructor(node: WorkItemNode, newLabel: string, newNotes: string, newCurrentStatus: CurrentStatus) {
         this.#node = node;
         this.#oldDataObj = node.data;
-        this.#newDataObj = {
-            label: newLabel,
-            notes: newNotes,
-            currentStatus: newCurrentStatus,
-        };
+        this.#newDataObj = createNewDataObj(newLabel, newNotes, newCurrentStatus);
     }
 
     doIt(state: PlanningAppState): void {

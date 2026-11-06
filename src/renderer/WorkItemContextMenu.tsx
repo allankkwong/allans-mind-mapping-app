@@ -8,11 +8,13 @@ import { CurrentStatus } from "@/types/currentStatus.ts";
 import { ContextMenuItem } from "./ContextMenuItem.tsx";
 import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
 import { isLeafNode } from "./utils/isLeafNode.ts";
+import { addAdjacentNodesToDataObj, hideAllAncestors } from "./utils/addAdjacentNodesToDataObj.ts";
 
 const selector = (state: PlanningAppState) => ({
     edges: state.edges,
     deleteNode: state.deleteNode,
     updateNodeContent: state.updateNodeContent,
+    updateLayout: state.updateLayout,
 });
 
 type ContextMenuProps = {
@@ -25,7 +27,7 @@ type ContextMenuProps = {
 
 export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom }: ContextMenuProps) {
     const { getNode, deleteElements } = useReactFlow();
-    const { edges, deleteNode, updateNodeContent } = usePlanningAppStore(useShallow(selector));
+    const { edges, deleteNode, updateNodeContent, updateLayout } = usePlanningAppStore(useShallow(selector));
 
     // const duplicateNode = useCallback(() => {
     //     const originalNode = getNode(id);
@@ -87,13 +89,21 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     //     updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     // }
 
+    function handleHideAllAncestors() {
+        const newNodes = usePlanningAppStore.getState().nodes;
+        const newEdges = usePlanningAppStore.getState().edges;
+        addAdjacentNodesToDataObj(newNodes, newEdges);
+        hideAllAncestors(rightClickedNode, true);
+        updateLayout();
+    }
+
     // TODO:
     // consider using shadcn DropdownMenu: https://ui.shadcn.com/docs/components/base/dropdown-menu
     // Controlled Dropdown Menu: https://base-ui.com/react/components/menu#controlled-mode-with-multiple-triggers
     return (
         <div style={{ top, left, right, bottom }} className="context-menu">
             {/* {<ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>} */}
-            <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"delete"}></ContextMenuItem>
+            <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"Delete"}></ContextMenuItem>
             <ContextMenuItem
                 onClick={handleUnresolvedButtonClick}
                 disabled={currentNodeStatus === CurrentStatus.UNRESOLVED}
@@ -109,6 +119,12 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
                 disabled={notLeafNode || currentNodeStatus === CurrentStatus.LATER}
                 buttonText={"Set state to LATER"}
             ></ContextMenuItem> */}
+            <ContextMenuItem
+                onClick={handleHideAllAncestors}
+                disabled={false}
+                buttonText={"Hide all ancestors"}
+            ></ContextMenuItem>
+            {/* <ContextMenuItem onClick={} disabled={false} buttonText={"Hide all desecendents"}></ContextMenuItem> */}
         </div>
     );
 }
