@@ -236,47 +236,47 @@ export function Flow() {
         setDialogOpen(true);
     }
 
-    useEffect(() => {
-        function handlePressEnterKey(e: KeyboardEvent) {
-            if (e.key === "Enter") {
-                e.preventDefault();
+    // useEffect(() => {
+    //     function handlePressEnterKey(e: KeyboardEvent) {
+    //         if (e.key === "Enter") {
+    //             e.preventDefault();
 
-                const nodes = usePlanningAppStore.getState().nodes;
-                // 1. get selected node (if more than one selected, then display message that you can only select one)
-                const selectedNodesId = new Set<string>();
-                for (const node of nodes) {
-                    if (node.selected) {
-                        selectedNodesId.add(node.id);
-                    }
-                }
+    //             const nodes = usePlanningAppStore.getState().nodes;
+    //             // 1. get selected node (if more than one selected, then display message that you can only select one)
+    //             const selectedNodesId = new Set<string>();
+    //             for (const node of nodes) {
+    //                 if (node.selected) {
+    //                     selectedNodesId.add(node.id);
+    //                 }
+    //             }
 
-                if (selectedNodesId.size === 0) {
-                    return;
-                }
+    //             if (selectedNodesId.size === 0) {
+    //                 return;
+    //             }
 
-                if (selectedNodesId.size >= 2) {
-                    toast.add({
-                        type: "error",
-                        description: `To edit a node, please select only one node`,
-                        priority: "high",
-                    });
-                    return;
-                }
+    //             if (selectedNodesId.size >= 2) {
+    //                 toast.add({
+    //                     type: "error",
+    //                     description: `To edit a node, please select only one node`,
+    //                     priority: "high",
+    //                 });
+    //                 return;
+    //             }
 
-                // 2. If only one node selected, then open dialog to allow user to edit the node
-                handleOpenDialog(nodes[0]);
-            }
-        }
+    //             // 2. If only one node selected, then open dialog to allow user to edit the node
+    //             handleOpenDialog(nodes[0]);
+    //         }
+    //     }
 
-        const controller = new AbortController();
-        window.addEventListener("keydown", handlePressEnterKey, {
-            signal: controller.signal,
-        });
+    //     const controller = new AbortController();
+    //     window.addEventListener("keydown", handlePressEnterKey, {
+    //         signal: controller.signal,
+    //     });
 
-        return () => {
-            controller.abort();
-        };
-    }, []);
+    //     return () => {
+    //         controller.abort();
+    //     };
+    // }, []);
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
         function handleUserQuitApp() {

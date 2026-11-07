@@ -2,21 +2,45 @@ import type { WorkItemNode } from "@/types/workItemNode";
 import type { Edge } from "@xyflow/react";
 import { SettingsObj, Setting } from "@/types/schema.ts";
 
-const lastSavedNodesMap = new Map<string, WorkItemNode>();
-const lastSavedEdgesMap = new Map<string, Edge>();
-const lastSavedSettingsObj: Partial<SettingsObj> = {};
+export type GraphContent = {
+    graphName: string;
+    nodesMap: Map<string, WorkItemNode>;
+    edgesMap: Map<string, Edge>;
+    settingsObj: SettingsObj;
+};
 
-export function updateLastSavedState(newNodes: WorkItemNode[], newEdges: Edge[], newSettingsObj: SettingsObj): void {
+/**
+ * graphsMap = {
+ *      graphId: {
+ * lastSavedGraphName: string;
+ *              lastSavedNodesMap: new Map<string, WorkItemNode>();
+ *              lastSavedEdgesMap = new Map<string, Edge>();
+ *              lastSavedSettingsObj: Partial<SettingsObj> = {};}
+ *      }
+ */
+export const lastSavedGraphsMap = new Map<string, GraphContent>();
+
+export function updateLastSavedState(
+    graphId: string,
+    newGraphName: string,
+    newNodes: WorkItemNode[],
+    newEdges: Edge[],
+    newSettingsObj: SettingsObj,
+): void {
+    const graph = lastSavedGraphsMap.get(graphId) as GraphContent;
+
+    graph.graphName = newGraphName;
     for (const node of newNodes) {
-        lastSavedNodesMap.set(node.id, node);
+        graph.nodesMap.set(node.id, node);
     }
     for (const edge of newEdges) {
-        lastSavedEdgesMap.set(edge.id, edge);
+        graph.edgesMap.set(edge.id, edge);
     }
-    Object.assign(lastSavedSettingsObj, newSettingsObj);
+    Object.assign(graph.settingsObj, newSettingsObj);
 }
 
 export type StateChange = {
+    updatedGraphName: string | null;
     addedNodes: WorkItemNode[];
     updatedNodes: WorkItemNode[];
     deletedNodeIds: string[];
@@ -28,16 +52,20 @@ export type StateChange = {
 
 /**
  * Compare the last saved state vs. the new state received from frontend, then return the diff
+ * @param graph the graph which the user edited on
  * @param newNodes new nodes received from user after user saved their work
  * @param newEdges new edges received from user after user saved their work
  * @returns The diff between old state vs. new state
  */
 export function compareOldVsNewState(
+    graphId: string,
+    newGraphName: string,
     newNodes: WorkItemNode[],
     newEdges: Edge[],
     newSettingsObj: SettingsObj,
 ): StateChange {
     const changes: StateChange = {
+        updatedGraphName: null,
         addedNodes: [],
         updatedNodes: [],
         deletedNodeIds: [],
@@ -46,7 +74,14 @@ export function compareOldVsNewState(
         deletedEdgeIds: [],
         updatedSettings: [],
     };
+    const graph = lastSavedGraphsMap.get(graphId) as GraphContent;
 
+    // Handle change of graph name
+    if (graph.graphName !== newGraphName) {
+        changes.updatedGraphName = newGraphName;
+    }
+
+    // --------------------------------------------------------------------------------------------------
     // Convert newNodes and newEdges to Maps for O(1) retrival and deletion
     const newNodesMap: Map<string, WorkItemNode> = new Map<string, WorkItemNode>();
     for (const node of newNodes) {
@@ -58,16 +93,16 @@ export function compareOldVsNewState(
     }
     // --------------------------------------------------------------------------------------------------
     // Handle deleted nodes
-    for (const oldNodeId of lastSavedNodesMap.keys()) {
+    for (const oldNodeId of graph.nodesMap.keys()) {
         if (!newNodesMap.has(oldNodeId)) {
             changes.deletedNodeIds.push(oldNodeId);
         }
     }
 
     for (const newNode of newNodes) {
-        if (lastSavedNodesMap.has(newNode.id)) {
+        if (graph.nodesMap.has(newNode.id)) {
             // Handle updating existing nodes
-            const oldDataObj = lastSavedNodesMap.get(newNode.id)!.data;
+            const oldDataObj = graph.nodesMap.get(newNode.id)!.data;
             const newDataObj = newNode.data;
             if (
                 oldDataObj.label !== newDataObj.label ||
@@ -84,15 +119,15 @@ export function compareOldVsNewState(
 
     // --------------------------------------------------------------------------------------------------
     // Handle deleted edges
-    for (const oldEdgeId of lastSavedEdgesMap.keys()) {
+    for (const oldEdgeId of graph.edgesMap.keys()) {
         if (!newEdgesMap.has(oldEdgeId)) {
             changes.deletedEdgeIds.push(oldEdgeId);
         }
     }
     for (const newEdge of newEdges) {
-        if (lastSavedEdgesMap.has(newEdge.id)) {
+        if (graph.edgesMap.has(newEdge.id)) {
             // Handle updating existing edges
-            const oldEdge: Edge = lastSavedEdgesMap.get(newEdge.id) as Edge;
+            const oldEdge: Edge = graph.edgesMap.get(newEdge.id) as Edge;
             if (oldEdge.source !== newEdge.source || oldEdge.target !== newEdge.target) {
                 changes.updatedEdges.push(newEdge);
             }
@@ -105,8 +140,8 @@ export function compareOldVsNewState(
     // --------------------------------------------------------------------------------------------------
     // Handle updated settings
     for (const [settingType, newSettingValue] of Object.entries(newSettingsObj)) {
-        if (Object.hasOwn(lastSavedSettingsObj, settingType)) {
-            if (lastSavedSettingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
+        if (Object.hasOwn(graph.settingsObj, settingType)) {
+            if (graph.settingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
                 changes.updatedSettings.push({ key: settingType, value: newSettingValue });
             }
         } else {

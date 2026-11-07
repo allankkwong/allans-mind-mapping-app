@@ -6,7 +6,7 @@ import { CurrentStatus } from "@/types/currentStatus.ts";
 import { PlanningAppState } from "./store.ts";
 import { Command } from "./Command.ts";
 import { Direction } from "@/types/direction.ts";
-import { createWorkItemEdge } from "@/types/WorkItemEdge.ts";
+import { createWorkItemEdge } from "@/types/workItemEdge.ts";
 
 export class AddConnectedToNodeCommand implements Command {
     // #childNodeId: string;

@@ -28,6 +28,8 @@ export function configureGraphElements(
     direction: Direction,
     isApplyLayout: boolean,
 ) {
+    // TODO: when re-positioning elements, make them follow the initial left to right ordering
+
     const isHorizontal: boolean = direction === Direction.LR;
 
     if (isApplyLayout) {

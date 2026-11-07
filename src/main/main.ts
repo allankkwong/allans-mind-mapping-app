@@ -4,7 +4,7 @@ import path from "node:path";
 import started from "electron-squirrel-startup";
 
 import { getData } from "./db/getData.ts";
-import { saveData } from "./db/saveData.ts";
+import { saveData } from "./db/database-operations/saveData.ts";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
