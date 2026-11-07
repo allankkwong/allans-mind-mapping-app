@@ -28,7 +28,6 @@ import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import type { SaveDataVariables } from "@/types/saveDataVariables.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
-import { LeftSidebarProvider } from "./LeftSidebarProvider.tsx";
 
 async function fetchFromDataBase(): Promise<GetDataReturnType> {
     // TODO: add error handling
@@ -484,9 +483,6 @@ export function Flow() {
                     fitView
                     colorMode="system"
                 >
-                    <Panel position="top-left">
-                        <LeftSidebarProvider />
-                    </Panel>
                     <Panel position="top-right">
                         <SettingsDrawer />
                     </Panel>

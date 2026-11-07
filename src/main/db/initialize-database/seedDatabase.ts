@@ -80,13 +80,5 @@ export function seedDatabase() {
         settingsObj[setting.key as keyof SettingsObj] = setting.value;
     }
 
-    const newGraphObj = {
-        graphName: "",
-        nodesMap: new Map<string, WorkItemNode>(),
-        edgesMap: new Map<string, Edge>(),
-        settingsObj: settingsObj as SettingsObj,
-    };
-    lastSavedGraphsMap.set(graph1Id, newGraphObj);
-
     updateLastSavedState(graph1Id, graph.name, nodes, edges, settingsObj as SettingsObj);
 }

@@ -14,7 +14,7 @@ import {
 } from "@/types/schema.ts";
 import { Edge } from "@xyflow/react";
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
-import { updateLastSavedState } from "@/main/lastSavedState.ts";
+import { lastSavedGraphsMap, updateLastSavedState } from "@/main/lastSavedState.ts";
 
 /**
  * This function does the following:
@@ -41,6 +41,7 @@ export async function getData(_event: IpcMainInvokeEvent, graphId: string): Prom
     }
 
     // --------------------------------------------------------------------------------------------------
+
     updateLastSavedState(graphId, graph.name, nodes, edges, settingsObj as SettingsObj);
 
     // TODO: Change return value to return a promise which rejects when something failed

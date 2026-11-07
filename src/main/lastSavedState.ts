@@ -20,6 +20,14 @@ export type GraphContent = {
  */
 export const lastSavedGraphsMap = new Map<string, GraphContent>();
 
+/**
+ * This function updates lastSavedGraphsMap
+ * @param graphId
+ * @param newGraphName
+ * @param newNodes
+ * @param newEdges
+ * @param newSettingsObj
+ */
 export function updateLastSavedState(
     graphId: string,
     newGraphName: string,
@@ -27,16 +35,42 @@ export function updateLastSavedState(
     newEdges: Edge[],
     newSettingsObj: SettingsObj,
 ): void {
-    const graph = lastSavedGraphsMap.get(graphId) as GraphContent;
+    let graph: GraphContent | undefined = lastSavedGraphsMap.get(graphId);
 
-    graph.graphName = newGraphName;
-    for (const node of newNodes) {
-        graph.nodesMap.set(node.id, node);
+    if (graph === undefined) {
+        // if graph cannot be found in lastSavedGraphsMap, we create a new graph object and add to it
+        // Examples:
+        // - seedDatabase(): always cannot be found because we are starting from clean slate
+        // - getData(): cannot be found unless we deleted the database before starting the app (seedDatabase() already created the graph)
+        // - saveData(): cannot be found if user created a new graph then saved
+        const nodesMap = new Map<string, WorkItemNode>();
+        for (const node of newNodes) {
+            nodesMap.set(node.id, node);
+        }
+
+        const edgesMap = new Map<string, Edge>();
+        for (const edge of newEdges) {
+            edgesMap.set(edge.id, edge);
+        }
+
+        graph = {
+            graphName: newGraphName,
+            nodesMap: new Map<string, WorkItemNode>(),
+            edgesMap: new Map<string, Edge>(),
+            settingsObj: newSettingsObj,
+        };
+
+        lastSavedGraphsMap.set(graphId, graph);
+    } else {
+        graph.graphName = newGraphName;
+        for (const node of newNodes) {
+            graph.nodesMap.set(node.id, node);
+        }
+        for (const edge of newEdges) {
+            graph.edgesMap.set(edge.id, edge);
+        }
+        Object.assign(graph.settingsObj, newSettingsObj);
     }
-    for (const edge of newEdges) {
-        graph.edgesMap.set(edge.id, edge);
-    }
-    Object.assign(graph.settingsObj, newSettingsObj);
 }
 
 export type StateChange = {

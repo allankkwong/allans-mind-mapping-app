@@ -33,15 +33,6 @@ export async function saveData(
 
     // If the graph is newly created (does not exist in the previous save), add it to graphsMap
     let isNewGraph: boolean = !lastSavedGraphsMap.has(graphId);
-    if (isNewGraph) {
-        const newGraphObj = {
-            graphName: "",
-            nodesMap: new Map<string, WorkItemNode>(),
-            edgesMap: new Map<string, Edge>(),
-            settingsObj: newSettingsObj,
-        };
-        lastSavedGraphsMap.set(graphId, newGraphObj);
-    }
 
     // compare old vs. new
     const changesSinceLastSave: StateChange = compareOldVsNewState(
