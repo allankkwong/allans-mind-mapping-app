@@ -58,7 +58,7 @@ export function createTables() {
         FOREIGN KEY (source)
             REFERENCES items(id),
         FOREIGN KEY (target)
-            REFERENCES items(id))
+            REFERENCES items(id),
         FOREIGN KEY (graphId)
             REFERENCES graphs(id))
         `,

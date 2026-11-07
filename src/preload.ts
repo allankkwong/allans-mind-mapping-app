@@ -5,12 +5,18 @@ import { SettingsObj } from "@/types/schema.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 contextBridge.exposeInMainWorld("electronAPI", {
-    getData(): Promise<GetDataReturnType> {
-        return ipcRenderer.invoke("getData");
+    getData(graphId: string): Promise<GetDataReturnType> {
+        return ipcRenderer.invoke("getData", graphId);
     },
 
-    saveData(newNodes: WorkItemNode[], newEdges: Edge[], newSettingsObj: SettingsObj): Promise<boolean> {
-        return ipcRenderer.invoke("saveData", newNodes, newEdges, newSettingsObj);
+    saveData(
+        graphId: string,
+        newGraphName: string,
+        newNodes: WorkItemNode[],
+        newEdges: Edge[],
+        newSettingsObj: SettingsObj,
+    ): Promise<boolean> {
+        return ipcRenderer.invoke("saveData", graphId, newGraphName, newNodes, newEdges, newSettingsObj);
     },
 
     onBeforeQuit(listenerFunction: () => void): () => void {

@@ -14,27 +14,29 @@ export const db = new Database(dbPath);
 
 db.pragma("journal_mode = WAL");
 
-// const allTablesExist = isTablesExist(["graphs", "items", "parentChildRelationships", "settings"]);
+const allTablesExist = isTablesExist(["graphs", "items", "parentChildRelationships", "settings"]);
 
 createTables();
 export const sqlStatements = createReusableSqlStatements();
-seedDatabase();
+if (!allTablesExist) {
+    seedDatabase();
+}
 
 // Check whether the table already exists
-// function isTablesExist(tables: string[]): boolean {
-//     for (const table of tables) {
-//         const tableExist = db
-//             .prepare(
-//                 `
-//                 SELECT name
-//                 FROM sqlite_master
-//                 WHERE type = 'table' AND name = ?
-//             `,
-//             )
-//             .get(table);
-//         if (!tableExist) {
-//             return false;
-//         }
-//     }
-//     return true;
-// }
+function isTablesExist(tables: string[]): boolean {
+    for (const table of tables) {
+        const tableExist = db
+            .prepare(
+                `
+                SELECT name
+                FROM sqlite_master
+                WHERE type = 'table' AND name = ?
+            `,
+            )
+            .get(table);
+        if (!tableExist) {
+            return false;
+        }
+    }
+    return true;
+}

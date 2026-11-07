@@ -38,7 +38,7 @@ export function createReusableSqlStatements() {
         deleteGraphsStmt: db.prepare("DELETE FROM graphs WHERE id = ?"),
 
         selectItemsStmt: db.prepare("SELECT id, label, notes, currentStatus FROM items WHERE graphId = ?"),
-        selectEdgesStmt: db.prepare("SELECT * FROM parentChildRelationships WHERE graphId = ?"),
+        selectEdgesStmt: db.prepare("SELECT id, source, target FROM parentChildRelationships WHERE graphId = ?"),
         selectGraphsStmt: db.prepare("SELECT id, name FROM graphs WHERE id = ?"),
     };
 }

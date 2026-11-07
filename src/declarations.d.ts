@@ -6,8 +6,14 @@ import { SettingsObj } from "@/types/schema.ts";
 declare module "*.css";
 
 export interface IElectronAPI {
-    getData: () => Promise<GetDataReturnType>;
-    saveData: (newNodes: WorkItemNode[], newEdges: Edge[], newSettingsObj: SettingsObj) => Promise<boolean>;
+    getData: (graphId: string) => Promise<GetDataReturnType>;
+    saveData: (
+        graphId: string,
+        newGraphName: string,
+        newNodes: WorkItemNode[],
+        newEdges: Edge[],
+        newSettingsObj: SettingsObj,
+    ) => Promise<boolean>;
     onBeforeQuit: (listenerFunction: () => void) => () => void;
     quitApp: () => void;
 }

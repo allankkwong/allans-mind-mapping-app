@@ -16,6 +16,7 @@ import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
+import { v7 as uuidv7 } from "uuid";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
@@ -27,16 +28,29 @@ import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import type { SaveDataVariables } from "@/types/saveDataVariables.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
+import { LeftSidebarProvider } from "./LeftSidebarProvider.tsx";
 
 async function fetchFromDataBase(): Promise<GetDataReturnType> {
     // TODO: add error handling
-    return await window.electronAPI.getData();
+    return await window.electronAPI.getData(
+        uuidv7({
+            msecs: 0,
+            random: new Uint8Array(16).fill(0),
+            seq: 0,
+        }),
+    );
 }
 export let unSavedChangesExists = {
     status: false,
 };
 async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
     const response: boolean = await window.electronAPI.saveData(
+        uuidv7({
+            msecs: 0,
+            random: new Uint8Array(16).fill(0),
+            seq: 0,
+        }),
+        "Graph 1",
         variables.nodes,
         variables.edges,
         variables.settingsObj,
@@ -470,12 +484,14 @@ export function Flow() {
                     fitView
                     colorMode="system"
                 >
+                    <Panel position="top-left">
+                        <LeftSidebarProvider />
+                    </Panel>
                     <Panel position="top-right">
                         <SettingsDrawer />
                     </Panel>
                     <Background />
                     {menu && <WorkItemContextMenu {...menu} />}
-                    {/* <AddTaskIcon /> */}
                 </ReactFlow>
             </div>
             {/* <SettingsDrawer /> */}

@@ -14,7 +14,7 @@ import {
 } from "@/types/schema.ts";
 import { Edge } from "@xyflow/react";
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
-import { GraphContent, lastSavedGraphsMap, updateLastSavedState } from "@/main/lastSavedState.ts";
+import { updateLastSavedState } from "@/main/lastSavedState.ts";
 
 /**
  * This function does the following:
@@ -31,46 +31,17 @@ import { GraphContent, lastSavedGraphsMap, updateLastSavedState } from "@/main/l
 export async function getData(_event: IpcMainInvokeEvent, graphId: string): Promise<GetDataReturnType> {
     // TODO: split function into different layers/services for easier testing
 
-    const graph = sqlStatements.selectGraphsStmt.get(graphId);
-    GraphSchemaDB.parse(graph);
-    const assertedGraph = graph as GraphDB;
-
-    // --------------------------------------------------------------------------------------------------
-    const nodes: WorkItemNode[] = sqlStatements.selectItemsStmt.all(graphId).map((item) => {
-        WorkItemSchemaDB.parse(item);
-        const assertedWorkItem = item as WorkItemDB;
-
-        return createWorkItemNode(
-            assertedWorkItem.id,
-            createNewDataObj(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
-        );
-    });
-
-    // --------------------------------------------------------------------------------------------------
-    const edges: Edge[] = sqlStatements.selectEdgesStmt.all(graphId).map((pcr) => {
-        ParentChildRelationshipSchemaDB.parse(pcr);
-        const assertedParentChildRelationship = pcr as ParentChildRelationshipDB;
-
-        return createWorkItemEdge(
-            assertedParentChildRelationship.id,
-            assertedParentChildRelationship.source,
-            assertedParentChildRelationship.target,
-        );
-    });
-
-    // --------------------------------------------------------------------------------------------------
-    const settingsArr = db
-        .prepare("SELECT * FROM settings")
-        .all()
-        .map((setting) => SettingsSchemaDB.parse(setting));
-
+    const graph = getGraphFromDb(graphId);
+    const nodes = getNodesFromDb(graphId);
+    const edges = getEdgesFromDb(graphId);
+    const settingsArr = getSettingsFromDb();
     const settingsObj: Partial<SettingsObj> = {};
     for (const setting of settingsArr) {
         settingsObj[setting.key as keyof SettingsObj] = JSON.parse(setting.value);
     }
 
     // --------------------------------------------------------------------------------------------------
-    updateLastSavedState(graphId, assertedGraph.name, nodes, edges, settingsObj as SettingsObj);
+    updateLastSavedState(graphId, graph.name, nodes, edges, settingsObj as SettingsObj);
 
     // TODO: Change return value to return a promise which rejects when something failed
     return {
@@ -78,4 +49,57 @@ export async function getData(_event: IpcMainInvokeEvent, graphId: string): Prom
         edges: edges,
         settings: settingsObj as SettingsObj,
     };
+}
+
+function getGraphFromDb(graphId: string) {
+    try {
+        const graph = sqlStatements.selectGraphsStmt.get(graphId);
+        return GraphSchemaDB.parse(graph);
+    } catch (e) {
+        console.error("ERROR: Error occured while reading from graphs table.\n", e);
+    }
+}
+
+function getNodesFromDb(graphId: string) {
+    try {
+        const nodes: WorkItemNode[] = sqlStatements.selectItemsStmt.all(graphId).map((item) => {
+            const assertedWorkItem = WorkItemSchemaDB.parse(item);
+
+            return createWorkItemNode(
+                assertedWorkItem.id,
+                createNewDataObj(assertedWorkItem.label, assertedWorkItem.notes, assertedWorkItem.currentStatus),
+            );
+        });
+        return nodes;
+    } catch (e) {
+        console.error("ERROR: Error occured while reading from nodes table.\n", e);
+    }
+}
+
+function getEdgesFromDb(graphId: string) {
+    try {
+        const edges: Edge[] = sqlStatements.selectEdgesStmt.all(graphId).map((pcr) => {
+            const assertedParentChildRelationship = ParentChildRelationshipSchemaDB.parse(pcr);
+
+            return createWorkItemEdge(
+                assertedParentChildRelationship.id,
+                assertedParentChildRelationship.source,
+                assertedParentChildRelationship.target,
+            );
+        });
+        return edges;
+    } catch (e) {
+        console.error("ERROR: Error occured while reading from parentChildRelationship table.\n", e);
+    }
+}
+
+function getSettingsFromDb() {
+    try {
+        return db
+            .prepare("SELECT * FROM settings")
+            .all()
+            .map((setting) => SettingsSchemaDB.parse(setting));
+    } catch (e) {
+        console.error("ERROR: Error occured while reading from graphs table.\n", e);
+    }
 }

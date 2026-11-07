@@ -1,19 +1,23 @@
-import { type XYPosition } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { sqlStatements } from "../db.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj, Setting } from "@/types/schema.ts";
-import { updateLastSavedState } from "@/main/lastSavedState.ts";
+import { lastSavedGraphsMap, updateLastSavedState } from "@/main/lastSavedState.ts";
 import { Direction } from "@/types/direction.ts";
 import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { Edge } from "@xyflow/react";
 
 export function seedDatabase() {
     // seed database
 
     // graphs
-    const graph1Id: string = uuidv7();
+    const graph1Id: string = uuidv7({
+        msecs: 0,
+        random: new Uint8Array(16).fill(0),
+        seq: 0,
+    });
     const graph = { id: graph1Id, name: "Graph 1" };
     try {
         sqlStatements.insertGraphsStmt.run(graph.id, graph.name);
@@ -22,7 +26,6 @@ export function seedDatabase() {
     }
 
     // items
-    const position: XYPosition = { x: 0, y: 0 };
     const loseWeightId: string = uuidv7();
     const exerciseId: string = uuidv7();
     const onDietId: string = uuidv7();
@@ -76,5 +79,14 @@ export function seedDatabase() {
     for (const setting of settings) {
         settingsObj[setting.key as keyof SettingsObj] = setting.value;
     }
+
+    const newGraphObj = {
+        graphName: "",
+        nodesMap: new Map<string, WorkItemNode>(),
+        edgesMap: new Map<string, Edge>(),
+        settingsObj: settingsObj as SettingsObj,
+    };
+    lastSavedGraphsMap.set(graph1Id, newGraphObj);
+
     updateLastSavedState(graph1Id, graph.name, nodes, edges, settingsObj as SettingsObj);
 }
