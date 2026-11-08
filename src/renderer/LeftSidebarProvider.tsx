@@ -1,8 +1,9 @@
 import { LeftSidebar } from "./LeftSidebar";
+import { type Graph } from "@/types/schema.ts";
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
-export function LeftSidebarProvider() {
+export function LeftSidebarProvider({ graphs }: { graphs: Graph[] }) {
     return (
         <div className="dark">
             <SidebarProvider
@@ -14,7 +15,7 @@ export function LeftSidebarProvider() {
                     } as React.CSSProperties
                 }
             >
-                <LeftSidebar />
+                <LeftSidebar graphs={graphs} />
                 <SidebarTrigger className="text-white" />
                 {/* <SidebarInset className="min-h-screen bg-[#0b0b0b]">
                     <header className="flex h-14 items-center px-4">

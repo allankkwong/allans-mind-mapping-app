@@ -3,11 +3,10 @@ import { v7 as uuidv7 } from "uuid";
 import { sqlStatements } from "../db.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj, Setting } from "@/types/schema.ts";
-import { lastSavedGraphsMap, updateLastSavedState } from "@/main/lastSavedState.ts";
+import { updateLastSavedState } from "@/main/lastSavedState.ts";
 import { Direction } from "@/types/direction.ts";
 import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
-import { Edge } from "@xyflow/react";
 
 export function seedDatabase() {
     // seed database

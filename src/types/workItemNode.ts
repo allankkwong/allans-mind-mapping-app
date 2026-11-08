@@ -1,6 +1,5 @@
-import { Node, Position, XYPosition } from "@xyflow/react";
+import { Node, type XYPosition } from "@xyflow/react";
 import { CurrentStatus } from "@/types/currentStatus";
-import { Direction } from "@/types/direction.ts";
 
 export type WorkItemNodeData = {
     label: string;

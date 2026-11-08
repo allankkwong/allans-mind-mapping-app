@@ -1,8 +1,9 @@
-import { PlanningAppState } from "./store.ts";
-import { Command } from "./Command.ts";
-import { type Edge, MarkerType } from "@xyflow/react";
+import { type Edge } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
+
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { Command } from "./Command.ts";
+import { type GraphData } from "@/types/graphData.ts";
 
 export class AddEdgeCommand implements Command {
     #id: string;
@@ -15,12 +16,12 @@ export class AddEdgeCommand implements Command {
         this.#target = targetId;
     }
 
-    doIt(state: PlanningAppState): void {
+    doIt(graph: GraphData): void {
         const newEdge: Edge = createWorkItemEdge(this.#id, this.#source, this.#target);
-        state.edges = [...state.edges, newEdge];
+        graph.edges = [...graph.edges, newEdge];
     }
 
-    undo(state: PlanningAppState): void {
-        state.edges = state.edges.filter((edge) => edge.id !== this.#id);
+    undo(graph: GraphData): void {
+        graph.edges = graph.edges.filter((edge) => edge.id !== this.#id);
     }
 }

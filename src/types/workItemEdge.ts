@@ -1,4 +1,4 @@
-import { MarkerType, EdgeMarker, Edge } from "@xyflow/react";
+import { MarkerType, Edge } from "@xyflow/react";
 
 export function createWorkItemEdge(id: string, source: string, target: string): Edge {
     return {

@@ -1,7 +1,7 @@
 import { Edge } from "@xyflow/react";
 
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { PlanningAppState } from "./store.ts";
+import { type GraphData } from "@/types/graphData.ts";
 import { Command } from "./Command.ts";
 
 export class DeleteNodesCommand implements Command {
@@ -13,10 +13,10 @@ export class DeleteNodesCommand implements Command {
         this.#nodeIds = nodeIds;
     }
 
-    doIt(state: PlanningAppState): void {
+    doIt(graph: GraphData): void {
         // Delete nodes
         const nodesMap = new Map<string, WorkItemNode>();
-        for (const node of state.nodes) {
+        for (const node of graph.nodes) {
             nodesMap.set(node.id, node);
         }
         // perform deletion for each nodeIds
@@ -24,21 +24,21 @@ export class DeleteNodesCommand implements Command {
             this.#deletedNodes.push(nodesMap.get(nodeId)!); // store in this.deletedNodes for use during undo
             nodesMap.delete(nodeId);
         }
-        state.nodes = Array.from(nodesMap.values());
+        graph.nodes = Array.from(nodesMap.values());
 
         // Delete edges
-        const edgesSet = new Set<Edge>(state.edges);
+        const edgesSet = new Set<Edge>(graph.edges);
         for (const edge of edgesSet) {
             if (this.#nodeIds.has(edge.source) || this.#nodeIds.has(edge.target)) {
                 this.#deletedEdges.push(edge); // store in this.deletedEdge for use during undo
                 edgesSet.delete(edge);
             }
         }
-        state.edges = Array.from(edgesSet);
+        graph.edges = Array.from(edgesSet);
     }
 
-    undo(state: PlanningAppState): void {
-        state.nodes = state.nodes.concat(this.#deletedNodes);
-        state.edges = state.edges.concat(this.#deletedEdges);
+    undo(graph: GraphData): void {
+        graph.nodes = graph.nodes.concat(this.#deletedNodes);
+        graph.edges = graph.edges.concat(this.#deletedEdges);
     }
 }

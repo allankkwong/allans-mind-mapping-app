@@ -1,4 +1,3 @@
-import * as React from "react";
 import {
     BookOpen,
     Bot,
@@ -6,6 +5,7 @@ import {
     ChevronRight,
     ChevronsUpDown,
     GalleryVerticalEnd,
+    Plus,
     Settings2,
     SquareTerminal,
 } from "lucide-react";
@@ -16,6 +16,7 @@ import {
     SidebarFooter,
     SidebarGroup,
     SidebarGroupLabel,
+    SidebarGroupAction,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
@@ -25,7 +26,9 @@ import {
     SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 
-export function LeftSidebar() {
+import { type Graph } from "@/types/schema.ts";
+
+export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
     return (
         <Sidebar collapsible="offcanvas" className="border-r">
             {/* Workspace header */}
@@ -52,14 +55,19 @@ export function LeftSidebar() {
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
-
+                    <SidebarGroupAction onClick={}>
+                        <Plus /> <span className="sr-only">Add Project</span>
+                    </SidebarGroupAction>
                     <SidebarMenu>
-                        {/* Models */}
-                        <SidebarMenuItem>
-                            <SidebarMenuButton tooltip="Models" render={<a href="#models" />}>
-                                <span>Models</span>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
+                        {graphs.map((graph) => {
+                            return (
+                                <SidebarMenuItem key={graph.id}>
+                                    <SidebarMenuButton tooltip="Models" render={<a href="#models" />}>
+                                        <span>{graph.name}</span>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            );
+                        })}
                     </SidebarMenu>
                 </SidebarGroup>
             </SidebarContent>

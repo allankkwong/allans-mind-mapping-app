@@ -1,7 +1,7 @@
 import { Edge } from "@xyflow/react";
 
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { PlanningAppState } from "./store.ts";
+import { type GraphData } from "@/types/graphData.ts";
 import { Command } from "./Command.ts";
 
 export class DeleteNodeCommand implements Command {
@@ -13,30 +13,30 @@ export class DeleteNodeCommand implements Command {
         this.#nodeId = nodeId;
     }
 
-    doIt(state: PlanningAppState): void {
+    doIt(graph: GraphData): void {
         const remainingNodes: WorkItemNode[] = [];
-        for (const node of state.nodes) {
+        for (const node of graph.nodes) {
             if (node.id === this.#nodeId) {
                 this.#deletedNode = node;
             } else {
                 remainingNodes.push(node);
             }
         }
-        state.nodes = remainingNodes;
+        graph.nodes = remainingNodes;
 
         const remainingEdges: Edge[] = [];
-        for (const edge of state.edges) {
+        for (const edge of graph.edges) {
             if (edge.source === this.#nodeId || edge.target === this.#nodeId) {
                 this.#deletedEdges.push(edge);
             } else {
                 remainingEdges.push(edge);
             }
         }
-        state.edges = remainingEdges;
+        graph.edges = remainingEdges;
     }
 
-    undo(state: PlanningAppState): void {
-        state.nodes = state.nodes.concat(this.#deletedNode!);
-        state.edges = state.edges.concat(this.#deletedEdges);
+    undo(graph: GraphData): void {
+        graph.nodes = graph.nodes.concat(this.#deletedNode!);
+        graph.edges = graph.edges.concat(this.#deletedEdges);
     }
 }

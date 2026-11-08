@@ -1,28 +1,36 @@
-import { PlanningAppState } from "./store.ts";
+import { type XYPosition } from "@xyflow/react";
+
+import { type GraphData } from "@/types/graphData.ts";
 import { Command } from "./Command.ts";
 
 export class MoveNodeCommand implements Command {
-    constructor(
-        private nodeId: string,
-        private oldPosition: { x: number; y: number },
-        private newPosition: { x: number; y: number },
-    ) {}
+    #nodeId: string;
+    #oldPosition: XYPosition;
+    #newPosition: XYPosition;
 
-    doIt(state: PlanningAppState): PlanningAppState {
-        return {
-            ...state,
-            nodes: state.nodes.map((node) =>
-                node.id === this.nodeId ? { ...node, position: this.newPosition } : node,
-            ),
-        };
+    constructor(nodeId: string, oldPosition: XYPosition, newPosition: XYPosition) {
+        this.#nodeId = nodeId;
+        this.#oldPosition = oldPosition;
+        this.#newPosition = newPosition;
     }
 
-    undo(state: PlanningAppState): PlanningAppState {
-        return {
-            ...state,
-            nodes: state.nodes.map((node) =>
-                node.id === this.nodeId ? { ...node, position: this.oldPosition } : node,
-            ),
-        };
+    doIt(graph: GraphData): void {
+        graph.nodes = graph.nodes.map((node) => {
+            if (node.id === this.#nodeId) {
+                return { ...node, position: this.#newPosition };
+            } else {
+                return node;
+            }
+        });
+    }
+
+    undo(graph: GraphData): void {
+        graph.nodes = graph.nodes.map((node) => {
+            if (node.id === this.#nodeId) {
+                return { ...node, position: this.#oldPosition };
+            } else {
+                return node;
+            }
+        });
     }
 }

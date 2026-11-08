@@ -5,6 +5,7 @@ import started from "electron-squirrel-startup";
 
 import { getData } from "@/main/db/database-operations/getData.ts";
 import { saveData } from "@/main/db/database-operations/saveData.ts";
+import { getAllGraphTitles } from "./db/database-operations/getAllGraphTitles";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -49,6 +50,7 @@ app.whenReady().then(() => {
 
     ipcMain.handle("getData", getData);
     ipcMain.handle("saveData", saveData);
+    ipcMain.handle("getAllGraphTitles", getAllGraphTitles);
 
     createWindow();
 

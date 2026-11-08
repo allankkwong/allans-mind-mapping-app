@@ -1,6 +1,6 @@
-import { PlanningAppState } from "./store.ts";
+import { type GraphData } from "@/types/graphData.ts";
 
 export interface Command {
-    doIt: (state: PlanningAppState) => void;
-    undo: (state: PlanningAppState) => void;
+    doIt: (graph: GraphData) => void;
+    undo: (graph: GraphData) => void;
 }

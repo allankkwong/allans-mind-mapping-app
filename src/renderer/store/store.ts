@@ -10,6 +10,7 @@ import {
     InternalNode,
 } from "@xyflow/react";
 import { create } from "zustand";
+import { v7 as uuidv7 } from "uuid";
 
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
@@ -24,14 +25,22 @@ import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj } from "@/types/schema.ts";
 import { unSavedChangesExists } from "@/renderer/Flow.tsx";
+import { Graph } from "@/types/schema.ts";
+import { type GraphData } from "@/types/graphData.ts";
+import { getActiveGraphFromStore } from "./getGraphFromStore.ts";
 
 export type PlanningAppState = {
-    nodes: WorkItemNode[];
-    edges: Edge[];
-    undoStack: Command[];
-    redoStack: Command[];
+    activeGraphId: string | null;
+    graphs: Graph[];
+    graphCache: Map<string, GraphData>;
+    // nodes: WorkItemNode[];
+    // edges: Edge[];
+    // undoStack: Command[];
+    // redoStack: Command[];
     settings: SettingsObj;
     setSettings: (settings: SettingsObj) => void;
+    createNewGraph: () => void;
+    setGraphsInStore: (graphData: GraphData) => void;
     executeCommand: (command: Command) => void;
     undo: () => void;
     redo: () => void;
@@ -48,10 +57,13 @@ export type PlanningAppState = {
 
 export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
     return {
-        nodes: [],
-        edges: [],
-        undoStack: [],
-        redoStack: [],
+        activeGraphId: null,
+        graphs: [],
+        graphCache: new Map<string, GraphData>(),
+        // nodes: [],
+        // edges: [],
+        // undoStack: [],
+        // redoStack: [],
         settings: {
             // will be overwritten after fetching user preferences from main process
             isApplyColor: false,
@@ -61,80 +73,105 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         setSettings(settings: SettingsObj): void {
             get().settings = settings;
         },
+        createNewGraph(title: string): void {
+            const graphId = uuidv7();
+            set((state) => ({
+                graphs: [...state.graphs, { id: graphId, name: title }],
+                graphCache: new Map(state.graphCache).set(graphId, {
+                    nodes: [],
+                    edges: [],
+                    undoStack: [],
+                    redoStack: [],
+                }),
+            }));
+        },
+        setGraphsInStore(graphData: GraphData) {
+            set((state) => {
+                if (state.activeGraphId === null) {
+                    throw new Error("ERROR in setGraphsInStore(): None of the graphs in app are currently active.");
+                }
+
+                const nextGraphCache = new Map<string, GraphData>(state.graphCache);
+                nextGraphCache.set(state.activeGraphId, graphData);
+                return { graphCache: nextGraphCache };
+            });
+        },
+
         executeCommand(command): void {
             unSavedChangesExists.status = true;
 
             const state = get();
-            command.doIt(state);
+            const graph = getActiveGraphFromStore(state);
+            command.doIt(graph);
             // console.log("state after executeCommand:", state);
 
-            const layoutedNodesEdges = configureGraphElements(
-                state.nodes,
-                state.edges,
+            let newNodes = configureGraphElements(
+                graph.nodes,
+                graph.edges,
                 state.settings.direction,
                 state.settings.isAutoLayout,
             );
-            let newNodes = layoutedNodesEdges.nodes;
-            const newEdges = layoutedNodesEdges.edges;
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
             // console.log("nodes:", newNodes);
             // console.log("edges:", newEdges);
-            set((current) => ({
-                nodes: [...newNodes],
-                edges: [...newEdges],
-                undoStack: [...current.undoStack, command], // push the command to the undoStack
+
+            state.setGraphsInStore({
+                nodes: newNodes,
+                edges: graph.edges, // TODO: do i need to include edges here
+                undoStack: [...graph.undoStack, command], // push the command to the undoStack
                 redoStack: [], // wipes out redoStack after user performs a new action
-            }));
+            });
         },
         undo(): void {
             const state = get();
-            if (state.undoStack.length === 0) {
+            const graph = getActiveGraphFromStore(state);
+
+            if (graph.undoStack.length === 0) {
                 return;
             }
-            const command = state.undoStack[state.undoStack.length - 1];
-            command.undo(state);
-            console.log("stateAfterUndo:", state);
+            const command = graph.undoStack[graph.undoStack.length - 1];
+            command.undo(graph);
+            // console.log("stateAfterUndo:", graph);
 
-            const layoutedNodesEdges = configureGraphElements(
-                state.nodes,
-                state.edges,
+            let newNodes = configureGraphElements(
+                graph.nodes,
+                graph.edges,
                 state.settings.direction,
                 state.settings.isAutoLayout,
             );
-            let newNodes = layoutedNodesEdges.nodes;
-            const newEdges = layoutedNodesEdges.edges;
+
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            set((current) => ({
-                nodes: [...newNodes],
-                edges: [...newEdges],
-                undoStack: current.undoStack.slice(0, -1),
-                redoStack: [...current.redoStack, command],
-            }));
+            state.setGraphsInStore({
+                nodes: newNodes,
+                edges: graph.edges,
+                undoStack: graph.undoStack.slice(0, -1), // push the command to the undoStack
+                redoStack: [...graph.redoStack, command], // wipes out redoStack after user performs a new action
+            });
         },
         redo(): void {
             const state = get();
-            if (state.redoStack.length === 0) {
+            const graph = getActiveGraphFromStore(state);
+
+            if (graph.redoStack.length === 0) {
                 return;
             }
-            const command = state.redoStack[state.redoStack.length - 1];
-            command.doIt(state);
-            console.log("stateAfterRedo:", state);
+            const command = graph.redoStack[graph.redoStack.length - 1];
+            command.doIt(graph);
+            // console.log("stateAfterRedo:", state);
 
-            const layoutedNodesEdges = configureGraphElements(
-                state.nodes,
-                state.edges,
+            let newNodes = configureGraphElements(
+                graph.nodes,
+                graph.edges,
                 state.settings.direction,
                 state.settings.isAutoLayout,
             );
-            let newNodes = layoutedNodesEdges.nodes;
-            const newEdges = layoutedNodesEdges.edges;
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            set((current) => ({
-                nodes: [...newNodes],
-                edges: [...newEdges],
-                undoStack: [...current.undoStack, command],
-                redoStack: current.redoStack.slice(0, -1),
-            }));
+            state.setGraphsInStore({
+                nodes: newNodes,
+                edges: graph.edges,
+                undoStack: [...graph.undoStack, command], // push the command to the undoStack
+                redoStack: graph.redoStack.slice(0, -1), // wipes out redoStack after user performs a new action
+            });
         },
         /**
          * Repositions all nodes and edges in the graph by applying the dagre algorithm.
@@ -142,28 +179,39 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
          */
         updateLayout(): void {
             const state = get();
+            const graph = getActiveGraphFromStore(state);
 
-            const layoutedNodesEdges = configureGraphElements(state.nodes, state.edges, state.settings.direction, true);
-            let newNodes = layoutedNodesEdges.nodes;
-            const newEdges = layoutedNodesEdges.edges;
+            let newNodes = configureGraphElements(graph.nodes, graph.edges, state.settings.direction, true);
 
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            console.log("newNodes:", newNodes);
-            console.log("newEdges:", newEdges);
-            set((current) => ({
-                nodes: [...newNodes],
-                edges: [...newEdges],
-                settings: { ...current.settings },
+            state.setGraphsInStore({
+                nodes: newNodes,
+                edges: graph.edges,
+                undoStack: graph.undoStack,
+                redoStack: graph.redoStack,
+            });
+            set((state) => ({
+                settings: state.settings,
             }));
         },
         onNodesChange(changes: NodeChange<WorkItemNode>[]): void {
-            set({
-                nodes: applyNodeChanges<WorkItemNode>(changes, get().nodes),
+            const state = get();
+            const graph = getActiveGraphFromStore(state);
+            state.setGraphsInStore({
+                nodes: applyNodeChanges<WorkItemNode>(changes, graph.nodes),
+                edges: graph.edges,
+                undoStack: graph.undoStack,
+                redoStack: graph.redoStack,
             });
         },
         onEdgesChange(changes: EdgeChange[]): void {
-            set({
-                edges: applyEdgeChanges(changes, get().edges),
+            const state = get();
+            const graph = getActiveGraphFromStore(state);
+            state.setGraphsInStore({
+                nodes: graph.nodes,
+                edges: applyEdgeChanges(changes, graph.edges),
+                undoStack: graph.undoStack,
+                redoStack: graph.redoStack,
             });
         },
 

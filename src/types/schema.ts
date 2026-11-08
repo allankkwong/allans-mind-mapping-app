@@ -3,11 +3,11 @@ import { z } from "zod";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { Direction } from "@/types/direction.ts";
 
-export const GraphSchemaDB = z.strictObject({
+export const GraphSchema = z.strictObject({
     id: z.uuidv7(),
     name: z.string(),
 });
-export type GraphDB = z.infer<typeof GraphSchemaDB>;
+export type Graph = z.infer<typeof GraphSchema>;
 
 // TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({

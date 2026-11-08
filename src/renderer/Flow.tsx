@@ -29,7 +29,7 @@ import type { SaveDataVariables } from "@/types/saveDataVariables.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
 
-async function fetchFromDataBase(): Promise<GetDataReturnType> {
+async function fetchFromMainProcess(): Promise<GetDataReturnType> {
     // TODO: add error handling
     return await window.electronAPI.getData(
         uuidv7({
@@ -100,7 +100,7 @@ export function Flow() {
     // --------------------------------------------------------------------------------------------------
     // Fetching data from backend
     const { isPending, isError, data, error } = useQuery({
-        queryFn: fetchFromDataBase,
+        queryFn: fetchFromMainProcess,
         queryKey: ["itemEdges"],
     });
     useEffect(() => {

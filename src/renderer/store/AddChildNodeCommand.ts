@@ -1,11 +1,10 @@
-import { XYPosition, InternalNode, MarkerType, Edge } from "@xyflow/react";
+import { XYPosition, InternalNode, Edge } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
-import { WorkItemNode, WorkItemNodeData, createWorkItemNode, createNewDataObj } from "@/types/workItemNode.ts";
+import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { PlanningAppState } from "./store.ts";
+import { type GraphData } from "@/types/graphData.ts";
 import { Command } from "./Command.ts";
-import { Direction } from "@/types/direction.ts";
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
 
 export class AddConnectedToNodeCommand implements Command {
@@ -33,13 +32,13 @@ export class AddConnectedToNodeCommand implements Command {
         }
     }
 
-    doIt(state: PlanningAppState): void {
-        state.nodes = [...state.nodes, this.#newConnectedToNode];
-        state.edges = [...state.edges, this.#newEdge];
+    doIt(graph: GraphData): void {
+        graph.nodes = [...graph.nodes, this.#newConnectedToNode];
+        graph.edges = [...graph.edges, this.#newEdge];
     }
 
-    undo(state: PlanningAppState): void {
-        state.nodes = state.nodes.filter((node) => node.id !== this.#newConnectedToNode.id);
-        state.edges = state.edges.filter((edge) => edge.id !== this.#newEdge.id);
+    undo(graph: GraphData): void {
+        graph.nodes = graph.nodes.filter((node) => node.id !== this.#newConnectedToNode.id);
+        graph.edges = graph.edges.filter((edge) => edge.id !== this.#newEdge.id);
     }
 }

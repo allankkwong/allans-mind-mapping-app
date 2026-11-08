@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import { type Edge } from "@xyflow/react";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { SettingsObj } from "@/types/schema.ts";
+import { SettingsObj, type Graph } from "@/types/schema.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 contextBridge.exposeInMainWorld("electronAPI", {
@@ -17,6 +17,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
         newSettingsObj: SettingsObj,
     ): Promise<boolean> {
         return ipcRenderer.invoke("saveData", graphId, newGraphName, newNodes, newEdges, newSettingsObj);
+    },
+
+    getAllGraphTitles(): Promise<Graph[]> {
+        return ipcRenderer.invoke("getAllGraphTitles");
     },
 
     onBeforeQuit(listenerFunction: () => void): () => void {

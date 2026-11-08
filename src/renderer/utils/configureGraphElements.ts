@@ -20,14 +20,14 @@ import { dagreGraph } from "../Flow.tsx";
  * @param edges a list of edges
  * @param direction the current direction set by the user
  * @param isApplyLayout determines whether we want to reset the positions of the nodes and edge according to the dagre layout algorithm
- * @returns an object which has a list of nodes and edges with their respective positions
+ * @returns an object which has a list of nodes with their respective positions
  */
 export function configureGraphElements(
     nodes: WorkItemNode[],
     edges: Edge[],
     direction: Direction,
     isApplyLayout: boolean,
-) {
+): WorkItemNode[] {
     // TODO: when re-positioning elements, make them follow the initial left to right ordering
 
     const isHorizontal: boolean = direction === Direction.LR;
@@ -46,7 +46,7 @@ export function configureGraphElements(
 
         dagre.layout(dagreGraph);
 
-        const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
+        return nodes.map((node: WorkItemNode) => {
             const nodeWithPosition = dagreGraph.node(node.id);
             const newNode = {
                 ...node,
@@ -61,18 +61,14 @@ export function configureGraphElements(
             };
             return newNode;
         });
-
-        return { nodes: newNodes, edges: edges };
     } else {
-        const newNodes: WorkItemNode[] = nodes.map((node: WorkItemNode) => {
+        return nodes.map((node: WorkItemNode) => {
             return {
                 ...node,
                 targetPosition: isHorizontal ? Position.Left : Position.Top,
                 sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
             };
         });
-
-        return { nodes: newNodes, edges: edges };
     }
 }
 
