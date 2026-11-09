@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Background,
     ReactFlow,
@@ -81,7 +81,7 @@ export function Flow({ graphId }: FlowProps) {
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
-    const ref: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
+    const ref = useRef<HTMLDivElement | null>(null);
 
     // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
@@ -269,8 +269,8 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     const { screenToFlowPosition } = useReactFlow();
-    const connectingNodeId: RefObject<string | null> = useRef<string | null>(null);
-    const isFromTargetHandle: RefObject<boolean | null> = useRef<boolean | null>(null);
+    const connectingNodeId = useRef<string | null>(null);
+    const isFromTargetHandle = useRef<boolean | null>(null);
 
     /**
      *

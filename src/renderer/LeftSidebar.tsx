@@ -1,3 +1,4 @@
+import { useState, useRef } from "react";
 import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
@@ -10,19 +11,18 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { Input } from "@/components/ui/input";
 
 import { usePlanningAppStore } from "./store/store.ts";
-
 import { type Graph } from "@/types/schema.ts";
-import { useEffect, useState } from "react";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 
 export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
     const [isNamingNewGraph, setNamingNewGraph] = useState<boolean>(false);
-    // function handleClickAddGraphButton(): void {
-    //     setNamingNewGraph(true)
-    // }
+    const addGraphButtonRef = useRef<HTMLButtonElement | null>(null);
+
+    function handleClickAddGraphButton(): void {
+        setNamingNewGraph(true);
+    }
 
     function handleClickSwitchGraph(graphId: string): void {
         usePlanningAppStore.setState({ activeGraphId: graphId });
@@ -54,11 +54,18 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
-                    <SidebarGroupAction onClick={() => setNamingNewGraph(true)}>
+                    <SidebarGroupAction ref={addGraphButtonRef} onClick={handleClickAddGraphButton}>
                         <Plus /> <span className="sr-only">Add Project</span>
                     </SidebarGroupAction>
                     <SidebarMenu>
-                        {isNamingNewGraph && <GraphRenameInput graphs={graphs} setNamingNewGraph={setNamingNewGraph} />}
+                        {isNamingNewGraph && (
+                            <GraphRenameInput
+                                graphs={graphs}
+                                isNamingNewGraph={isNamingNewGraph}
+                                setNamingNewGraph={setNamingNewGraph}
+                                addGraphButtonRef={addGraphButtonRef}
+                            />
+                        )}
                         {graphs.map((graph) => {
                             return (
                                 <SidebarMenuItem key={graph.id}>
