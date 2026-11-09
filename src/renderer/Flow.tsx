@@ -124,13 +124,9 @@ export function Flow({ graphId }: FlowProps) {
         }
 
         const controller = new AbortController();
-        window.addEventListener("keydown", handleCtrlS, {
-            signal: controller.signal,
-        });
+        window.addEventListener("keydown", handleCtrlS, { signal: controller.signal });
 
-        return () => {
-            controller.abort();
-        };
+        return () => controller.abort();
     }, []);
 
     // --------------------------------------------------------------------------------------------------
@@ -156,13 +152,9 @@ export function Flow({ graphId }: FlowProps) {
         }
 
         const controller = new AbortController();
-        window.addEventListener("keydown", handlePressDeleteKey, {
-            signal: controller.signal,
-        });
+        window.addEventListener("keydown", handlePressDeleteKey, { signal: controller.signal });
 
-        return () => {
-            controller.abort();
-        };
+        return () => controller.abort();
     }, []);
 
     // --------------------------------------------------------------------------------------------------
@@ -197,13 +189,9 @@ export function Flow({ graphId }: FlowProps) {
         }
 
         const controller = new AbortController();
-        window.addEventListener("keydown", handlePressF5Key, {
-            signal: controller.signal,
-        });
+        window.addEventListener("keydown", handlePressF5Key, { signal: controller.signal });
 
-        return () => {
-            controller.abort();
-        };
+        return () => controller.abort();
     }, []);
 
     // --------------------------------------------------------------------------------------------------

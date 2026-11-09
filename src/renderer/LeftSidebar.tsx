@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { usePlanningAppStore } from "./store/store.ts";
 
 import { type Graph } from "@/types/schema.ts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 
 export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
@@ -23,6 +23,22 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
     // function handleClickAddGraphButton(): void {
     //     setNamingNewGraph(true)
     // }
+
+    useEffect(() => {
+        function handlePressEscapeKey(e: KeyboardEvent) {
+            if (isNamingNewGraph && (e.key === "Escape" || e.key === "Esc")) {
+                console.log("isNamingNewGraph:", isNamingNewGraph);
+                setNamingNewGraph(false);
+            }
+        }
+
+        const controller = new AbortController();
+        window.addEventListener("keydown", handlePressEscapeKey, { signal: controller.signal });
+
+        return () => controller.abort();
+        // We put isNamingNewGraph inside the dependency array so that when isNamingNewGraph is updated and LeftSidebar re-rendered,
+        // React re-registers the event listener with isNamingNewGraph set to the updated value
+    }, [isNamingNewGraph]);
 
     function handleClickSwitchGraph(graphId: string): void {
         usePlanningAppStore.setState({ activeGraphId: graphId });

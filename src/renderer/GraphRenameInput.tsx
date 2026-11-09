@@ -34,14 +34,11 @@ export function GraphRenameInput({ graphs }: GraphRenameInputProps) {
             onSubmit: formSchema,
         },
         onSubmit: ({ value }) => {
-            // TODO:
-            // 1. when user hits "Enter", create new graph
-            // 2. when user loses focus, also create new graph (how???)
             // TODO: Also handle case where user renames an existing graph
             usePlanningAppStore.getState().createNewGraph(value.title);
 
             // TODO:
-            // 2. create new row with <input> (text is empty)
+            // if user presses "escape" key: always cancel
             // if user clicks on outside:
             // - if graph title is empty: remove <input>
             // - else:
