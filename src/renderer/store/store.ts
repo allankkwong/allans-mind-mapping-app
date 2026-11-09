@@ -40,6 +40,8 @@ export type PlanningAppState = {
     settings: SettingsObj;
     setSettings: (settings: SettingsObj) => void;
     createNewGraph: (title: string) => void;
+    getGraphNameById: (graphId: string) => string | undefined;
+    renameGraph: (graphId: string, newName: string) => void;
     setGraphsInStore: (graphData: GraphData) => void;
     executeCommand: (command: Command) => void;
     undo: () => void;
@@ -83,6 +85,27 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                     undoStack: [],
                     redoStack: [],
                 }),
+            }));
+        },
+        getGraphNameById(graphId: string): string | undefined {
+            const graph = get().graphs.find((currentGraph) => currentGraph.id === graphId);
+            if (graph === undefined) {
+                return undefined;
+            } else {
+                return graph.name;
+            }
+        },
+        renameGraph(graphId: string, newName: string): void {
+            // const state = get();
+            set((state) => ({
+                graphs: state.graphs.map((currentGraph) =>
+                    currentGraph.id === graphId
+                        ? {
+                              ...currentGraph,
+                              name: newName,
+                          }
+                        : currentGraph,
+                ),
             }));
         },
         setGraphsInStore(graphData: GraphData) {
