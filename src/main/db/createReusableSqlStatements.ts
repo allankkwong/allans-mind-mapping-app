@@ -41,5 +41,6 @@ export function createReusableSqlStatements() {
         selectEdgesStmt: db.prepare("SELECT id, source, target FROM parentChildRelationships WHERE graphId = ?"),
         selectGraphStmt: db.prepare("SELECT id, name FROM graphs WHERE id = ?"),
         selectAllGraphsStmt: db.prepare("SELECT id, name FROM graphs"),
+        selectSettingsStmt: db.prepare("SELECT * FROM settings"),
     };
 }

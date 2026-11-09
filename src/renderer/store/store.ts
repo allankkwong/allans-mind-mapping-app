@@ -27,7 +27,7 @@ import { SettingsObj } from "@/types/schema.ts";
 import { unSavedChangesExists } from "@/renderer/Flow.tsx";
 import { Graph } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
-import { getActiveGraphFromStore } from "./getGraphFromStore.ts";
+import { getActiveGraphFromStore } from "./getActiveGraphFromStore.ts";
 
 export type PlanningAppState = {
     activeGraphId: string | null;

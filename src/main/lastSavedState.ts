@@ -1,24 +1,31 @@
 import type { WorkItemNode } from "@/types/workItemNode";
 import type { Edge } from "@xyflow/react";
 import { SettingsObj, Setting } from "@/types/schema.ts";
+import { Direction } from "@/types/direction.ts";
 
 export type GraphContent = {
     graphName: string;
     nodesMap: Map<string, WorkItemNode>;
     edgesMap: Map<string, Edge>;
-    settingsObj: SettingsObj;
+    // settingsObj: SettingsObj;
 };
 
 /**
  * graphsMap = {
  *      graphId: {
- * lastSavedGraphName: string;
+ *              lastSavedGraphName: string;
  *              lastSavedNodesMap: new Map<string, WorkItemNode>();
  *              lastSavedEdgesMap = new Map<string, Edge>();
- *              lastSavedSettingsObj: Partial<SettingsObj> = {};}
  *      }
  */
 export const lastSavedGraphsMap = new Map<string, GraphContent>();
+
+export let lastSavedSettingsObj: SettingsObj = {
+    // will be overwritten after fetching user preferences from main process
+    isApplyColor: false,
+    isAutoLayout: false,
+    direction: Direction.BT,
+};
 
 /**
  * This function updates lastSavedGraphsMap
@@ -33,7 +40,7 @@ export function updateLastSavedState(
     newGraphName: string,
     newNodes: WorkItemNode[],
     newEdges: Edge[],
-    newSettingsObj: SettingsObj,
+    newSettingsObj: SettingsObj = lastSavedSettingsObj,
 ): void {
     let graph: GraphContent | undefined = lastSavedGraphsMap.get(graphId);
 
@@ -57,7 +64,7 @@ export function updateLastSavedState(
             graphName: newGraphName,
             nodesMap: new Map<string, WorkItemNode>(),
             edgesMap: new Map<string, Edge>(),
-            settingsObj: newSettingsObj,
+            // settingsObj: newSettingsObj,
         };
 
         lastSavedGraphsMap.set(graphId, graph);
@@ -69,8 +76,10 @@ export function updateLastSavedState(
         for (const edge of newEdges) {
             graph.edgesMap.set(edge.id, edge);
         }
-        Object.assign(graph.settingsObj, newSettingsObj);
+        // Object.assign(graph.settingsObj, newSettingsObj);
     }
+
+    lastSavedSettingsObj = newSettingsObj;
 }
 
 export type StateChange = {

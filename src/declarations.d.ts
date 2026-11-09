@@ -2,12 +2,12 @@
 
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { SettingsObj } from "@/types/schema.ts";
-import { type Graph } from "@/types/schema.ts";
+import type { AppLevelData } from "@/types/appLevelData.ts";
 
 declare module "*.css";
 
 export interface IElectronAPI {
-    getData: (graphId: string) => Promise<GetDataReturnType>;
+    getGraphData: (graphId: string) => Promise<GetDataReturnType>;
     saveData: (
         graphId: string,
         newGraphName: string,
@@ -15,7 +15,7 @@ export interface IElectronAPI {
         newEdges: Edge[],
         newSettingsObj: SettingsObj,
     ) => Promise<boolean>;
-    getAllGraphTitles: () => Promise<Graph[]>;
+    getAppLevelData: () => Promise<AppLevelData>;
     onBeforeQuit: (listenerFunction: () => void) => () => void;
     quitApp: () => void;
 }

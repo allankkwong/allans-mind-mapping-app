@@ -1,19 +1,7 @@
-import {
-    BookOpen,
-    Bot,
-    ChevronDown,
-    ChevronRight,
-    ChevronsUpDown,
-    GalleryVerticalEnd,
-    Plus,
-    Settings2,
-    SquareTerminal,
-} from "lucide-react";
-
+import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
     SidebarContent,
-    SidebarFooter,
     SidebarGroup,
     SidebarGroupLabel,
     SidebarGroupAction,
@@ -21,14 +9,21 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    SidebarMenuSub,
-    SidebarMenuSubButton,
-    SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
+
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 
 import { type Graph } from "@/types/schema.ts";
 
 export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
+    // function handleClickAddButton() {
+    //     usePlanningAppStore.getState().createNewGraph()
+    // }
+
+    function handleClickSwitchGraph(graphId: string): void {
+        usePlanningAppStore.setState({ activeGraphId: graphId });
+    }
+
     return (
         <Sidebar collapsible="offcanvas" className="border-r">
             {/* Workspace header */}
@@ -55,14 +50,14 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
-                    <SidebarGroupAction onClick={}>
+                    <SidebarGroupAction>
                         <Plus /> <span className="sr-only">Add Project</span>
                     </SidebarGroupAction>
                     <SidebarMenu>
                         {graphs.map((graph) => {
                             return (
                                 <SidebarMenuItem key={graph.id}>
-                                    <SidebarMenuButton tooltip="Models" render={<a href="#models" />}>
+                                    <SidebarMenuButton onClick={() => handleClickSwitchGraph(graph.id)}>
                                         <span>{graph.name}</span>
                                     </SidebarMenuButton>
                                 </SidebarMenuItem>

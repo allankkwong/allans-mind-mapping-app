@@ -3,9 +3,9 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
 
-import { getData } from "@/main/db/database-operations/getData.ts";
+import { getGraphData } from "@/main/db/database-operations/getGraphData";
 import { saveData } from "@/main/db/database-operations/saveData.ts";
-import { getAllGraphTitles } from "./db/database-operations/getAllGraphTitles";
+import { getAppLevelData } from "./db/database-operations/getAppLevelData";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -48,9 +48,9 @@ app.whenReady().then(() => {
         // .then((react) => console.log(`Added Extensions:  ${react.name}`))
         .catch((err) => console.log("An error occurred: ", err));
 
-    ipcMain.handle("getData", getData);
-    ipcMain.handle("saveData", saveData);
-    ipcMain.handle("getAllGraphTitles", getAllGraphTitles);
+    ipcMain.handle("get-graph-data", getGraphData);
+    ipcMain.handle("save-data", saveData);
+    ipcMain.handle("get-app-level-data", getAppLevelData);
 
     createWindow();
 

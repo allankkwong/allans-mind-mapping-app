@@ -24,31 +24,16 @@ import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
-import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import type { SaveDataVariables } from "@/types/saveDataVariables.ts";
-import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
+import { getActiveGraphFromStore } from "./store/getActiveGraphFromStore.ts";
 
-async function fetchFromMainProcess(): Promise<GetDataReturnType> {
-    // TODO: add error handling
-    return await window.electronAPI.getData(
-        uuidv7({
-            msecs: 0,
-            random: new Uint8Array(16).fill(0),
-            seq: 0,
-        }),
-    );
-}
 export let unSavedChangesExists = {
     status: false,
 };
 async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
     const response: boolean = await window.electronAPI.saveData(
-        uuidv7({
-            msecs: 0,
-            random: new Uint8Array(16).fill(0),
-            seq: 0,
-        }),
+        variables.graphId,
         "Graph 1",
         variables.nodes,
         variables.edges,
@@ -64,8 +49,7 @@ async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
 
 function selector(state: PlanningAppState) {
     return {
-        nodes: state.nodes,
-        edges: state.edges,
+        graphCache: state.graphCache,
         updateLayout: state.updateLayout,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
@@ -78,7 +62,11 @@ function selector(state: PlanningAppState) {
 export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
-export function Flow() {
+type FlowProps = {
+    graphId: string;
+};
+
+export function Flow({ graphId }: FlowProps) {
     // State for controlling the dialog's open or close state
     const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
@@ -90,36 +78,12 @@ export function Flow() {
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
-    const { nodes, edges, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addConnectedToNode, addNewEdge } =
+    const { graphCache, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addConnectedToNode, addNewEdge } =
         usePlanningAppStore(useShallow(selector));
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
     const ref: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
-
-    // --------------------------------------------------------------------------------------------------
-    // Fetching data from backend
-    const { isPending, isError, data, error } = useQuery({
-        queryFn: fetchFromMainProcess,
-        queryKey: ["itemEdges"],
-    });
-    useEffect(() => {
-        if (!data) {
-            return;
-        }
-
-        const layoutedNodesEdges = configureGraphElements(data.nodes, data.edges, data.settings.direction, true);
-        let newNodes: WorkItemNode[] = layoutedNodesEdges.nodes;
-        const newEdges: Edge[] = layoutedNodesEdges.edges;
-
-        newNodes = setNodesBackgroundColor(newNodes, data.settings.isApplyColor);
-
-        usePlanningAppStore.setState(() => ({
-            nodes: newNodes,
-            edges: newEdges,
-            settings: data.settings,
-        }));
-    }, [data]);
 
     // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
@@ -133,13 +97,16 @@ export function Flow() {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
                 // Prevent the browser's default "Save Page" dialog from opening
                 e.preventDefault();
+                const state = usePlanningAppStore.getState();
+                const graph = getActiveGraphFromStore(state);
 
                 // send the current state to the main process for saving to the database
                 try {
                     await mutateAsync({
-                        nodes: usePlanningAppStore.getState().nodes,
-                        edges: usePlanningAppStore.getState().edges,
-                        settingsObj: usePlanningAppStore.getState().settings,
+                        graphId: graphId,
+                        nodes: graph.nodes,
+                        edges: graph.edges,
+                        settingsObj: state.settings,
                     });
                     toast.add({
                         description: "All changes are successfully saved.",
@@ -169,7 +136,10 @@ export function Flow() {
     useEffect(() => {
         function handlePressDeleteKey(e: KeyboardEvent) {
             if (e.key === "Delete") {
-                const nodes = usePlanningAppStore.getState().nodes;
+                const state = usePlanningAppStore.getState();
+                const graph = getActiveGraphFromStore(state);
+
+                const nodes = graph.nodes;
                 const nodeIdSet = new Set<string>();
                 for (const node of nodes) {
                     if (node.selected) {
@@ -452,21 +422,13 @@ export function Flow() {
     //     console.log("edges:", edges);
     // });
 
-    if (isPending) {
-        return <span>Loading...</span>;
-    }
-
-    if (isError) {
-        return <span>Error: {error.message}</span>;
-    }
-
     return (
         <>
             <div className="h-200">
                 <ReactFlow
                     ref={ref}
-                    nodes={nodes}
-                    edges={edges}
+                    nodes={graphCache.get(graphId)?.nodes}
+                    edges={graphCache.get(graphId)?.edges}
                     deleteKeyCode={[]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
