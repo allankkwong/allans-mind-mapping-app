@@ -24,7 +24,7 @@ import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj } from "@/types/schema.ts";
-import { unSavedChangesExists } from "@/renderer/Flow.tsx";
+import { unSavedChangesExists } from "@/renderer/AppContainer.tsx";
 import { Graph } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
 import { getActiveGraphFromStore } from "./getActiveGraphFromStore.ts";
@@ -39,7 +39,7 @@ export type PlanningAppState = {
     // redoStack: Command[];
     settings: SettingsObj;
     setSettings: (settings: SettingsObj) => void;
-    createNewGraph: () => void;
+    createNewGraph: (title: string) => void;
     setGraphsInStore: (graphData: GraphData) => void;
     executeCommand: (command: Command) => void;
     undo: () => void;

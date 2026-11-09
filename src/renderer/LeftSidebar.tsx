@@ -10,14 +10,18 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { Input } from "@/components/ui/input";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore } from "./store/store.ts";
 
 import { type Graph } from "@/types/schema.ts";
+import { useState } from "react";
+import { GraphRenameInput } from "./GraphRenameInput.tsx";
 
 export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
-    // function handleClickAddButton() {
-    //     usePlanningAppStore.getState().createNewGraph()
+    const [isNamingNewGraph, setNamingNewGraph] = useState<boolean>(false);
+    // function handleClickAddGraphButton(): void {
+    //     setNamingNewGraph(true)
     // }
 
     function handleClickSwitchGraph(graphId: string): void {
@@ -50,10 +54,11 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
-                    <SidebarGroupAction>
+                    <SidebarGroupAction onClick={() => setNamingNewGraph(true)}>
                         <Plus /> <span className="sr-only">Add Project</span>
                     </SidebarGroupAction>
                     <SidebarMenu>
+                        {isNamingNewGraph && <GraphRenameInput graphs={graphs} />}
                         {graphs.map((graph) => {
                             return (
                                 <SidebarMenuItem key={graph.id}>

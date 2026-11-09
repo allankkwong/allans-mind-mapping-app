@@ -27,10 +27,8 @@ import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import type { SaveDataVariables } from "@/types/saveDataVariables.ts";
 import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
 import { getActiveGraphFromStore } from "./store/getActiveGraphFromStore.ts";
+import { unSavedChangesExists } from "@/renderer/AppContainer.tsx";
 
-export let unSavedChangesExists = {
-    status: false,
-};
 async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
     const response: boolean = await window.electronAPI.saveData(
         variables.graphId,
@@ -97,8 +95,11 @@ export function Flow({ graphId }: FlowProps) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
                 // Prevent the browser's default "Save Page" dialog from opening
                 e.preventDefault();
+
                 const state = usePlanningAppStore.getState();
                 const graph = getActiveGraphFromStore(state);
+
+                const graphTitle = "dummy graph title"; // TODO: think how to obtain graph name from zustand state
 
                 // send the current state to the main process for saving to the database
                 try {
@@ -109,7 +110,7 @@ export function Flow({ graphId }: FlowProps) {
                         settingsObj: state.settings,
                     });
                     toast.add({
-                        description: "All changes are successfully saved.",
+                        description: `All changes to ${graphTitle} are successfully saved.`,
                     });
                 } catch (e) {
                     console.error(e);
@@ -260,21 +261,6 @@ export function Flow({ graphId }: FlowProps) {
     //         controller.abort();
     //     };
     // }, []);
-    // --------------------------------------------------------------------------------------------------
-    useEffect(() => {
-        function handleUserQuitApp() {
-            if (!unSavedChangesExists.status) {
-                // if there are no unsaved changes, just quit app without displaying the alert dialog
-                window.electronAPI.quitApp();
-                return;
-            }
-
-            setAppQuitAlertDialogOpen(true);
-        }
-        const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);
-
-        return cleanupFunction;
-    }, []);
 
     // --------------------------------------------------------------------------------------------------
     // The code below handle the case when user drags from a source node's handler

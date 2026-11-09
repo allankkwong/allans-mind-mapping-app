@@ -18,10 +18,16 @@ async function fetchAppLevelData(): Promise<AppLevelData> {
 function selector(state: PlanningAppState) {
     return {
         activeGraphId: state.activeGraphId,
+        graphs: state.graphs,
     };
 }
+
+// TODO: when user exits app, check whether ALL graphs have unsaved changes
+export let unSavedChangesExists = {
+    status: false,
+};
 export function AppContainer() {
-    const { activeGraphId } = usePlanningAppStore(useShallow(selector));
+    const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
 
     const { isPending, isError, data, error } = useQuery({
         queryFn: fetchAppLevelData,
@@ -35,6 +41,22 @@ export function AppContainer() {
         usePlanningAppStore.setState(data);
     }, [data]);
 
+    // --------------------------------------------------------------------------------------------------
+    useEffect(() => {
+        function handleUserQuitApp() {
+            if (!unSavedChangesExists.status) {
+                // if there are no unsaved changes, just quit app without displaying the alert dialog
+                window.electronAPI.quitApp();
+                return;
+            }
+
+            setAppQuitAlertDialogOpen(true);
+        }
+        const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);
+
+        return cleanupFunction;
+    }, []);
+
     if (isPending) {
         return <span>Loading graph titles...</span>;
     }
@@ -46,7 +68,7 @@ export function AppContainer() {
     return (
         <div className="flex">
             <div className="flex-none">
-                <LeftSidebarProvider graphs={data.graphs} />
+                <LeftSidebarProvider graphs={graphs} />
             </div>
             <div className={cn("flex-1", activeGraphId === null && "flex items-center justify-center")}>
                 {activeGraphId === null ? (
