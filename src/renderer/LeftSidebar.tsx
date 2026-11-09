@@ -1,4 +1,4 @@
-import { useState, useRef, MouseEvent } from "react";
+import { useState, useRef } from "react";
 import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
@@ -11,12 +11,19 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { type Graph } from "@/types/schema.ts";
 import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
+
+function selector(state: PlanningAppState) {
+    return {
+        activeGraphId: state.activeGraphId,
+    };
+}
 
 export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
     const [isNamingNewGraph, setNamingNewGraph] = useState<boolean>(false);
@@ -25,7 +32,7 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
     const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);
     const [renamingExistingGraphId, setRenamingExistingGraphId] = useState<string | null>(null);
-
+    const { activeGraphId } = usePlanningAppStore(useShallow(selector));
     function handleClickSwitchGraph(graphId: string): void {
         usePlanningAppStore.setState({ activeGraphId: graphId });
     }
@@ -93,6 +100,8 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
                                                 onContextMenu={(e: React.MouseEvent) =>
                                                     handleRightClickGraphMenuItem(e, graph.id)
                                                 }
+                                                type="button"
+                                                isActive={graph.id === activeGraphId}
                                             >
                                                 <span>{graph.name}</span>
                                             </SidebarMenuButton>
