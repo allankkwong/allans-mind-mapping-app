@@ -64,7 +64,6 @@ export function NewGraphNameInput({
             // - if graph title is empty: add warning underneath to tell user to enter a graph title
             // - else:
             // 	- check whether two graphs have the same name. If so, tell user to rename again
-            // TODO: Also handle case where user renames an existing graph
             usePlanningAppStore.getState().createNewGraph(value.title);
             setNamingNewGraph(false);
         },
@@ -73,6 +72,7 @@ export function NewGraphNameInput({
     useEffect(() => {
         function handlePressEscapeKey(e: KeyboardEvent): void {
             if (isNamingNewGraph && (e.key === "Escape" || e.key === "Esc")) {
+                // TODO: check how to properly remove setNamingNewGraph from dependency array
                 setNamingNewGraph(false);
             }
         }

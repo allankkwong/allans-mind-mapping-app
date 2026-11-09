@@ -53,10 +53,6 @@ export function GraphSidebarContextMenu({
     setRightClickedGraphId,
     setRenamingExistingGraphId,
 }: GraphSidebarContextMenuProps) {
-    function handleClickRename() {
-        setRenamingExistingGraphId(rightClickedGraphId);
-    }
-
     return (
         <ContextMenu
             open={isContextMenuOpen}
@@ -67,7 +63,7 @@ export function GraphSidebarContextMenu({
         >
             <ContextMenuContent className="w-48">
                 <ContextMenuGroup>
-                    <ContextMenuItem onClick={handleClickRename}>
+                    <ContextMenuItem onClick={() => setRenamingExistingGraphId(rightClickedGraphId)}>
                         Rename
                         <ContextMenuShortcut>F2</ContextMenuShortcut>
                     </ContextMenuItem>

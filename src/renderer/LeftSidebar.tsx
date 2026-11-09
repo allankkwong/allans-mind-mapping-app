@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
@@ -46,6 +46,23 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
         setRightClickedGraphId(graphId);
     }
 
+    useEffect(() => {
+        function handleClickRename(e: KeyboardEvent): void {
+            if (e.key === "F2") {
+                // graph.id === activeGraphId
+                const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+                if (activeGraph !== undefined) {
+                    setRenamingExistingGraphId(activeGraph.id);
+                }
+            }
+        }
+
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        window.addEventListener("keydown", handleClickRename, options);
+
+        return () => controller.abort();
+    }, [graphs, activeGraphId]);
     return (
         <>
             <Sidebar collapsible="offcanvas" className="border-r">
