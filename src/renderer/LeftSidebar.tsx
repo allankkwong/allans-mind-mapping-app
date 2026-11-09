@@ -24,22 +24,6 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
     //     setNamingNewGraph(true)
     // }
 
-    useEffect(() => {
-        function handlePressEscapeKey(e: KeyboardEvent) {
-            if (isNamingNewGraph && (e.key === "Escape" || e.key === "Esc")) {
-                console.log("isNamingNewGraph:", isNamingNewGraph);
-                setNamingNewGraph(false);
-            }
-        }
-
-        const controller = new AbortController();
-        window.addEventListener("keydown", handlePressEscapeKey, { signal: controller.signal });
-
-        return () => controller.abort();
-        // We put isNamingNewGraph inside the dependency array so that when isNamingNewGraph is updated and LeftSidebar re-rendered,
-        // React re-registers the event listener with isNamingNewGraph set to the updated value
-    }, [isNamingNewGraph]);
-
     function handleClickSwitchGraph(graphId: string): void {
         usePlanningAppStore.setState({ activeGraphId: graphId });
     }
@@ -74,7 +58,7 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
                         <Plus /> <span className="sr-only">Add Project</span>
                     </SidebarGroupAction>
                     <SidebarMenu>
-                        {isNamingNewGraph && <GraphRenameInput graphs={graphs} />}
+                        {isNamingNewGraph && <GraphRenameInput graphs={graphs} setNamingNewGraph={setNamingNewGraph} />}
                         {graphs.map((graph) => {
                             return (
                                 <SidebarMenuItem key={graph.id}>

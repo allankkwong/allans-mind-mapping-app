@@ -22,7 +22,7 @@ type WorkItemDialogProps = {
     isDialogOpen: boolean;
     doubleClickedNode: WorkItemNode | null;
     onOpenChange: (open: boolean) => void;
-    setDoubleClickedNode: (doubleClickedNode: WorkItemNode | null) => void;
+    setDoubleClickedNode: (value: React.SetStateAction<WorkItemNode | null>) => void;
 };
 
 export function WorkItemDialog({

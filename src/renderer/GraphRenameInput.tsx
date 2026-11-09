@@ -3,16 +3,31 @@ import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
+import { useEffect, useState } from "react";
 
 import { usePlanningAppStore } from "./store/store.ts";
 import { Graph } from "@/types/schema.ts";
 
 type GraphRenameInputProps = {
     graphs: Graph[];
+    setNamingNewGraph: (value: React.SetStateAction<boolean>) => void;
 };
 
-export function GraphRenameInput({ graphs }: GraphRenameInputProps) {
+export function GraphRenameInput({ graphs, setNamingNewGraph }: GraphRenameInputProps) {
     console.log("graphs:", graphs);
+
+    useEffect(() => {
+        function handlePressEscapeKey(e: KeyboardEvent) {
+            if (e.key === "Escape" || e.key === "Esc") {
+                setNamingNewGraph(false);
+            }
+        }
+
+        const controller = new AbortController();
+        window.addEventListener("keydown", handlePressEscapeKey, { signal: controller.signal });
+
+        return () => controller.abort();
+    }, []);
 
     const formSchema = z.object({
         title: z
@@ -34,25 +49,17 @@ export function GraphRenameInput({ graphs }: GraphRenameInputProps) {
             onSubmit: formSchema,
         },
         onSubmit: ({ value }) => {
-            // TODO: Also handle case where user renames an existing graph
-            usePlanningAppStore.getState().createNewGraph(value.title);
-
-            // TODO:
-            // if user presses "escape" key: always cancel
-            // if user clicks on outside:
-            // - if graph title is empty: remove <input>
-            // - else:
-            // 	- check whether two graphs have the same name. If so, tell user to rename again
-
             // if user hits "Enter":
             // - if graph title is empty: add warning underneath to tell user to enter a graph title
             // - else:
             // 	- check whether two graphs have the same name. If so, tell user to rename again
-
-            // 3. user type in graph title
-            // 4. user hit enter
-            // 5. create new graph -> re-renders list of items
-            // 6. removes input field
+            // TODO: Also handle case where user renames an existing graph
+            usePlanningAppStore.getState().createNewGraph(value.title);
+            setNamingNewGraph(false);
+            // if user clicks on outside:
+            // - if graph title is empty: remove <input>
+            // - else:
+            // 	- check whether two graphs have the same name. If so, tell user to rename again
         },
     });
     return (
