@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { z } from "zod";
@@ -26,12 +26,11 @@ function selector(state: PlanningAppState) {
 }
 
 type GraphRenameInputProps = {
-    isNamingNewGraph: boolean;
     setNamingNewGraph: (value: React.SetStateAction<boolean>) => void;
     addGraphButtonRef: React.RefObject<HTMLButtonElement | null>;
 };
 
-export function NewGraphNameInput({ isNamingNewGraph, setNamingNewGraph, addGraphButtonRef }: GraphRenameInputProps) {
+export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
 
@@ -69,35 +68,29 @@ export function NewGraphNameInput({ isNamingNewGraph, setNamingNewGraph, addGrap
         },
     });
 
+    const handlePressEscapeKey = useEffectEvent((e: KeyboardEvent) => {
+        if (e.key === "Escape" || e.key === "Esc") {
+            setNamingNewGraph(false);
+        }
+    });
+    const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
+        if (clickTargetRef.current === null || addGraphButtonRef.current === null) {
+            return;
+        }
+
+        if (clickedOutsideDOMElements(e, [clickTargetRef.current, addGraphButtonRef.current])) {
+            form.handleSubmit();
+        }
+    });
+
     useEffect(() => {
-        function handlePressEscapeKey(e: KeyboardEvent): void {
-            if (isNamingNewGraph && (e.key === "Escape" || e.key === "Esc")) {
-                // TODO: check how to properly remove setNamingNewGraph from dependency array
-                setNamingNewGraph(false);
-            }
-        }
-
-        function handleClicksOutsideComponent(e: MouseEvent): void {
-            // if user clicks on outside Input Box:
-            // - if graph title is empty: remove <input>
-            // - else:
-            // 	- check whether two graphs have the same name. If so, tell user to rename again
-            if (clickTargetRef.current === null || addGraphButtonRef.current === null || !isNamingNewGraph) {
-                return;
-            }
-
-            if (clickedOutsideDOMElements(e, [clickTargetRef.current, addGraphButtonRef.current])) {
-                form.handleSubmit();
-            }
-        }
-
         const controller = new AbortController();
         const options = { signal: controller.signal };
         window.addEventListener("keydown", handlePressEscapeKey, options);
         document.addEventListener("click", handleClicksOutsideComponent, options);
 
         return () => controller.abort();
-    }, [isNamingNewGraph]);
+    }, []);
 
     return (
         <form
