@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useEffectEvent } from "react";
 import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
@@ -26,7 +26,7 @@ function selector(state: PlanningAppState) {
 }
 
 export function LeftSidebar() {
-    const [isNamingNewGraph, setNamingNewGraph] = useState<boolean>(false);
+    const [isEditingNewGraphTitle, setEditingNewGraphTitle] = useState<boolean>(false);
     const addGraphButtonRef = useRef<HTMLButtonElement | null>(null);
 
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
@@ -47,29 +47,38 @@ export function LeftSidebar() {
         setRightClickedGraphId(graphId);
     }
 
-    useEffect(() => {
-        function handleKeyDownEvent(e: KeyboardEvent): void {
-            const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-            if (activeGraph !== undefined) {
-                switch (e.key) {
-                    case "F2": {
-                        setRenamingExistingGraphId(activeGraph.id);
-                        break;
-                    }
-                    case "Delete": {
-                        usePlanningAppStore.getState().deleteGraph(activeGraph.id);
-                        break;
-                    }
-                }
-            }
+    const handlePressF2Key = useEffectEvent((e: KeyboardEvent) => {
+        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+        if (activeGraph === undefined) {
+            return;
         }
 
+        if (e.key === "F2") {
+            setRenamingExistingGraphId(activeGraph.id);
+        }
+    });
+
+    const handlePressDeleteKey = useEffectEvent((e: KeyboardEvent) => {
+        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+        if (activeGraph === undefined) {
+            return;
+        }
+
+        const isEditingExistingGraphTitle = renamingExistingGraphId === activeGraphId;
+        if (e.key === "Delete" && !isEditingNewGraphTitle && !isEditingExistingGraphTitle) {
+            // Don't delete graph if user pressed Delete key while editing graph title
+            usePlanningAppStore.getState().deleteGraph(activeGraph.id);
+        }
+    });
+
+    useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
-        window.addEventListener("keydown", handleKeyDownEvent, options);
+        window.addEventListener("keydown", handlePressF2Key, options);
+        window.addEventListener("keydown", handlePressDeleteKey, options);
 
         return () => controller.abort();
-    }, [graphs, activeGraphId]);
+    }, []);
     return (
         <>
             <Sidebar collapsible="offcanvas" className="border-r">
@@ -97,14 +106,13 @@ export function LeftSidebar() {
                 <SidebarContent>
                     <SidebarGroup>
                         <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
-                        <SidebarGroupAction ref={addGraphButtonRef} onClick={() => setNamingNewGraph(true)}>
+                        <SidebarGroupAction ref={addGraphButtonRef} onClick={() => setEditingNewGraphTitle(true)}>
                             <Plus /> <span className="sr-only">Add Project</span>
                         </SidebarGroupAction>
                         <SidebarMenu>
-                            {isNamingNewGraph && (
+                            {isEditingNewGraphTitle && (
                                 <NewGraphNameInput
-                                    isNamingNewGraph={isNamingNewGraph}
-                                    setNamingNewGraph={setNamingNewGraph}
+                                    setNamingNewGraph={setEditingNewGraphTitle}
                                     addGraphButtonRef={addGraphButtonRef}
                                 />
                             )}
