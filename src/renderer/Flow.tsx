@@ -4,7 +4,6 @@ import {
     ReactFlow,
     ConnectionLineType,
     Panel,
-    type Edge,
     useReactFlow,
     useStoreApi,
     NodeOrigin,
@@ -14,9 +13,8 @@ import {
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
-import { v7 as uuidv7 } from "uuid";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";

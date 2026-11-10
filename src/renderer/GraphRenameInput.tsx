@@ -3,9 +3,9 @@ import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
+import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore } from "./store/store.ts";
-import { Graph } from "@/types/schema.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 
 function clickedOutsideDOMElement(e: MouseEvent, element: Element): boolean {
     const coords = element.getBoundingClientRect();
@@ -19,17 +19,19 @@ function clickedOutsideDOMElements(e: MouseEvent, elements: Element[]): boolean 
     return elements.every((element) => clickedOutsideDOMElement(e, element));
 }
 
+function selector(state: PlanningAppState) {
+    return {
+        graphs: state.graphs,
+    };
+}
+
 type GraphRenameInputProps = {
     renamingExistingGraphId: string;
-    graphs: Graph[];
     setRenamingExistingGraphId: (value: React.SetStateAction<string | null>) => void;
 };
 
-export function GraphRenameInput({
-    renamingExistingGraphId,
-    graphs,
-    setRenamingExistingGraphId,
-}: GraphRenameInputProps) {
+export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingGraphId }: GraphRenameInputProps) {
+    const { graphs } = usePlanningAppStore(useShallow(selector));
     console.log("graphs:", graphs);
 
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
@@ -127,7 +129,6 @@ export function GraphRenameInput({
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
                                 aria-invalid={isInvalid}
-                                // ref={inputRef}
                                 autoFocus={true}
                             />
                             {isInvalid && <FieldError errors={field.state.meta.errors} />}

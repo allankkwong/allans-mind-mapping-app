@@ -14,7 +14,6 @@ import {
 import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
-import { type Graph } from "@/types/schema.ts";
 import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
@@ -22,17 +21,19 @@ import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
 function selector(state: PlanningAppState) {
     return {
         activeGraphId: state.activeGraphId,
+        graphs: state.graphs,
     };
 }
 
-export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
+export function LeftSidebar() {
     const [isNamingNewGraph, setNamingNewGraph] = useState<boolean>(false);
     const addGraphButtonRef = useRef<HTMLButtonElement | null>(null);
 
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
     const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);
     const [renamingExistingGraphId, setRenamingExistingGraphId] = useState<string | null>(null);
-    const { activeGraphId } = usePlanningAppStore(useShallow(selector));
+    const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
+
     function handleClickSwitchGraph(graphId: string): void {
         usePlanningAppStore.setState({ activeGraphId: graphId });
     }
@@ -47,19 +48,25 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
     }
 
     useEffect(() => {
-        function handleClickRename(e: KeyboardEvent): void {
-            if (e.key === "F2") {
-                // graph.id === activeGraphId
-                const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-                if (activeGraph !== undefined) {
-                    setRenamingExistingGraphId(activeGraph.id);
+        function handleKeyDownEvent(e: KeyboardEvent): void {
+            const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+            if (activeGraph !== undefined) {
+                switch (e.key) {
+                    case "F2": {
+                        setRenamingExistingGraphId(activeGraph.id);
+                        break;
+                    }
+                    case "Delete": {
+                        usePlanningAppStore.getState().deleteGraph(activeGraph.id);
+                        break;
+                    }
                 }
             }
         }
 
         const controller = new AbortController();
         const options = { signal: controller.signal };
-        window.addEventListener("keydown", handleClickRename, options);
+        window.addEventListener("keydown", handleKeyDownEvent, options);
 
         return () => controller.abort();
     }, [graphs, activeGraphId]);
@@ -96,7 +103,6 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
                         <SidebarMenu>
                             {isNamingNewGraph && (
                                 <NewGraphNameInput
-                                    graphs={graphs}
                                     isNamingNewGraph={isNamingNewGraph}
                                     setNamingNewGraph={setNamingNewGraph}
                                     addGraphButtonRef={addGraphButtonRef}
@@ -108,7 +114,6 @@ export function LeftSidebar({ graphs }: { graphs: Graph[] }) {
                                         {renamingExistingGraphId === graph.id ? (
                                             <GraphRenameInput
                                                 renamingExistingGraphId={renamingExistingGraphId}
-                                                graphs={graphs}
                                                 setRenamingExistingGraphId={setRenamingExistingGraphId}
                                             />
                                         ) : (

@@ -18,7 +18,6 @@ async function fetchAppLevelData(): Promise<AppLevelData> {
 function selector(state: PlanningAppState) {
     return {
         activeGraphId: state.activeGraphId,
-        graphs: state.graphs,
     };
 }
 
@@ -27,7 +26,7 @@ export let unSavedChangesExists = {
     status: false,
 };
 export function AppContainer() {
-    const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
+    const { activeGraphId } = usePlanningAppStore(useShallow(selector));
 
     const { isPending, isError, data, error } = useQuery({
         queryFn: fetchAppLevelData,
@@ -68,7 +67,7 @@ export function AppContainer() {
     return (
         <div className="flex">
             <div className="flex-none">
-                <LeftSidebarProvider graphs={graphs} />
+                <LeftSidebarProvider />
             </div>
             <div className={cn("flex-1", activeGraphId === null && "flex items-center justify-center")}>
                 {activeGraphId === null ? (

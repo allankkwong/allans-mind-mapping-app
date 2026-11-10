@@ -1,42 +1,12 @@
 import {
     ContextMenu,
-    ContextMenuCheckboxItem,
     ContextMenuContent,
     ContextMenuGroup,
     ContextMenuItem,
-    ContextMenuLabel,
-    ContextMenuRadioGroup,
-    ContextMenuRadioItem,
-    ContextMenuSeparator,
     ContextMenuShortcut,
-    ContextMenuSub,
-    ContextMenuSubContent,
-    ContextMenuSubTrigger,
-    ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarGroup,
-    SidebarGroupLabel,
-    SidebarGroupAction,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from "@/components/ui/sidebar";
-import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
-import { type Graph } from "@/types/schema.ts";
-import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
-
-function selector(state: PlanningAppState) {
-    return {
-        activeGraphId: state.activeGraphId,
-        graphs: state.graphs,
-    };
-}
+import { usePlanningAppStore } from "./store/store.ts";
 
 type GraphSidebarContextMenuProps = {
     isContextMenuOpen: boolean;
@@ -53,6 +23,14 @@ export function GraphSidebarContextMenu({
     setRightClickedGraphId,
     setRenamingExistingGraphId,
 }: GraphSidebarContextMenuProps) {
+    function handleDeleteGraph(rightClickedGraphId: string | null): void {
+        if (rightClickedGraphId === null) {
+            return;
+        }
+
+        usePlanningAppStore.getState().deleteGraph(rightClickedGraphId);
+    }
+
     return (
         <ContextMenu
             open={isContextMenuOpen}
@@ -67,7 +45,7 @@ export function GraphSidebarContextMenu({
                         Rename
                         <ContextMenuShortcut>F2</ContextMenuShortcut>
                     </ContextMenuItem>
-                    <ContextMenuItem>
+                    <ContextMenuItem onClick={() => handleDeleteGraph(rightClickedGraphId)}>
                         Delete
                         <ContextMenuShortcut>Del</ContextMenuShortcut>
                     </ContextMenuItem>

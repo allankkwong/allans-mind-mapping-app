@@ -3,9 +3,9 @@ import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
+import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore } from "./store/store.ts";
-import { Graph } from "@/types/schema.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 
 function clickedOutsideDOMElement(e: MouseEvent, element: Element): boolean {
     const coords = element.getBoundingClientRect();
@@ -19,20 +19,20 @@ function clickedOutsideDOMElements(e: MouseEvent, elements: Element[]): boolean 
     return elements.every((element) => clickedOutsideDOMElement(e, element));
 }
 
+function selector(state: PlanningAppState) {
+    return {
+        graphs: state.graphs,
+    };
+}
+
 type GraphRenameInputProps = {
-    graphs: Graph[];
     isNamingNewGraph: boolean;
     setNamingNewGraph: (value: React.SetStateAction<boolean>) => void;
     addGraphButtonRef: React.RefObject<HTMLButtonElement | null>;
 };
 
-export function NewGraphNameInput({
-    graphs,
-    isNamingNewGraph,
-    setNamingNewGraph,
-    addGraphButtonRef,
-}: GraphRenameInputProps) {
-    console.log("graphs:", graphs);
+export function NewGraphNameInput({ isNamingNewGraph, setNamingNewGraph, addGraphButtonRef }: GraphRenameInputProps) {
+    const { graphs } = usePlanningAppStore(useShallow(selector));
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
 
     const formSchema = z.object({
