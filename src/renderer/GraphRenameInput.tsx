@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { z } from "zod";
@@ -6,18 +6,7 @@ import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
-
-function clickedOutsideDOMElement(e: MouseEvent, element: Element): boolean {
-    const coords = element.getBoundingClientRect();
-
-    const onTarget: boolean =
-        e.clientX > coords.left && e.clientX < coords.right && e.clientY > coords.top && e.clientY < coords.bottom;
-    return !onTarget;
-}
-
-function clickedOutsideDOMElements(e: MouseEvent, elements: Element[]): boolean {
-    return elements.every((element) => clickedOutsideDOMElement(e, element));
-}
+import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -64,43 +53,33 @@ export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingG
             onSubmit: formSchema,
         },
         onSubmit: ({ value }) => {
-            // if user hits "Enter":
-            // - if graph title is empty: add warning underneath to tell user to enter a graph title
-            // - else:
-            // 	- check whether two graphs have the same name. If so, tell user to rename again
-
-            // user renames an existing graph
             usePlanningAppStore.getState().renameGraph(renamingExistingGraphId, value.title);
             setRenamingExistingGraphId(null);
         },
     });
 
+    const handlePressEscapeKey = useEffectEvent((e: KeyboardEvent) => {
+        if (e.key === "Escape" || e.key === "Esc") {
+            setRenamingExistingGraphId(null);
+        }
+    });
+
+    const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
+        if (clickTargetRef.current === null) {
+            return;
+        }
+
+        if (isFirstClick.current) {
+            isFirstClick.current = false;
+            return;
+        }
+
+        if (clickedOutsideDOMElements(e, clickTargetRef.current)) {
+            form.handleSubmit();
+        }
+    });
+
     useEffect(() => {
-        function handlePressEscapeKey(e: KeyboardEvent): void {
-            if (e.key === "Escape" || e.key === "Esc") {
-                setRenamingExistingGraphId(null);
-            }
-        }
-
-        function handleClicksOutsideComponent(e: MouseEvent): void {
-            // if user clicks on outside Input Box:
-            // - if graph title is empty: remove <input>
-            // - else:
-            // 	- check whether two graphs have the same name. If so, tell user to rename again
-            if (clickTargetRef.current === null) {
-                return;
-            }
-
-            if (isFirstClick.current) {
-                isFirstClick.current = false;
-                return;
-            }
-
-            if (clickedOutsideDOMElements(e, [clickTargetRef.current])) {
-                form.handleSubmit();
-            }
-        }
-
         const controller = new AbortController();
         const options = { signal: controller.signal };
         window.addEventListener("keydown", handlePressEscapeKey, options);

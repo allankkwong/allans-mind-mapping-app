@@ -6,18 +6,7 @@ import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
-
-function clickedOutsideDOMElement(e: MouseEvent, element: Element): boolean {
-    const coords = element.getBoundingClientRect();
-
-    const onTarget: boolean =
-        e.clientX > coords.left && e.clientX < coords.right && e.clientY > coords.top && e.clientY < coords.bottom;
-    return !onTarget;
-}
-
-function clickedOutsideDOMElements(e: MouseEvent, elements: Element[]): boolean {
-    return elements.every((element) => clickedOutsideDOMElement(e, element));
-}
+import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -78,7 +67,7 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
             return;
         }
 
-        if (clickedOutsideDOMElements(e, [clickTargetRef.current, addGraphButtonRef.current])) {
+        if (clickedOutsideDOMElements(e, clickTargetRef.current, addGraphButtonRef.current)) {
             form.handleSubmit();
         }
     });
