@@ -23,9 +23,6 @@ function selector(state: PlanningAppState) {
     };
 }
 
-// FIXME: when user exits app, check whether ALL graphs have unsaved changes
-// FIXME: since each save only saves 1 graph, we need to find a way to keep track of the save status of all graphs + settings
-
 export function AppContainer() {
     // State for controlling the Alert Dialog's open or close state
     const [isAppQuitAlertDialogOpen, setAppQuitAlertDialogOpen] = useState<boolean>(false);
@@ -70,8 +67,7 @@ export function AppContainer() {
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
         function handleUserQuitApp(): void {
-            // FIXME: dialog shows up even when there are no unsaved changes
-            if (usePlanningAppStore.getState().getAllUnsavedChangesStatus()) {
+            if (!usePlanningAppStore.getState().isUnsavedChangesExists()) {
                 // if there are no unsaved changes, just quit app without displaying the alert dialog
                 window.electronAPI.quitApp();
                 return;

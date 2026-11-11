@@ -38,7 +38,7 @@ export type PlanningAppState = {
     redoStack: Command[];
     settings: SettingsObj;
     setSettings: (settings: SettingsObj) => void;
-    getAllUnsavedChangesStatus: () => boolean;
+    isUnsavedChangesExists: () => boolean;
     setAllUnsavedChangesStatusToFalse: () => void;
     setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse: () => void;
     getActiveGraphFromStore: () => GraphData;
@@ -80,10 +80,9 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         setSettings(settings: SettingsObj): void {
             const state = usePlanningAppStore.getState();
-            const graph = state.getActiveGraphFromStore();
 
-            // configure according to new settings
-            let newNodes = configureGraphElements(graph.nodes, graph.edges, settings.direction, true);
+            // reposition graph elements according to new settings
+            let newNodes = configureGraphElements(state.nodes, state.edges, settings.direction, true);
             newNodes = setNodesBackgroundColor(newNodes, settings.isApplyColor);
 
             // update zustand store and trigger re-rendering
@@ -93,8 +92,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 hasUnsavedAppLevelChanges: true,
             });
         },
-        getAllUnsavedChangesStatus(): boolean {
+
+        /**
+         *
+         * @returns True if there are unsaved app level changes OR at least one graph has unsaved changes; false otherwise
+         */
+        isUnsavedChangesExists(): boolean {
             const state = get();
+            console.log("state.hasUnsavedAppLevelChanges:", state.hasUnsavedAppLevelChanges);
+            console.log("state.graphs:", state.graphs);
             return state.hasUnsavedAppLevelChanges || state.graphs.every((graph) => graph.hasUnsavedChanges);
         },
 

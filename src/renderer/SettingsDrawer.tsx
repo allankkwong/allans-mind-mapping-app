@@ -136,7 +136,7 @@ export function SettingsDrawer() {
                     </FieldGroup>
                     <DrawerFooter>
                         <Button type="submit" className="h-8.5">
-                            Save changes
+                            OK
                         </Button>
                         <DrawerClose render={<Button variant="outline">Cancel</Button>} />
                     </DrawerFooter>
