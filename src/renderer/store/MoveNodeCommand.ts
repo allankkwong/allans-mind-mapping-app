@@ -1,6 +1,6 @@
 import { type XYPosition } from "@xyflow/react";
 
-import { type GraphData } from "@/types/graphData.ts";
+import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
 
 export class MoveNodeCommand implements Command {
@@ -14,8 +14,8 @@ export class MoveNodeCommand implements Command {
         this.#newPosition = newPosition;
     }
 
-    doIt(graph: GraphData): void {
-        graph.nodes = graph.nodes.map((node) => {
+    doIt(state: PlanningAppState): void {
+        state.nodes = state.nodes.map((node) => {
             if (node.id === this.#nodeId) {
                 return { ...node, position: this.#newPosition };
             } else {
@@ -24,8 +24,8 @@ export class MoveNodeCommand implements Command {
         });
     }
 
-    undo(graph: GraphData): void {
-        graph.nodes = graph.nodes.map((node) => {
+    undo(state: PlanningAppState): void {
+        state.nodes = state.nodes.map((node) => {
             if (node.id === this.#nodeId) {
                 return { ...node, position: this.#oldPosition };
             } else {

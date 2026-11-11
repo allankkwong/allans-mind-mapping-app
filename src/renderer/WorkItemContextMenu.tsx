@@ -82,6 +82,7 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     // }
 
     function handleHideAllAncestors() {
+        // FIXME: update algorithm
         const graphId = usePlanningAppStore.getState().activeGraphId;
         const newNodes = usePlanningAppStore.getState().nodes;
         const newEdges = usePlanningAppStore.getState().edges;

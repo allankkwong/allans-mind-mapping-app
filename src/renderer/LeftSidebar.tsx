@@ -36,7 +36,7 @@ export function LeftSidebar() {
     const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
 
     function handleClickSwitchGraph(graphId: string): void {
-        usePlanningAppStore.setState({ activeGraphId: graphId });
+        usePlanningAppStore.getState().switchGraph(graphId);
     }
 
     function handleRightClickGraphMenuItem(e: React.MouseEvent, graphId: string): void {

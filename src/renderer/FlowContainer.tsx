@@ -11,13 +11,6 @@ import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 async function fetchGraphData(graphId: string): Promise<GetDataReturnType> {
     // TODO: add error handling
-    // return await window.electronAPI.getData(
-    //     uuidv7({
-    //         msecs: 0,
-    //         random: new Uint8Array(16).fill(0),
-    //         seq: 0,
-    //     }),
-    // );
     const graphDataInStore = usePlanningAppStore.getState().graphCache.get(graphId);
     if (graphDataInStore === undefined) {
         return await window.electronAPI.getGraphData(graphId);
@@ -45,7 +38,7 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
         queryKey: [graphId],
     });
     useEffect(() => {
-        if (!graphData) {
+        if (graphData === undefined) {
             return;
         }
         const state = usePlanningAppStore.getState();
@@ -65,19 +58,15 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
             undoStack: [],
             redoStack: [],
         });
-        const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
+        usePlanningAppStore.setState({
             nodes: newNodes,
             edges: graphData.edges,
             undoStack: [],
             redoStack: [],
         });
-        console.log("nextGraphCache:", nextGraphCache);
-        usePlanningAppStore.setState({
-            graphCache: nextGraphCache,
-        });
     }, [graphId, graphData]);
 
-    if (isPending || !usePlanningAppStore.getState().graphCache.has(graphId)) {
+    if (isPending) {
         return <span>Loading...</span>;
     }
 

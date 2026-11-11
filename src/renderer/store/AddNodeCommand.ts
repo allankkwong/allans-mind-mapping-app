@@ -1,5 +1,5 @@
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { type GraphData } from "@/types/graphData.ts";
+import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
 
 export class AddNodeCommand implements Command {
@@ -9,11 +9,11 @@ export class AddNodeCommand implements Command {
         this.#node = node;
     }
 
-    doIt(graph: GraphData): void {
-        graph.nodes = [...graph.nodes, this.#node];
+    doIt(state: PlanningAppState): void {
+        state.nodes = [...state.nodes, this.#node];
     }
 
-    undo(graph: GraphData): void {
-        graph.nodes = graph.nodes.filter((node) => node.id !== this.#node.id);
+    undo(state: PlanningAppState): void {
+        state.nodes = state.nodes.filter((node) => node.id !== this.#node.id);
     }
 }

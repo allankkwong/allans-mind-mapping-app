@@ -61,7 +61,7 @@ export function WorkItemDialog({
                 currentStatus: doubleClickedNode.data.currentStatus,
             });
         }
-    }, [doubleClickedNode]);
+    }, [doubleClickedNode, form]);
 
     return (
         <Dialog

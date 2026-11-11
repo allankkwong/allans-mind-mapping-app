@@ -3,14 +3,11 @@ import { v7 as uuidv7 } from "uuid";
 
 import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { type GraphData } from "@/types/graphData.ts";
+import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
 
 export class AddConnectedToNodeCommand implements Command {
-    // #childNodeId: string;
-    // #direction: Direction;
-    // #position;
     #newConnectedToNode: WorkItemNode;
     #newEdge: Edge;
 
@@ -32,13 +29,13 @@ export class AddConnectedToNodeCommand implements Command {
         }
     }
 
-    doIt(graph: GraphData): void {
-        graph.nodes = [...graph.nodes, this.#newConnectedToNode];
-        graph.edges = [...graph.edges, this.#newEdge];
+    doIt(state: PlanningAppState): void {
+        state.nodes = [...state.nodes, this.#newConnectedToNode];
+        state.edges = [...state.edges, this.#newEdge];
     }
 
-    undo(graph: GraphData): void {
-        graph.nodes = graph.nodes.filter((node) => node.id !== this.#newConnectedToNode.id);
-        graph.edges = graph.edges.filter((edge) => edge.id !== this.#newEdge.id);
+    undo(state: PlanningAppState): void {
+        state.nodes = state.nodes.filter((node) => node.id !== this.#newConnectedToNode.id);
+        state.edges = state.edges.filter((edge) => edge.id !== this.#newEdge.id);
     }
 }

@@ -5,7 +5,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { usePlanningAppStore } from "./store/store.ts";
 import type { PlanningAppState } from "./store/store.ts";
-import { createWorkItemNode, createNewDataObj, WorkItemNode, WorkItemNodeData } from "@/types/workItemNode.ts";
+import { createWorkItemNode, createNewDataObj, WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 
 function selector(state: PlanningAppState) {

@@ -1,5 +1,5 @@
 import { createNewDataObj, type WorkItemNode, type WorkItemNodeData } from "@/types/workItemNode.ts";
-import { type GraphData } from "@/types/graphData.ts";
+import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 
@@ -14,8 +14,8 @@ export class UpdateNodeCommand implements Command {
         this.#newDataObj = createNewDataObj(newLabel, newNotes, newCurrentStatus);
     }
 
-    doIt(graph: GraphData): void {
-        graph.nodes = graph.nodes.map((currentNode) => {
+    doIt(state: PlanningAppState): void {
+        state.nodes = state.nodes.map((currentNode) => {
             if (currentNode.id === this.#node.id) {
                 return { ...currentNode, data: this.#newDataObj };
             } else {
@@ -24,8 +24,8 @@ export class UpdateNodeCommand implements Command {
         });
     }
 
-    undo(graph: GraphData): void {
-        graph.nodes = graph.nodes.map((currentNode) => {
+    undo(state: PlanningAppState): void {
+        state.nodes = state.nodes.map((currentNode) => {
             if (currentNode.id === this.#node.id) {
                 return { ...currentNode, data: this.#oldDataObj };
             } else {

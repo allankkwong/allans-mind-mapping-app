@@ -11,7 +11,6 @@ import {
     Connection,
     type OnConnectStartParams,
     XYPosition,
-    Edge,
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
@@ -27,10 +26,10 @@ import { useSaveDataContext } from "./saveDataContext.ts";
 
 function selector(state: PlanningAppState) {
     return {
-        graphCache: state.graphCache,
+        nodes: state.nodes,
+        edges: state.edges,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
-        getActiveGraphFromStore: state.getActiveGraphFromStore,
     };
 }
 
@@ -39,8 +38,6 @@ const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
 type FlowProps = {
     graphId: string;
-    // nodes: WorkItemNode[];
-    // edges: Edge[];
 };
 
 export function Flow({ graphId }: FlowProps) {
@@ -51,9 +48,7 @@ export function Flow({ graphId }: FlowProps) {
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
-    const { graphCache, onNodesChange, onEdgesChange, getActiveGraphFromStore } = usePlanningAppStore(
-        useShallow(selector),
-    );
+    const { nodes, edges, onNodesChange, onEdgesChange } = usePlanningAppStore(useShallow(selector));
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
@@ -359,28 +354,13 @@ export function Flow({ graphId }: FlowProps) {
         }
     }
 
-    // --------------------------------------------------------------------------------------------------
-    // useEffect(() => {
-    //     console.log("nodes:", nodes);
-    //     console.log("edges:", edges);
-    // });
-
-    // if (graphId === null) {
-    //     throw new Error("ERROR in Flow(): None of the graphs in app are currently active.");
-    // }
-
-    // const graph = graphCache.get(graphId);
-    // if (graph === undefined) {
-    //     throw new Error(`ERROR: graphId ${graphId} NOT FOUND in state.graphCache`);
-    // }
-
     return (
         <>
             <div className="h-200">
                 <ReactFlow
                     ref={ref}
-                    nodes={getActiveGraphFromStore().nodes}
-                    edges={getActiveGraphFromStore().edges}
+                    nodes={nodes}
+                    edges={edges}
                     deleteKeyCode={[]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}

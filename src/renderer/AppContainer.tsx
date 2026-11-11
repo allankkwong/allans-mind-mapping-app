@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { cn } from "cn";
@@ -69,13 +69,13 @@ export function AppContainer() {
 
     // --------------------------------------------------------------------------------------------------
     useEffect(() => {
-        function handleUserQuitApp() {
+        function handleUserQuitApp(): void {
+            // FIXME: dialog shows up even when there are no unsaved changes
             if (usePlanningAppStore.getState().getAllUnsavedChangesStatus()) {
                 // if there are no unsaved changes, just quit app without displaying the alert dialog
                 window.electronAPI.quitApp();
                 return;
             }
-
             setAppQuitAlertDialogOpen(true);
         }
         const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);

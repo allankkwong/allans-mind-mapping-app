@@ -20,9 +20,6 @@ import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { Direction } from "@/types/direction.ts";
-import { unSavedChangesExists } from "@/renderer/AppContainer.tsx";
-import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
-import { type GraphData } from "@/types/graphData.ts";
 
 function selector(state: PlanningAppState) {
     return {
