@@ -2,7 +2,7 @@ import { db } from "./db.ts";
 
 export function createReusableSqlStatements() {
     return {
-        insertGraphsStmt: db.prepare("INSERT INTO graphs (id, name) VALUES (?, ?)"),
+        insertGraphsStmt: db.prepare("INSERT INTO graphs (id, title) VALUES (?, ?)"),
         insertItemsStmt: db.prepare(
             "INSERT INTO items (id, label, notes, currentStatus, graphId) VALUES (?, ?, ?, ?, ?)",
         ),
@@ -19,7 +19,7 @@ export function createReusableSqlStatements() {
 
         updateGraphsStmt: db.prepare(`
             UPDATE graphs
-            SET name = ?, lastUpdated = CURRENT_TIMESTAMP
+            SET title = ?, lastUpdated = CURRENT_TIMESTAMP
             WHERE id = ?
         `),
         updateItemsStmt: db.prepare(`
@@ -39,8 +39,8 @@ export function createReusableSqlStatements() {
 
         selectItemsStmt: db.prepare("SELECT id, label, notes, currentStatus FROM items WHERE graphId = ?"),
         selectEdgesStmt: db.prepare("SELECT id, source, target FROM parentChildRelationships WHERE graphId = ?"),
-        selectGraphStmt: db.prepare("SELECT id, name FROM graphs WHERE id = ?"),
-        selectAllGraphsStmt: db.prepare("SELECT id, name FROM graphs"),
+        selectGraphStmt: db.prepare("SELECT id, title FROM graphs WHERE id = ?"),
+        selectAllGraphsStmt: db.prepare("SELECT id, title FROM graphs"),
         selectSettingsStmt: db.prepare("SELECT * FROM settings"),
     };
 }

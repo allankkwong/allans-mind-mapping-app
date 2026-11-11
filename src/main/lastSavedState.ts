@@ -1,13 +1,14 @@
-import type { WorkItemNode } from "@/types/workItemNode";
 import type { Edge } from "@xyflow/react";
+
+import type { WorkItemNode } from "@/types/workItemNode";
 import { SettingsObj, Setting } from "@/types/schema.ts";
 import { Direction } from "@/types/direction.ts";
+import type { SavedGraphData } from "@/types/savedDataPayload";
 
 export type GraphContent = {
     graphName: string;
     nodesMap: Map<string, WorkItemNode>;
     edgesMap: Map<string, Edge>;
-    // settingsObj: SettingsObj;
 };
 
 /**
@@ -30,56 +31,54 @@ export let lastSavedSettingsObj: SettingsObj = {
 /**
  * This function updates lastSavedGraphsMap
  * @param graphId
- * @param newGraphName
+ * @param newGraphTitle
  * @param newNodes
  * @param newEdges
  * @param newSettingsObj
  */
-export function updateLastSavedState(
-    graphId: string,
-    newGraphName: string,
-    newNodes: WorkItemNode[],
-    newEdges: Edge[],
-    newSettingsObj: SettingsObj = lastSavedSettingsObj,
-): void {
-    let graph: GraphContent | undefined = lastSavedGraphsMap.get(graphId);
+export function updateLastSavedState(payload: { graphData: SavedGraphData[]; newSettingsObj?: SettingsObj }): void {
+    for (const graphData of payload.graphData) {
+        let graph: GraphContent | undefined = lastSavedGraphsMap.get(graphData.graphId);
 
-    if (graph === undefined) {
-        // if graph cannot be found in lastSavedGraphsMap, we create a new graph object and add to it
-        // Examples:
-        // - seedDatabase(): always cannot be found because we are starting from clean slate
-        // - getData(): cannot be found unless we deleted the database before starting the app (seedDatabase() already created the graph)
-        // - saveData(): cannot be found if user created a new graph then saved
-        const nodesMap = new Map<string, WorkItemNode>();
-        for (const node of newNodes) {
-            nodesMap.set(node.id, node);
-        }
+        if (graph === undefined) {
+            // if graph cannot be found in lastSavedGraphsMap, we create a new graph object and add to it
+            // Examples:
+            // - seedDatabase(): always cannot be found because we are starting from clean slate
+            // - getData(): cannot be found unless we deleted the database before starting the app (seedDatabase() already created the graph)
+            // - saveData(): cannot be found if user created a new graph then saved
+            const nodesMap = new Map<string, WorkItemNode>();
+            for (const node of graphData.newNodes) {
+                nodesMap.set(node.id, node);
+            }
 
-        const edgesMap = new Map<string, Edge>();
-        for (const edge of newEdges) {
-            edgesMap.set(edge.id, edge);
-        }
+            const edgesMap = new Map<string, Edge>();
+            for (const edge of graphData.newEdges) {
+                edgesMap.set(edge.id, edge);
+            }
 
-        graph = {
-            graphName: newGraphName,
-            nodesMap: new Map<string, WorkItemNode>(),
-            edgesMap: new Map<string, Edge>(),
-            // settingsObj: newSettingsObj,
-        };
+            graph = {
+                graphName: graphData.newGraphTitle,
+                nodesMap: new Map<string, WorkItemNode>(),
+                edgesMap: new Map<string, Edge>(),
+                // settingsObj: newSettingsObj,
+            };
 
-        lastSavedGraphsMap.set(graphId, graph);
-    } else {
-        graph.graphName = newGraphName;
-        for (const node of newNodes) {
-            graph.nodesMap.set(node.id, node);
+            lastSavedGraphsMap.set(graphData.graphId, graph);
+        } else {
+            graph.graphName = graphData.newGraphTitle;
+            for (const node of graphData.newNodes) {
+                graph.nodesMap.set(node.id, node);
+            }
+            for (const edge of graphData.newEdges) {
+                graph.edgesMap.set(edge.id, edge);
+            }
+            // Object.assign(graph.settingsObj, newSettingsObj);
         }
-        for (const edge of newEdges) {
-            graph.edgesMap.set(edge.id, edge);
-        }
-        // Object.assign(graph.settingsObj, newSettingsObj);
     }
 
-    lastSavedSettingsObj = newSettingsObj;
+    if (payload.newSettingsObj !== undefined) {
+        lastSavedSettingsObj = payload.newSettingsObj;
+    }
 }
 
 export type StateChange = {
@@ -90,22 +89,23 @@ export type StateChange = {
     addedEdges: Edge[];
     updatedEdges: Edge[];
     deletedEdgeIds: string[];
-    updatedSettings: Setting[];
+    // updatedSettings: Setting[];
 };
 
 /**
  * Compare the last saved state vs. the new state received from frontend, then return the diff
  * @param graph the graph which the user edited on
+ * @param newGraphTitle new graph title of the graph which the user edited on
  * @param newNodes new nodes received from user after user saved their work
  * @param newEdges new edges received from user after user saved their work
  * @returns The diff between old state vs. new state
  */
-export function compareOldVsNewState(
+export function compareOldVsNewGraphState(
     graphId: string,
-    newGraphName: string,
+    newGraphTitle: string,
     newNodes: WorkItemNode[],
     newEdges: Edge[],
-    newSettingsObj: SettingsObj,
+    // newSettingsObj: SettingsObj,
 ): StateChange {
     const changes: StateChange = {
         updatedGraphName: null,
@@ -115,13 +115,13 @@ export function compareOldVsNewState(
         addedEdges: [],
         updatedEdges: [],
         deletedEdgeIds: [],
-        updatedSettings: [],
+        // updatedSettings: [],
     };
     const graph = lastSavedGraphsMap.get(graphId) as GraphContent;
 
     // Handle change of graph name
-    if (graph.graphName !== newGraphName) {
-        changes.updatedGraphName = newGraphName;
+    if (graph.graphName !== newGraphTitle) {
+        changes.updatedGraphName = newGraphTitle;
     }
 
     // --------------------------------------------------------------------------------------------------
@@ -179,19 +179,35 @@ export function compareOldVsNewState(
             changes.addedEdges.push(newEdge);
         }
     }
+    // --------------------------------------------------------------------------------------------------
+    // Handle updated settings
+    // for (const [settingType, newSettingValue] of Object.entries(newSettingsObj)) {
+    //     if (Object.hasOwn(graph.settingsObj, settingType)) {
+    //         if (graph.settingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
+    //             changes.updatedSettings.push({ key: settingType, value: newSettingValue });
+    //         }
+    //     } else {
+    //         throw new Error("Trying to access setting type that does not exist in lastSavedSettingsObj.");
+    //     }
+    // }
+
+    // console.log("changes:", changes);
+    return changes;
+}
+
+export function compareOldVsNewAppState(newSettingsObj: SettingsObj): Setting[] {
+    const updatedSettings: Setting[] = [];
 
     // --------------------------------------------------------------------------------------------------
     // Handle updated settings
     for (const [settingType, newSettingValue] of Object.entries(newSettingsObj)) {
-        if (Object.hasOwn(graph.settingsObj, settingType)) {
-            if (graph.settingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
-                changes.updatedSettings.push({ key: settingType, value: newSettingValue });
+        if (Object.hasOwn(newSettingsObj, settingType)) {
+            if (newSettingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
+                updatedSettings.push({ key: settingType, value: newSettingValue });
             }
         } else {
             throw new Error("Trying to access setting type that does not exist in lastSavedSettingsObj.");
         }
     }
-
-    // console.log("changes:", changes);
-    return changes;
+    return updatedSettings;
 }

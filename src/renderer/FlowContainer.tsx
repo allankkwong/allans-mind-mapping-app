@@ -4,10 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { Flow } from "./Flow.tsx";
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
-import { getActiveGraphFromStore } from "@/renderer/store/getActiveGraphFromStore.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 async function fetchGraphData(graphId: string): Promise<GetDataReturnType> {
@@ -43,7 +42,7 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
         error,
     } = useQuery({
         queryFn: () => fetchGraphData(graphId),
-        queryKey: ["graphData"],
+        queryKey: [graphId],
     });
     useEffect(() => {
         if (!graphData) {
@@ -59,16 +58,26 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
         );
 
         newNodes = setNodesBackgroundColor(newNodes, usePlanningAppStore.getState().settings.isApplyColor);
-
-        state.setGraphsInStore({
+        console.log("newNodes:", newNodes);
+        console.log({
             nodes: newNodes,
             edges: graphData.edges,
             undoStack: [],
             redoStack: [],
         });
-    }, [graphData]);
+        const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
+            nodes: newNodes,
+            edges: graphData.edges,
+            undoStack: [],
+            redoStack: [],
+        });
+        console.log("nextGraphCache:", nextGraphCache);
+        usePlanningAppStore.setState({
+            graphCache: nextGraphCache,
+        });
+    }, [graphId, graphData]);
 
-    if (isPending) {
+    if (isPending || !usePlanningAppStore.getState().graphCache.has(graphId)) {
         return <span>Loading...</span>;
     }
 

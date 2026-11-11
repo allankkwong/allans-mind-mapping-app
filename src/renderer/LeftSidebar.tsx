@@ -32,6 +32,7 @@ export function LeftSidebar() {
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
     const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);
     const [renamingExistingGraphId, setRenamingExistingGraphId] = useState<string | null>(null);
+
     const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
 
     function handleClickSwitchGraph(graphId: string): void {
@@ -133,7 +134,7 @@ export function LeftSidebar() {
                                                 type="button"
                                                 isActive={graph.id === activeGraphId}
                                             >
-                                                <span>{graph.name}</span>
+                                                <span>{graph.title}</span>
                                             </SidebarMenuButton>
                                         )}
                                     </SidebarMenuItem>

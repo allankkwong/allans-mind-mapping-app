@@ -1,11 +1,17 @@
 import { type IpcMainInvokeEvent } from "electron";
 import { Edge } from "@xyflow/react";
 
-import { lastSavedGraphsMap, compareOldVsNewState, type StateChange } from "../../lastSavedState.ts";
-import { SettingsObj } from "@/types/schema.ts";
+import {
+    lastSavedGraphsMap,
+    compareOldVsNewGraphState,
+    compareOldVsNewAppState,
+    type StateChange,
+} from "../../lastSavedState.ts";
 import { WorkItemNode } from "@/types/workItemNode";
-import { updateLastSavedState, type GraphContent } from "@/main/lastSavedState.ts";
+import { updateLastSavedState } from "@/main/lastSavedState.ts";
 import { db, sqlStatements } from "../db.ts";
+import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
+import { SettingsObj, Setting } from "@/types/schema.ts";
 
 /**
  * This function does the following:
@@ -21,75 +27,87 @@ import { db, sqlStatements } from "../db.ts";
  * @param newSettingsObj user settings received from renderer process after user saved their progress
  * @returns true if the SQL transaction is successful, false otherwise
  */
-export async function saveData(
-    _event: IpcMainInvokeEvent,
-    graphId: string,
-    newGraphName: string,
-    newNodes: WorkItemNode[],
-    newEdges: Edge[],
-    newSettingsObj: SettingsObj,
-): Promise<boolean> {
+export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPayload): Promise<boolean> {
     // TODO: validate data from renderer process
 
-    // If the graph is newly created (does not exist in the previous save), add it to graphsMap
-    let isNewGraph: boolean = !lastSavedGraphsMap.has(graphId);
+    for (const graph of payload.graphData) {
+        // If the graph is newly created (does not exist in the previous save), add it to graphsMap
+        const isNewGraph: boolean = !lastSavedGraphsMap.has(graph.graphId);
 
+        // compare old vs. new
+        const changesSinceLastSave: StateChange = compareOldVsNewGraphState(
+            graph.graphId,
+            graph.newGraphTitle,
+            graph.newNodes,
+            graph.newEdges,
+        );
+
+        // Perform INSERT/UPDATE/DELETE in a SQL transaction.
+        // Create a transaction
+        const transaction = db.transaction((changes: StateChange) => {
+            if (isNewGraph) {
+                sqlStatements.insertGraphsStmt.run(graph.graphId, graph.newGraphTitle);
+            }
+
+            if (changes.updatedGraphName !== null) {
+                sqlStatements.updateGraphsStmt.run(changes.updatedGraphName, graph.graphId);
+            }
+
+            for (const node of changes.addedNodes) {
+                const dataObj = node.data;
+                sqlStatements.insertItemsStmt.run(
+                    node.id,
+                    dataObj.label,
+                    dataObj.notes,
+                    dataObj.currentStatus,
+                    graph.graphId,
+                );
+            }
+            for (const node of changes.updatedNodes) {
+                const dataObj = node.data;
+                sqlStatements.updateItemsStmt.run(
+                    dataObj.label,
+                    dataObj.notes,
+                    dataObj.currentStatus,
+                    graph.graphId,
+                    node.id,
+                );
+            }
+            for (const edge of changes.addedEdges) {
+                sqlStatements.insertEdgesStmt.run(edge.id, edge.source, edge.target, graph.graphId);
+            }
+            for (const edge of changes.updatedEdges) {
+                sqlStatements.updateEdgesStmt.run(edge.source, edge.target, graph.graphId, edge.id);
+            }
+            for (const edgeId of changes.deletedEdgeIds) {
+                sqlStatements.deleteEdgesStmt.run(edgeId);
+            }
+            for (const nodeId of changes.deletedNodeIds) {
+                sqlStatements.deleteItemsStmt.run(nodeId);
+            }
+        });
+
+        // Execute the transaction
+        try {
+            transaction(changesSinceLastSave);
+            // TODO: Change return value to return a promise which rejects when something failed
+        } catch (e) {
+            console.error("ERROR: Transaction failed.\n", e);
+            return false;
+        }
+    }
+
+    // Handle settingsObj
     // compare old vs. new
-    const changesSinceLastSave: StateChange = compareOldVsNewState(
-        graphId,
-        newGraphName,
-        newNodes,
-        newEdges,
-        newSettingsObj,
-    );
-
-    // Perform INSERT/UPDATE/DELETE in a SQL transaction.
-    // Create a transaction
-    const transaction = db.transaction((changes: StateChange) => {
-        if (isNewGraph) {
-            sqlStatements.insertGraphsStmt.run(graphId, newGraphName);
-        }
-
-        if (changes.updatedGraphName !== null) {
-            sqlStatements.updateGraphsStmt.run(changes.updatedGraphName, graphId);
-        }
-
-        for (const node of changes.addedNodes) {
-            const dataObj = node.data;
-            sqlStatements.insertItemsStmt.run(node.id, dataObj.label, dataObj.notes, dataObj.currentStatus, graphId);
-        }
-        for (const node of changes.updatedNodes) {
-            const dataObj = node.data;
-            sqlStatements.updateItemsStmt.run(dataObj.label, dataObj.notes, dataObj.currentStatus, graphId, node.id);
-        }
-        for (const edge of changes.addedEdges) {
-            sqlStatements.insertEdgesStmt.run(edge.id, edge.source, edge.target, graphId);
-        }
-        for (const edge of changes.updatedEdges) {
-            sqlStatements.updateEdgesStmt.run(edge.source, edge.target, graphId, edge.id);
-        }
-        for (const edgeId of changes.deletedEdgeIds) {
-            sqlStatements.deleteEdgesStmt.run(edgeId);
-        }
-        for (const nodeId of changes.deletedNodeIds) {
-            sqlStatements.deleteItemsStmt.run(nodeId);
-        }
-        for (const setting of changes.updatedSettings) {
+    const updatedSettings: Setting[] = compareOldVsNewAppState(payload.newSettingsObj);
+    try {
+        for (const setting of updatedSettings) {
             sqlStatements.upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
         }
-    });
-
-    // Execute the transaction
-    try {
-        transaction(changesSinceLastSave);
-
-        console.log("Transaction performed successfully!");
-        updateLastSavedState(graphId, newGraphName, newNodes, newEdges, newSettingsObj);
-        // TODO: Change return value to return a promise which rejects when something failed
-
-        return true;
+        updateLastSavedState(payload);
     } catch (e) {
-        console.error("ERROR: Transaction failed.\n", e);
+        console.error("ERROR: Updating settings to database failed.\n", e);
         return false;
     }
+    return true;
 }

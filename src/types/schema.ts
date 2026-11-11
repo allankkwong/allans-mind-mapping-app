@@ -5,10 +5,12 @@ import { Direction } from "@/types/direction.ts";
 
 export const GraphSchema = z.strictObject({
     id: z.uuidv7(),
-    name: z.string(),
+    title: z.string(),
 });
 export type Graph = z.infer<typeof GraphSchema>;
-
+export type GraphMetadata = Graph & {
+    hasUnsavedChanges: boolean;
+};
 // TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({
     id: z.uuidv7(),

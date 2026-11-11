@@ -1,21 +1,12 @@
 import { useShallow } from "zustand/react/shallow";
-import { useReactFlow } from "@xyflow/react";
 
 import { usePlanningAppStore } from "./store/store.ts";
 import type { WorkItemNode } from "../types/workItemNode.ts";
 import type { PlanningAppState } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { ContextMenuItem } from "./ContextMenuItem.tsx";
-import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
 import { isLeafNode } from "./utils/isLeafNode.ts";
 import { addAdjacentNodesToDataObj, hideAllAncestors } from "./utils/addAdjacentNodesToDataObj.ts";
-
-const selector = (state: PlanningAppState) => ({
-    edges: state.edges,
-    deleteNode: state.deleteNode,
-    updateNodeContent: state.updateNodeContent,
-    updateLayout: state.updateLayout,
-});
 
 type ContextMenuProps = {
     rightClickedNode: WorkItemNode;
@@ -26,9 +17,6 @@ type ContextMenuProps = {
 };
 
 export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom }: ContextMenuProps) {
-    const { getNode, deleteElements } = useReactFlow();
-    const { edges, deleteNode, updateNodeContent, updateLayout } = usePlanningAppStore(useShallow(selector));
-
     // const duplicateNode = useCallback(() => {
     //     const originalNode = getNode(id);
 
@@ -42,12 +30,12 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     // }, [id, getNode]);
 
     function handleDeleteNode(): void {
-        deleteNode(rightClickedNode.id);
+        usePlanningAppStore.getState().deleteNode(rightClickedNode.id);
     }
 
     // check if currentNode is a leaf node or not
     const currentNodeStatus = rightClickedNode.data.currentStatus;
-    const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
+    // const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
 
     function handleUnresolvedButtonClick() {
         // setWorkItemCurrentStatus(
@@ -57,12 +45,14 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
         //     usePlanningAppStore.getState().edges,
         // );
         // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
-        updateNodeContent(
-            rightClickedNode,
-            rightClickedNode.data.label,
-            rightClickedNode.data.notes,
-            CurrentStatus.UNRESOLVED,
-        );
+        usePlanningAppStore
+            .getState()
+            .updateNodeContent(
+                rightClickedNode,
+                rightClickedNode.data.label,
+                rightClickedNode.data.notes,
+                CurrentStatus.UNRESOLVED,
+            );
     }
     function handleResolvedButtonClick() {
         // setWorkItemCurrentStatus(
@@ -72,12 +62,14 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
         //     usePlanningAppStore.getState().edges,
         // );
         // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
-        updateNodeContent(
-            rightClickedNode,
-            rightClickedNode.data.label,
-            rightClickedNode.data.notes,
-            CurrentStatus.RESOLVED,
-        );
+        usePlanningAppStore
+            .getState()
+            .updateNodeContent(
+                rightClickedNode,
+                rightClickedNode.data.label,
+                rightClickedNode.data.notes,
+                CurrentStatus.RESOLVED,
+            );
     }
     // function handleLaterButtonClick() {
     //     setWorkItemCurrentStatus(
@@ -90,11 +82,12 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     // }
 
     function handleHideAllAncestors() {
+        const graphId = usePlanningAppStore.getState().activeGraphId;
         const newNodes = usePlanningAppStore.getState().nodes;
         const newEdges = usePlanningAppStore.getState().edges;
         addAdjacentNodesToDataObj(newNodes, newEdges);
         hideAllAncestors(rightClickedNode, true);
-        updateLayout();
+        usePlanningAppStore.getState().updateLayout();
     }
 
     // TODO:

@@ -2,14 +2,7 @@ import { type IpcMainInvokeEvent } from "electron";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode";
 import { sqlStatements } from "../db.ts";
-import {
-    GraphSchema,
-    type Graph,
-    WorkItemSchemaDB,
-    ParentChildRelationshipSchemaDB,
-    type SettingsObj,
-    SettingsSchemaDB,
-} from "@/types/schema.ts";
+import { GraphSchema, type Graph, WorkItemSchemaDB, ParentChildRelationshipSchemaDB } from "@/types/schema.ts";
 import { Edge } from "@xyflow/react";
 import { createWorkItemEdge } from "@/types/workItemEdge.ts";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
@@ -35,7 +28,16 @@ export async function getGraphData(_event: IpcMainInvokeEvent, graphId: string):
 
     // --------------------------------------------------------------------------------------------------
 
-    updateLastSavedState(graphId, graph.name, nodes, edges);
+    updateLastSavedState({
+        graphData: [
+            {
+                graphId: graphId,
+                newGraphTitle: graph.title,
+                newNodes: nodes,
+                newEdges: edges,
+            },
+        ],
+    });
 
     // TODO: Change return value to return a promise which rejects when something failed
     return {

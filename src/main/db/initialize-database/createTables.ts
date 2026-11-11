@@ -6,7 +6,7 @@ export function createTables() {
             `
         CREATE TABLE IF NOT EXISTS graphs (
         id TEXT PRIMARY KEY NOT NULL,
-        name TEXT NOT NULL,
+        title TEXT NOT NULL,
         createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         lastUpdated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
         `,
@@ -31,18 +31,6 @@ export function createTables() {
             REFERENCES graphs(id))
         `,
         );
-        // db.exec(
-        //     `
-        //     CREATE TABLE IF NOT EXISTS items (
-        //     id TEXT PRIMARY KEY NOT NULL,
-        //     label TEXT NOT NULL,
-        //     notes TEXT NOT NULL DEFAULT '',
-        //     currentStatus TEXT NOT NULL DEFAULT 'UNRESOLVED'
-        //         CHECK (currentStatus IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
-        //     createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        //     lastUpdated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
-        //     `,
-        // );
     } catch (e) {
         console.error('ERROR: Error happened while creating "items" table.\n', e);
     }

@@ -33,18 +33,18 @@ export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingG
             .refine(
                 (currentTitle) => {
                     const result = graphs.find(
-                        (graph) => graph.id !== renamingExistingGraphId && graph.name === currentTitle,
+                        (graph) => graph.id !== renamingExistingGraphId && graph.title === currentTitle,
                     );
                     return result === undefined;
                 },
                 {
-                    error: "A graph with the same name already exists. Please choose a different name.",
+                    error: "A graph with the same title already exists. Please choose a different title.",
                 },
             ),
     });
 
     const defaultValues: z.infer<typeof formSchema> = {
-        title: usePlanningAppStore.getState().getGraphNameById(renamingExistingGraphId) ?? "",
+        title: usePlanningAppStore.getState().getGraphTitleById(renamingExistingGraphId) ?? "",
     };
 
     const form = useForm({

@@ -13,20 +13,20 @@ import {
     DrawerTrigger,
 } from "@/components/ui/drawer";
 import { Switch } from "@/components/ui/switch";
-import { Field, FieldGroup, FieldLabel, FieldContent, FieldTitle, FieldDescription } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 
-import { SettingsButton } from "./SettingsButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { Direction } from "@/types/direction.ts";
+import { unSavedChangesExists } from "@/renderer/AppContainer.tsx";
+import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
+import { type GraphData } from "@/types/graphData.ts";
 
 function selector(state: PlanningAppState) {
     return {
         settings: state.settings,
-        setSettings: state.setSettings,
-        updateLayout: state.updateLayout,
     };
 }
 
@@ -34,15 +34,15 @@ export function SettingsDrawer() {
     const [open, setOpen] = useState<boolean>(false);
     const isMobile = useIsMobile();
 
-    const { settings, setSettings, updateLayout } = usePlanningAppStore(useShallow(selector));
+    const { settings } = usePlanningAppStore(useShallow(selector));
 
     const form = useForm({
         defaultValues: settings,
         onSubmit: ({ value }) => {
             // TanStack Form's onSubmit
             console.log("value:", value);
-            setSettings({ ...value });
-            updateLayout();
+
+            usePlanningAppStore.getState().setSettings(value);
             setOpen(false);
         },
     });
@@ -138,7 +138,7 @@ export function SettingsDrawer() {
                         </form.Field>
                     </FieldGroup>
                     <DrawerFooter>
-                        <Button type="submit" className="h-[34px]">
+                        <Button type="submit" className="h-8.5">
                             Save changes
                         </Button>
                         <DrawerClose render={<Button variant="outline">Cancel</Button>} />

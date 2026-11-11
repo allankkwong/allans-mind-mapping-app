@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
     Background,
     ReactFlow,
@@ -10,10 +10,11 @@ import {
     InternalNode,
     Connection,
     type OnConnectStartParams,
+    XYPosition,
+    Edge,
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
-import { useMutation } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
@@ -22,36 +23,14 @@ import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
-import type { SaveDataVariables } from "@/types/saveDataVariables.ts";
-import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
-import { getActiveGraphFromStore } from "./store/getActiveGraphFromStore.ts";
-import { unSavedChangesExists } from "@/renderer/AppContainer.tsx";
-
-async function saveToDatabase(variables: SaveDataVariables): Promise<void> {
-    const response: boolean = await window.electronAPI.saveData(
-        variables.graphId,
-        "Graph 1",
-        variables.nodes,
-        variables.edges,
-        variables.settingsObj,
-    );
-
-    if (!response) {
-        throw new Error("Failed to save data.");
-    }
-
-    unSavedChangesExists.status = false;
-}
+import { useSaveDataContext } from "./saveDataContext.ts";
 
 function selector(state: PlanningAppState) {
     return {
         graphCache: state.graphCache,
-        updateLayout: state.updateLayout,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
-        deleteNodes: state.deleteNodes,
-        addNewEdge: state.addNewEdge,
-        addConnectedToNode: state.addConnectedToNode,
+        getActiveGraphFromStore: state.getActiveGraphFromStore,
     };
 }
 
@@ -60,6 +39,8 @@ const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
 type FlowProps = {
     graphId: string;
+    // nodes: WorkItemNode[];
+    // edges: Edge[];
 };
 
 export function Flow({ graphId }: FlowProps) {
@@ -68,14 +49,11 @@ export function Flow({ graphId }: FlowProps) {
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
     // --------------------------------------------------------------------------------------------------
-    // State for controlling the Alert Dialog's open or close state
-    const [isAppQuitAlertDialogOpen, setAppQuitAlertDialogOpen] = useState<boolean>(false);
-
-    // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
-    const { graphCache, updateLayout, onNodesChange, onEdgesChange, deleteNodes, addConnectedToNode, addNewEdge } =
-        usePlanningAppStore(useShallow(selector));
+    const { graphCache, onNodesChange, onEdgesChange, getActiveGraphFromStore } = usePlanningAppStore(
+        useShallow(selector),
+    );
 
     // --------------------------------------------------------------------------------------------------
     const [menu, setMenu] = useState(null);
@@ -83,111 +61,92 @@ export function Flow({ graphId }: FlowProps) {
 
     // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
-    const { mutateAsync } = useMutation({
-        mutationFn: saveToDatabase,
+    const mutateAsync = useSaveDataContext();
+
+    const handleCtrlS = useEffectEvent(async (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+            // Prevent the browser's default "Save Page" dialog from opening
+            e.preventDefault();
+
+            const state = usePlanningAppStore.getState();
+            const graph = state.getActiveGraphFromStore();
+
+            const graphTitle = state.getGraphTitleById(graphId);
+
+            // send the current state to the main process for saving to the database
+            try {
+                await mutateAsync({
+                    graphData: [
+                        { graphId: graphId, newGraphTitle: graphTitle, newNodes: graph.nodes, newEdges: graph.edges },
+                    ],
+                    newSettingsObj: state.settings,
+                });
+                state.setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse();
+                toast.add({
+                    description: `All changes to ${graphTitle} are successfully saved.`,
+                });
+            } catch (e) {
+                console.error(e);
+                toast.add({
+                    type: "error",
+                    description: `${e.name}: ${e.message}`,
+                    priority: "high",
+                });
+            }
+        }
     });
 
     // --------------------------------------------------------------------------------------------------
-    useEffect(() => {
-        async function handleCtrlS(e: KeyboardEvent) {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-                // Prevent the browser's default "Save Page" dialog from opening
+    const handlePressDeleteKey = useEffectEvent((e: KeyboardEvent) => {
+        if (e.key === "Delete") {
+            const state = usePlanningAppStore.getState();
+            const graph = state.getActiveGraphFromStore();
+
+            const nodes = graph.nodes;
+            const nodeIdSet = new Set<string>();
+            for (const node of nodes) {
+                if (node.selected) {
+                    nodeIdSet.add(node.id);
+                }
+            }
+
+            if (nodeIdSet.size === 0) {
+                return;
+            }
+            state.deleteNodes(nodeIdSet);
+        }
+    });
+
+    // --------------------------------------------------------------------------------------------------
+    const handleUndoRedo = useEffectEvent((e: KeyboardEvent) => {
+        if (e.ctrlKey || e.metaKey) {
+            if (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z")) {
+                // User presses "Ctrl + Y" or "Ctrl + Shift + Z"
                 e.preventDefault();
-
-                const state = usePlanningAppStore.getState();
-                const graph = getActiveGraphFromStore(state);
-
-                const graphTitle = "dummy graph title"; // TODO: think how to obtain graph name from zustand state
-
-                // send the current state to the main process for saving to the database
-                try {
-                    await mutateAsync({
-                        graphId: graphId,
-                        nodes: graph.nodes,
-                        edges: graph.edges,
-                        settingsObj: state.settings,
-                    });
-                    toast.add({
-                        description: `All changes to ${graphTitle} are successfully saved.`,
-                    });
-                } catch (e) {
-                    console.error(e);
-                    toast.add({
-                        type: "error",
-                        description: `${e.name}: ${e.message}`,
-                        priority: "high",
-                    });
-                }
-            }
-        }
-
-        const controller = new AbortController();
-        window.addEventListener("keydown", handleCtrlS, { signal: controller.signal });
-
-        return () => controller.abort();
-    }, []);
-
-    // --------------------------------------------------------------------------------------------------
-    useEffect(() => {
-        function handlePressDeleteKey(e: KeyboardEvent) {
-            if (e.key === "Delete") {
-                const state = usePlanningAppStore.getState();
-                const graph = getActiveGraphFromStore(state);
-
-                const nodes = graph.nodes;
-                const nodeIdSet = new Set<string>();
-                for (const node of nodes) {
-                    if (node.selected) {
-                        nodeIdSet.add(node.id);
-                    }
-                }
-
-                if (nodeIdSet.size === 0) {
-                    return;
-                }
-                deleteNodes(nodeIdSet);
-            }
-        }
-
-        const controller = new AbortController();
-        window.addEventListener("keydown", handlePressDeleteKey, { signal: controller.signal });
-
-        return () => controller.abort();
-    }, []);
-
-    // --------------------------------------------------------------------------------------------------
-    useEffect(() => {
-        function handleUndoRedo(e: KeyboardEvent) {
-            if (e.ctrlKey || e.metaKey) {
-                if (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z")) {
-                    // User presses "Ctrl + Y" or "Ctrl + Shift + Z"
-                    e.preventDefault();
-                    usePlanningAppStore.getState().redo();
-                } else if (e.key.toLowerCase() === "z") {
-                    // User presses "Ctrl + Z"
-                    e.preventDefault();
-                    usePlanningAppStore.getState().undo();
-                }
-            }
-        }
-
-        window.addEventListener("keydown", handleUndoRedo);
-
-        return () => {
-            window.removeEventListener("keydown", handleUndoRedo);
-        };
-    }, []);
-    // --------------------------------------------------------------------------------------------------
-    useEffect(() => {
-        function handlePressF5Key(e: KeyboardEvent) {
-            if (e.key === "F5") {
+                usePlanningAppStore.getState().redo();
+            } else if (e.key.toLowerCase() === "z") {
+                // User presses "Ctrl + Z"
                 e.preventDefault();
-                updateLayout();
+                usePlanningAppStore.getState().undo();
             }
         }
+    });
 
+    // --------------------------------------------------------------------------------------------------
+    const handlePressF5Key = useEffectEvent((e: KeyboardEvent) => {
+        if (e.key === "F5") {
+            e.preventDefault();
+            usePlanningAppStore.getState().updateLayout();
+        }
+    });
+
+    useEffect(() => {
         const controller = new AbortController();
-        window.addEventListener("keydown", handlePressF5Key, { signal: controller.signal });
+        const options = { signal: controller.signal };
+        window.addEventListener("keydown", handleCtrlS, options);
+        window.addEventListener("keydown", handlePressDeleteKey, options);
+        window.addEventListener("keydown", handleUndoRedo, options);
+        window.addEventListener("keydown", handlePressF5Key, options);
 
         return () => controller.abort();
     }, []);
@@ -271,12 +230,15 @@ export function Flow({ graphId }: FlowProps) {
     const isFromTargetHandle = useRef<boolean | null>(null);
 
     /**
-     *
+     * Calculate the XYPosition of the node we will connect to
      * @param event event object passed from the onConnectEnd event
      * @param connectingFromNode The node which the user started the connection from
-     * @returns
+     * @returns XYPosition of the node we will connect to
      */
-    const getConnectingToNodePosition = (event: MouseEvent | TouchEvent, connectingFromNode?: InternalNode) => {
+    function getConnectingToNodePosition(
+        event: MouseEvent | TouchEvent,
+        connectingFromNode?: InternalNode,
+    ): XYPosition {
         // In React Flow, domNode is a reference to the HTML DOM element that serves as the root container of the React Flow instance.
         const { domNode } = store.getState();
 
@@ -301,7 +263,7 @@ export function Flow({ graphId }: FlowProps) {
             x: panePosition.x,
             y: panePosition.y,
         };
-    };
+    }
 
     function handleConnectStart(event: MouseEvent | TouchEvent, params: OnConnectStartParams): void {
         // if connectionStart handle is a target handle (top/left), then point from child to parent
@@ -313,7 +275,7 @@ export function Flow({ graphId }: FlowProps) {
         connectingNodeId.current = params.nodeId;
     }
 
-    function handleConnectEnd(event: MouseEvent | TouchEvent) {
+    function handleConnectEnd(event: MouseEvent | TouchEvent): void {
         const { nodeLookup } = store.getState();
         const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
         const node = (event.target as Element).closest(".react-flow__node");
@@ -334,7 +296,13 @@ export function Flow({ graphId }: FlowProps) {
 
                 if (connectingToNodePosition) {
                     if (isFromTargetHandle.current !== null) {
-                        addConnectedToNode(connectingFromNode, connectingToNodePosition, isFromTargetHandle.current);
+                        usePlanningAppStore
+                            .getState()
+                            .addConnectedToNode(
+                                connectingFromNode,
+                                connectingToNodePosition,
+                                isFromTargetHandle.current,
+                            );
                     }
                 }
             }
@@ -348,7 +316,7 @@ export function Flow({ graphId }: FlowProps) {
      * @param connection an object containing the source node's ID and target node's ID
      */
     function handleOnConnect(connection: Connection) {
-        addNewEdge(connection.source, connection.target);
+        usePlanningAppStore.getState().addNewEdge(connection.source, connection.target);
     }
 
     // --------------------------------------------------------------------------------------------------
@@ -397,13 +365,22 @@ export function Flow({ graphId }: FlowProps) {
     //     console.log("edges:", edges);
     // });
 
+    // if (graphId === null) {
+    //     throw new Error("ERROR in Flow(): None of the graphs in app are currently active.");
+    // }
+
+    // const graph = graphCache.get(graphId);
+    // if (graph === undefined) {
+    //     throw new Error(`ERROR: graphId ${graphId} NOT FOUND in state.graphCache`);
+    // }
+
     return (
         <>
             <div className="h-200">
                 <ReactFlow
                     ref={ref}
-                    nodes={graphCache.get(graphId)?.nodes}
-                    edges={graphCache.get(graphId)?.edges}
+                    nodes={getActiveGraphFromStore().nodes}
+                    edges={getActiveGraphFromStore().edges}
                     deleteKeyCode={[]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
@@ -433,11 +410,6 @@ export function Flow({ graphId }: FlowProps) {
                 doubleClickedNode={doubleClickedNode}
                 onOpenChange={setDialogOpen}
                 setDoubleClickedNode={setDoubleClickedNode}
-            />
-            <AppQuitAlertDialog
-                isOpen={isAppQuitAlertDialogOpen}
-                onOpenChange={setAppQuitAlertDialogOpen}
-                mutateAsync={mutateAsync}
             />
             <AddNodeButton />
         </>

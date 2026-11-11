@@ -6,6 +6,8 @@ export async function getAppLevelData(): Promise<AppLevelData> {
     const graphs = getAllGraphsFromDb();
     const settings = getSettingsFromDb();
 
+    console.log("graphs:", graphs);
+    console.log("settings:", settings);
     return {
         graphs: graphs,
         settings: settings,

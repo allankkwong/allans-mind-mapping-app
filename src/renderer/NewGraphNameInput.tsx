@@ -29,7 +29,7 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
             .nonempty("Graph title cannot be empty.")
             .refine(
                 (currentTitle) => {
-                    const result = graphs.find((graph) => graph.name === currentTitle);
+                    const result = graphs.find((graph) => graph.title === currentTitle);
                     return result === undefined;
                 },
                 {

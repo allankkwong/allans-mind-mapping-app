@@ -24,22 +24,25 @@ import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj } from "@/types/schema.ts";
-import { unSavedChangesExists } from "@/renderer/AppContainer.tsx";
-import { Graph } from "@/types/schema.ts";
+import { GraphMetadata } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
-import { getActiveGraphFromStore } from "./getActiveGraphFromStore.ts";
 
 export type PlanningAppState = {
+    hasUnsavedAppLevelChanges: boolean;
     activeGraphId: string | null;
-    graphs: Graph[];
+    graphs: GraphMetadata[];
     graphCache: Map<string, GraphData>;
     settings: SettingsObj;
     setSettings: (settings: SettingsObj) => void;
+    getAllUnsavedChangesStatus: () => boolean;
+    setAllUnsavedChangesStatusToFalse: () => void;
+    setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse: () => void;
+    getActiveGraphFromStore: () => GraphData;
     createNewGraph: (title: string) => void;
     deleteGraph: (graphId: string) => void;
-    getGraphNameById: (graphId: string) => string | undefined;
+    getGraphTitleById: (graphId: string) => string;
     renameGraph: (graphId: string, newName: string) => void;
-    setGraphsInStore: (graphData: GraphData) => void;
+    getNewGraphCacheWithUpdatedActiveGraphData: (graphData: GraphData) => Map<string, GraphData>;
     executeCommand: (command: Command) => void;
     undo: () => void;
     redo: () => void;
@@ -56,26 +59,96 @@ export type PlanningAppState = {
 
 export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
     return {
+        hasUnsavedAppLevelChanges: false,
         activeGraphId: null,
         graphs: [],
         graphCache: new Map<string, GraphData>(),
-        // nodes: [],
-        // edges: [],
-        // undoStack: [],
-        // redoStack: [],
         settings: {
             // will be overwritten after fetching user preferences from main process
             isApplyColor: false,
             isAutoLayout: false,
-            direction: Direction.BT,
+            direction: Direction.TB,
         },
-        setSettings(settings: SettingsObj): void {
-            get().settings = settings;
+        setSettings(settings: SettingsObj) {
+            const state = usePlanningAppStore.getState();
+            const graph = state.getActiveGraphFromStore();
+
+            // configure according to new settings
+            let newNodes = configureGraphElements(graph.nodes, graph.edges, settings.direction, true);
+            newNodes = setNodesBackgroundColor(newNodes, settings.isApplyColor);
+
+            // update graph data of the active graph
+            const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
+                nodes: newNodes,
+                edges: graph.edges,
+                undoStack: graph.undoStack,
+                redoStack: graph.redoStack,
+            });
+
+            // update zustand store and trigger re-rendering
+            set({
+                settings: settings,
+                graphCache: nextGraphCache,
+                hasUnsavedAppLevelChanges: true,
+            });
+        },
+        getAllUnsavedChangesStatus(): boolean {
+            const state = get();
+            return state.hasUnsavedAppLevelChanges || state.graphs.every((graph) => graph.hasUnsavedChanges);
+        },
+
+        /**
+         * Sets the following to false:
+         * 1. hasUnsavedAppLevelChanges for app level changes
+         * 2. hasUnsavedChanges for ALL graphs in graph cache
+         */
+        setAllUnsavedChangesStatusToFalse(): void {
+            set((state) => ({
+                graphs: state.graphs.map((currentGraph) => ({
+                    ...currentGraph,
+                    hasUnsavedChanges: false,
+                })),
+                hasUnsavedAppLevelChanges: false,
+            }));
+        },
+
+        /**
+         * Sets the following to false:
+         * 1. hasUnsavedAppLevelChanges for app level changes
+         * 2. hasUnsavedChanges for the active graph
+         */
+        setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse(): void {
+            set((state) => ({
+                graphs: state.graphs.map((currentGraph) => {
+                    if (currentGraph.id === state.activeGraphId) {
+                        return {
+                            ...currentGraph,
+                            hasUnsavedChanges: false,
+                        };
+                    } else {
+                        return currentGraph;
+                    }
+                }),
+                hasUnsavedAppLevelChanges: false,
+            }));
+        },
+        getActiveGraphFromStore(): GraphData {
+            const state = get();
+            const activeGraphId = state.activeGraphId;
+            if (activeGraphId === null) {
+                throw new Error("ERROR in getActiveGraphFromStore(): None of the graphs in app are currently active.");
+            }
+
+            const graph = state.graphCache.get(activeGraphId);
+            if (graph === undefined) {
+                throw new Error(`ERROR: graphId ${activeGraphId} NOT FOUND in state.graphCache`);
+            }
+            return graph;
         },
         createNewGraph(title: string): void {
             const graphId = uuidv7();
             set((state) => ({
-                graphs: [...state.graphs, { id: graphId, name: title }],
+                graphs: [...state.graphs, { id: graphId, title: title, hasUnsavedChanges: false }],
                 graphCache: new Map(state.graphCache).set(graphId, {
                     nodes: [],
                     edges: [],
@@ -89,16 +162,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 graphs: state.graphs.filter((graph) => graph.id !== graphId),
             }));
         },
-        getGraphNameById(graphId: string): string | undefined {
+        getGraphTitleById(graphId: string): string {
             const graph = get().graphs.find((currentGraph) => currentGraph.id === graphId);
             if (graph === undefined) {
-                return undefined;
-            } else {
-                return graph.name;
+                throw new Error(`ERROR occured in getGraphTitleById(). Cannot find graph with the graphId ${graphId}.`);
             }
+
+            return graph.title;
         },
         renameGraph(graphId: string, newName: string): void {
-            // const state = get();
             set((state) => ({
                 graphs: state.graphs.map((currentGraph) =>
                     currentGraph.id === graphId
@@ -110,23 +182,27 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 ),
             }));
         },
-        setGraphsInStore(graphData: GraphData) {
-            set((state) => {
-                if (state.activeGraphId === null) {
-                    throw new Error("ERROR in setGraphsInStore(): None of the graphs in app are currently active.");
-                }
 
-                const nextGraphCache = new Map<string, GraphData>(state.graphCache);
-                nextGraphCache.set(state.activeGraphId, graphData);
-                return { graphCache: nextGraphCache };
-            });
-        },
-
-        executeCommand(command): void {
-            unSavedChangesExists.status = true;
-
+        /**
+         * This method returns a new graphCache object with updated graph data for the active graph and eveything the same for other graphs
+         * @param graphData data of the currently active graph
+         */
+        getNewGraphCacheWithUpdatedActiveGraphData(graphData: GraphData): Map<string, GraphData> {
             const state = get();
-            const graph = getActiveGraphFromStore(state);
+
+            if (state.activeGraphId === null) {
+                throw new Error(
+                    "ERROR in updatesActiveGraphInStore(): None of the graphs in app are currently active.",
+                );
+            }
+
+            const nextGraphCache = new Map<string, GraphData>(state.graphCache);
+            nextGraphCache.set(state.activeGraphId, graphData);
+            return nextGraphCache;
+        },
+        executeCommand(command): void {
+            const state = get();
+            const graph = state.getActiveGraphFromStore();
             command.doIt(graph);
             // console.log("state after executeCommand:", state);
 
@@ -140,16 +216,32 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             // console.log("nodes:", newNodes);
             // console.log("edges:", newEdges);
 
-            state.setGraphsInStore({
+            // update the active graph
+            const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
                 nodes: newNodes,
-                edges: graph.edges, // TODO: do i need to include edges here
+                edges: graph.edges,
                 undoStack: [...graph.undoStack, command], // push the command to the undoStack
                 redoStack: [], // wipes out redoStack after user performs a new action
             });
+
+            // update zustand store and trigger re-rendering
+            set((current) => ({
+                graphCache: nextGraphCache,
+                graphs: current.graphs.map((graph) => {
+                    if (graph.id === state.activeGraphId) {
+                        return {
+                            ...graph,
+                            hasUnsavedChanges: true,
+                        };
+                    } else {
+                        return graph;
+                    }
+                }),
+            }));
         },
         undo(): void {
             const state = get();
-            const graph = getActiveGraphFromStore(state);
+            const graph = state.getActiveGraphFromStore();
 
             if (graph.undoStack.length === 0) {
                 return;
@@ -166,16 +258,19 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             );
 
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            state.setGraphsInStore({
+            const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
                 nodes: newNodes,
                 edges: graph.edges,
                 undoStack: graph.undoStack.slice(0, -1), // push the command to the undoStack
                 redoStack: [...graph.redoStack, command], // wipes out redoStack after user performs a new action
             });
+            set({
+                graphCache: nextGraphCache,
+            });
         },
         redo(): void {
             const state = get();
-            const graph = getActiveGraphFromStore(state);
+            const graph = state.getActiveGraphFromStore();
 
             if (graph.redoStack.length === 0) {
                 return;
@@ -191,11 +286,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 state.settings.isAutoLayout,
             );
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            state.setGraphsInStore({
+
+            const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
                 nodes: newNodes,
                 edges: graph.edges,
-                undoStack: [...graph.undoStack, command], // push the command to the undoStack
-                redoStack: graph.redoStack.slice(0, -1), // wipes out redoStack after user performs a new action
+                undoStack: graph.undoStack.slice(0, -1), // push the command to the undoStack
+                redoStack: [...graph.redoStack, command], // wipes out redoStack after user performs a new action
+            });
+            set({
+                graphCache: nextGraphCache,
             });
         },
         /**
@@ -204,39 +303,48 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
          */
         updateLayout(): void {
             const state = get();
-            const graph = getActiveGraphFromStore(state);
+            const graph = state.getActiveGraphFromStore();
 
             let newNodes = configureGraphElements(graph.nodes, graph.edges, state.settings.direction, true);
 
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            state.setGraphsInStore({
+
+            const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
                 nodes: newNodes,
                 edges: graph.edges,
                 undoStack: graph.undoStack,
                 redoStack: graph.redoStack,
             });
-            set((state) => ({
-                settings: state.settings,
+
+            set((current) => ({
+                graphCache: nextGraphCache,
+                settings: current.settings,
             }));
         },
         onNodesChange(changes: NodeChange<WorkItemNode>[]): void {
             const state = get();
-            const graph = getActiveGraphFromStore(state);
-            state.setGraphsInStore({
+            const graph = state.getActiveGraphFromStore();
+            const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
                 nodes: applyNodeChanges<WorkItemNode>(changes, graph.nodes),
                 edges: graph.edges,
                 undoStack: graph.undoStack,
                 redoStack: graph.redoStack,
             });
+            set({
+                graphCache: nextGraphCache,
+            });
         },
         onEdgesChange(changes: EdgeChange[]): void {
             const state = get();
-            const graph = getActiveGraphFromStore(state);
-            state.setGraphsInStore({
+            const graph = state.getActiveGraphFromStore();
+            const nextGraphCache = state.getNewGraphCacheWithUpdatedActiveGraphData({
                 nodes: graph.nodes,
                 edges: applyEdgeChanges(changes, graph.edges),
                 undoStack: graph.undoStack,
                 redoStack: graph.redoStack,
+            });
+            set({
+                graphCache: nextGraphCache,
             });
         },
 
