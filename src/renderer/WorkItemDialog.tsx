@@ -1,20 +1,17 @@
+import { useLayoutEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useShallow } from "zustand/react/shallow";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
+
 import { isLeafNode } from "./utils/isLeafNode.ts";
-
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { setWorkItemCurrentStatus } from "@/renderer/utils/setWorkItemCurrentStatus.ts";
-
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { useEffect, useLayoutEffect } from "react";
 
 const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, CurrentStatus.LATER];
 
@@ -31,11 +28,24 @@ export function WorkItemDialog({
     onOpenChange,
     setDoubleClickedNode,
 }: WorkItemDialogProps) {
+    const formSchema = z.object({
+        label: z.string().nonempty("Work item label cannot be empty."),
+        notes: z.string(),
+        currentStatus: z.enum(CurrentStatus),
+    });
+
+    const defaultValues: z.infer<typeof formSchema> = {
+        label: doubleClickedNode?.data.label ?? "",
+        notes: doubleClickedNode?.data.notes ?? "",
+        currentStatus: doubleClickedNode?.data.currentStatus ?? CurrentStatus.UNRESOLVED,
+    };
+
     const form = useForm({
-        defaultValues: {
-            label: doubleClickedNode?.data.label ?? "",
-            notes: doubleClickedNode?.data.notes ?? "",
-            currentStatus: doubleClickedNode?.data.currentStatus ?? CurrentStatus.UNRESOLVED,
+        defaultValues: defaultValues,
+        validators: {
+            onChange: formSchema,
+            onBlur: formSchema,
+            onSubmit: formSchema,
         },
         onSubmit: ({ value }) => {
             // TanStack Form's onSubmit
@@ -83,17 +93,9 @@ export function WorkItemDialog({
                         <DialogTitle>Edit Work Item</DialogTitle>
                     </DialogHeader>
                     <FieldGroup>
-                        <form.Field
-                            name="label"
-                            validators={{
-                                onChange: ({ value }) => {
-                                    if (value.length === 0) {
-                                        return "Work item name cannot be empty.";
-                                    }
-                                },
-                            }}
-                        >
+                        <form.Field name="label">
                             {(field) => {
+                                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                                 return (
                                     <Field>
                                         <FieldLabel htmlFor={field.name}>Work Item Description</FieldLabel>
@@ -104,11 +106,7 @@ export function WorkItemDialog({
                                             onChange={(e) => field.handleChange(e.target.value)}
                                             onBlur={field.handleBlur}
                                         />
-                                        {!field.state.meta.isValid && (
-                                            <div className="mt-2 text-red-500" role="alert">
-                                                {field.state.meta.errors.join(", ")}
-                                            </div>
-                                        )}
+                                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
                                     </Field>
                                 );
                             }}
