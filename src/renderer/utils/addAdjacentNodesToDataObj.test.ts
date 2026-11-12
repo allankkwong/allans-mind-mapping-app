@@ -1,90 +1,239 @@
 import { expect, test } from "vitest";
+import { Edge } from "@xyflow/react";
+import { v7 as uuidv7 } from "uuid";
+
 import { addAdjacentNodesToDataObj } from "./addAdjacentNodesToDataObj";
+import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 
-test("addAdjacentNodesToDataObj", () => {
-    const node1 = {
-        id: "1",
-        data: {
-            label: "lose weight",
-            currentState: "UNRESOLVED",
-        },
-        position: {
-            x: 111,
-            y: 0,
-        },
-        targetPosition: "top",
-        sourcePosition: "bottom",
-        style: {
-            color: "black",
-            backgroundColor: "yellow",
-        },
-        measured: {
-            width: 150,
-            height: 40,
-        },
-    };
-    const node2 = {
-        id: "2",
-        data: {
-            label: "exercise",
-            currentState: "RESOLVED",
-        },
-        position: {
-            x: 222,
-            y: 86,
-        },
-        targetPosition: "top",
-        sourcePosition: "bottom",
-        style: {
-            color: "black",
-            backgroundColor: "green",
-        },
-        measured: {
-            width: 150,
-            height: 40,
-        },
-    };
-    const node3 = {
-        id: "3",
-        data: {
-            label: "on diet",
-            currentState: "LATER",
-        },
-        position: {
-            x: 0,
-            y: 86,
-        },
-        targetPosition: "top",
-        sourcePosition: "bottom",
-        style: {
-            color: "black",
-            backgroundColor: "red",
-        },
-        measured: {
-            width: 150,
-            height: 40,
-        },
-    };
-    const nodes = [node1, node2, node3];
+test("addAdjacentNodesToDataObj([], [])", () => {
+    const nodes: WorkItemNode[] = [];
 
-    const edge1 = {
-        id: "1",
-        source: "1",
-        target: "2",
-        type: "default",
-        animated: true,
-    };
-    const edge2 = {
-        id: "2",
-        source: "1",
-        target: "3",
-        type: "default",
-        animated: true,
-    };
-    const edges = [edge1, edge2];
-    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual({
-        "1": node1,
-        "2": node2,
-        "3": node3,
-    });
+    const edges: Edge[] = [];
+
+    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([]);
+});
+
+test("addAdjacentNodesToDataObj([loseWeightNode], [])", () => {
+    const loseWeightId: string = uuidv7();
+
+    const loseWeightNode: WorkItemNode = createWorkItemNode(
+        loseWeightId,
+        createNewDataObj("lose weight", "", CurrentStatus.UNRESOLVED),
+    );
+
+    const nodes: WorkItemNode[] = [loseWeightNode];
+
+    const edges: Edge[] = [];
+
+    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
+        {
+            ...loseWeightNode,
+            data: {
+                ...loseWeightNode.data,
+                children: [],
+                parents: [],
+            },
+        },
+    ]);
+});
+
+test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode], [])", () => {
+    const loseWeightId: string = uuidv7();
+    const exerciseId: string = uuidv7();
+    const onDietId: string = uuidv7();
+
+    const loseWeightNode: WorkItemNode = createWorkItemNode(
+        loseWeightId,
+        createNewDataObj("lose weight", "", CurrentStatus.UNRESOLVED),
+    );
+    const exerciseNode: WorkItemNode = createWorkItemNode(
+        exerciseId,
+        createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
+    );
+
+    const onDietNode: WorkItemNode = createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER));
+
+    const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode];
+
+    const edges: Edge[] = [];
+
+    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
+        {
+            ...loseWeightNode,
+            data: {
+                ...loseWeightNode.data,
+                children: [],
+                parents: [],
+            },
+        },
+        {
+            ...exerciseNode,
+            data: {
+                ...exerciseNode.data,
+                children: [],
+                parents: [],
+            },
+        },
+        {
+            ...onDietNode,
+            data: {
+                ...onDietNode.data,
+                children: [],
+                parents: [],
+            },
+        },
+    ]);
+});
+
+test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode], [])", () => {
+    const loseWeightId: string = uuidv7();
+    const exerciseId: string = uuidv7();
+
+    const loseWeightNode: WorkItemNode = createWorkItemNode(
+        loseWeightId,
+        createNewDataObj("lose weight", "", CurrentStatus.UNRESOLVED),
+    );
+    const exerciseNode: WorkItemNode = createWorkItemNode(
+        exerciseId,
+        createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
+    );
+
+    const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode];
+
+    const edges: Edge[] = [createWorkItemEdge(uuidv7(), loseWeightId, exerciseId)];
+
+    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
+        {
+            ...loseWeightNode,
+            data: {
+                ...loseWeightNode.data,
+                children: [exerciseNode],
+                parents: [],
+            },
+        },
+        {
+            ...exerciseNode,
+            data: {
+                ...exerciseNode.data,
+                children: [],
+                parents: [loseWeightNode],
+            },
+        },
+    ]);
+});
+
+test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode], [loseWeightId -> exerciseId, loseWeightId -> onDietId])", () => {
+    const loseWeightId: string = uuidv7();
+    const exerciseId: string = uuidv7();
+    const onDietId: string = uuidv7();
+
+    const loseWeightNode: WorkItemNode = createWorkItemNode(
+        loseWeightId,
+        createNewDataObj("lose weight", "", CurrentStatus.UNRESOLVED),
+    );
+    const exerciseNode: WorkItemNode = createWorkItemNode(
+        exerciseId,
+        createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
+    );
+
+    const onDietNode: WorkItemNode = createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER));
+
+    const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode];
+
+    const edges: Edge[] = [
+        createWorkItemEdge(uuidv7(), loseWeightId, exerciseId),
+        createWorkItemEdge(uuidv7(), loseWeightId, onDietId),
+    ];
+
+    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
+        {
+            ...loseWeightNode,
+            data: {
+                ...loseWeightNode.data,
+                children: [exerciseNode, onDietNode],
+                parents: [],
+            },
+        },
+        {
+            ...exerciseNode,
+            data: {
+                ...exerciseNode.data,
+                children: [],
+                parents: [loseWeightNode],
+            },
+        },
+        {
+            ...onDietNode,
+            data: {
+                ...onDietNode.data,
+                children: [],
+                parents: [loseWeightNode],
+            },
+        },
+    ]);
+});
+
+test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode, goToGymNode], [loseWeightId -> exerciseId, loseWeightId -> onDietId, exerciseId -> goToGymId])", () => {
+    const loseWeightId: string = uuidv7();
+    const exerciseId: string = uuidv7();
+    const onDietId: string = uuidv7();
+    const goToGymId: string = uuidv7();
+
+    const loseWeightNode: WorkItemNode = createWorkItemNode(
+        loseWeightId,
+        createNewDataObj("lose weight", "", CurrentStatus.UNRESOLVED),
+    );
+    const exerciseNode: WorkItemNode = createWorkItemNode(
+        exerciseId,
+        createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
+    );
+    const onDietNode: WorkItemNode = createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER));
+    const goToGymNode: WorkItemNode = createWorkItemNode(
+        goToGymId,
+        createNewDataObj("go to gym", "", CurrentStatus.UNRESOLVED),
+    );
+    const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode, goToGymNode];
+
+    const edges: Edge[] = [
+        createWorkItemEdge(uuidv7(), loseWeightId, exerciseId),
+        createWorkItemEdge(uuidv7(), loseWeightId, onDietId),
+        createWorkItemEdge(uuidv7(), exerciseId, goToGymId),
+    ];
+
+    expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
+        {
+            ...loseWeightNode,
+            data: {
+                ...loseWeightNode.data,
+                children: [exerciseNode, onDietNode],
+                parents: [],
+            },
+        },
+        {
+            ...exerciseNode,
+            data: {
+                ...exerciseNode.data,
+                children: [goToGymNode],
+                parents: [loseWeightNode],
+            },
+        },
+        {
+            ...onDietNode,
+            data: {
+                ...onDietNode.data,
+                children: [],
+                parents: [loseWeightNode],
+            },
+        },
+        {
+            ...goToGymNode,
+            data: {
+                ...goToGymNode.data,
+                children: [],
+                parents: [exerciseNode],
+            },
+        },
+    ]);
 });

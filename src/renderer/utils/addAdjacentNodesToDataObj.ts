@@ -6,12 +6,14 @@ import { Queue } from "@/renderer/utils/queue";
 
 /**
  * Creates a graph data structure by adding children array and parents array to each node
- * This function mutates each node in the nodes parameter
+ * This function creates a new array of nodes. Does not mutate the input nodes argument
  * @param nodes a list of nodes
  * @param edges a list of edges
+ * @returns A new array of nodes with children array and parents array added to each node
  */
-export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]): void {
+export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]): WorkItemNode[] {
     const adjacencyList: Record<string, WorkItemNode> = {};
+    // const newNodes = [...nodes];
     for (const node of nodes) {
         adjacencyList[node.id] = node;
         node.data.children = [];
@@ -39,6 +41,8 @@ export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]):
         targetNode.data.parents.push(sourceNode);
     }
     console.log("adjacencyList:", adjacencyList);
+
+    return nodes;
 }
 
 /**
@@ -150,31 +154,53 @@ edges [
  */
 
 /**
- * If setToHidden === true: sets the hidden prop of all ancestor nodes to true.
- * Otherwise: sets the hidden prop of all ancestor nodes to false.
- *
- * @param node the node which the user clicked on
- * @param setToHidden a boolean
+ * Hide or unhide nodes
+ * @param subTreeRootNode the node the user clicked on
+ * @param nodes the list of all nodes in the graph
+ * @param markAsHidden true if you want to hide nodes, false if you want to show hidden nodes
  */
-export function hideAllAncestors(node: WorkItemNode, setToHidden: boolean): void {
+export function showOwnSubtreeOnly(
+    subTreeRootNode: WorkItemNode,
+    nodes: WorkItemNode[],
+    markAsHidden: boolean,
+): WorkItemNode[] {
+    // set all nodes to hidden
+    for (const node of nodes) {
+        node.hidden = markAsHidden;
+    }
+
+    const rootNode = nodes.find((node) => node.id === subTreeRootNode.id);
+    if (rootNode === undefined) {
+        throw new Error(`Cannot show subtree: node ${subTreeRootNode.id} was not found.`);
+    }
+
+    // BFS from root node: set the subtree of the root node back to unhidden, including the subtree's root node itself
+    const queue = new Queue<WorkItemNode>();
+    queue.enqueue(rootNode);
+
     const visitedNodesSet = new Set<WorkItemNode>();
+    visitedNodesSet.add(rootNode);
 
-    function dfsHelper(currentNode: WorkItemNode): void {
-        visitedNodesSet.add(currentNode);
-        // Visit operation for currentNode
-        if (setToHidden) {
-            currentNode.hidden = true;
-        } else {
-            currentNode.hidden = false;
-        }
+    while (!queue.isEmpty()) {
+        console.log("queue (begin loop):", queue);
+        console.log("nodes (begin loop):", nodes);
 
-        for (const parent of currentNode.data.parents) {
-            if (!visitedNodesSet.has(parent)) {
-                dfsHelper(parent);
+        const firstItem = queue.dequeue();
+        console.log("queue (dequeued first item):", queue);
+        console.log("nodes (dequeued first item):", nodes);
+
+        // Visit operation on first item in queue
+        console.log("!markAsHidden:", !markAsHidden);
+        firstItem.hidden = !markAsHidden;
+        console.log("firstItem.hidden:", firstItem.hidden);
+        for (const child of firstItem.data.children) {
+            if (!visitedNodesSet.has(child)) {
+                queue.enqueue(child);
+                visitedNodesSet.add(child);
             }
         }
+        console.log("queue (end of loop):", queue);
+        console.log("nodes (end of loop):", nodes);
     }
-    dfsHelper(node);
-
-    node.hidden = false;
+    return nodes;
 }

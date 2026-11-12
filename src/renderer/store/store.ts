@@ -37,6 +37,7 @@ export type PlanningAppState = {
     undoStack: Command[];
     redoStack: Command[];
     settings: SettingsObj;
+    getNodeById: (nodeId: string) => WorkItemNode;
     setSettings: (settings: SettingsObj) => void;
     isUnsavedChangesExists: () => boolean;
     setAllUnsavedChangesStatusToFalse: () => void;
@@ -78,8 +79,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             isAutoLayout: false,
             direction: Direction.TB,
         },
+        getNodeById(nodeId: string): WorkItemNode {
+            const node = get().nodes.find((node) => node.id === nodeId);
+            if (node === undefined) {
+                throw new Error(`ERROR: Unable to find node with id ${nodeId}`);
+            }
+            return node;
+        },
         setSettings(settings: SettingsObj): void {
-            const state = usePlanningAppStore.getState();
+            const state = get();
 
             // reposition graph elements according to new settings
             let newNodes = configureGraphElements(state.nodes, state.edges, settings.direction, true);

@@ -79,6 +79,7 @@ export function WorkItemDialog({
             onOpenChange={(open) => {
                 onOpenChange(open);
                 setDoubleClickedNode(null);
+                setTr;
             }}
         >
             <DialogContent className="sm:max-w-sm">

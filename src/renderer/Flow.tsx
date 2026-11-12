@@ -46,13 +46,18 @@ export function Flow({ graphId }: FlowProps) {
     const [doubleClickedNode, setDoubleClickedNode] = useState<WorkItemNode | null>(null);
 
     // --------------------------------------------------------------------------------------------------
+    const [isNodeContextMenuOpen, setNodeContextMenuOpen] = useState<boolean>(false);
+    const [rightClickedNode, setRightClickedNode] = useState<WorkItemNode | null>(null);
+    const [top, setTop] = useState<number>(0);
+    const [left, setLeft] = useState<number>(0);
+    // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
     const { nodes, edges, onNodesChange, onEdgesChange } = usePlanningAppStore(useShallow(selector));
 
     // --------------------------------------------------------------------------------------------------
-    const [menu, setMenu] = useState(null);
-    const ref = useRef<HTMLDivElement | null>(null);
+    // const [menu, setMenu] = useState(null);
+    // const ref = useRef<HTMLDivElement | null>(null);
 
     // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
@@ -325,23 +330,28 @@ export function Flow({ graphId }: FlowProps) {
     function handleOnNodeContextMenu(e: React.MouseEvent, node: WorkItemNode): void {
         // Prevent native context menu from showing
         e.preventDefault();
-        if (ref.current === null) {
-            return;
-        }
+        // if (ref.current === null) {
+        //     return;
+        // }
 
         // Calculate position of the context menu. We want to make sure it
         // doesn't get positioned off-screen.
-        const pane = ref.current.getBoundingClientRect();
+        // const pane = ref.current.getBoundingClientRect();
 
-        setMenu({
-            rightClickedNode: node,
+        setNodeContextMenuOpen(true);
+        setRightClickedNode(node);
+        setTop(e.clientY);
+        setLeft(e.clientX);
 
-            // if the statement on the LEFT of && return false, CSS will ignore this property
-            top: e.clientY < pane.height - 200 && e.clientY,
-            left: e.clientX < pane.width - 200 && e.clientX,
-            right: e.clientX >= pane.width - 200 && pane.width - e.clientX,
-            bottom: e.clientY >= pane.height - 200 && pane.height - e.clientY,
-        });
+        // setMenu({
+        //     rightClickedNode: node,
+
+        //     // if the statement on the LEFT of && return false, CSS will ignore this property
+        //     top: e.clientY < pane.height - 200 && e.clientY,
+        //     left: e.clientX < pane.width - 200 && e.clientX,
+        //     right: e.clientX >= pane.width - 200 && pane.width - e.clientX,
+        //     bottom: e.clientY >= pane.height - 200 && pane.height - e.clientY,
+        // });
     }
 
     /**
@@ -358,7 +368,7 @@ export function Flow({ graphId }: FlowProps) {
         <>
             <div className="h-200">
                 <ReactFlow
-                    ref={ref}
+                    // ref={ref}
                     nodes={nodes}
                     edges={edges}
                     deleteKeyCode={[]}
@@ -381,10 +391,19 @@ export function Flow({ graphId }: FlowProps) {
                         <SettingsDrawer />
                     </Panel>
                     <Background />
-                    {menu && <WorkItemContextMenu {...menu} />}
                 </ReactFlow>
             </div>
             {/* <SettingsDrawer /> */}
+            <WorkItemContextMenu
+                isNodeContextMenuOpen={isNodeContextMenuOpen}
+                rightClickedNode={rightClickedNode}
+                top={top}
+                left={left}
+                onOpenChange={setNodeContextMenuOpen}
+                setRightClickedNode={setRightClickedNode}
+                setTop={setTop}
+                setLeft={setLeft}
+            />
             <WorkItemDialog
                 isDialogOpen={isDialogOpen}
                 doubleClickedNode={doubleClickedNode}

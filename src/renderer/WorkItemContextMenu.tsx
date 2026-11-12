@@ -1,22 +1,42 @@
 import { useShallow } from "zustand/react/shallow";
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuGroup,
+    ContextMenuItem,
+    ContextMenuSeparator,
+} from "@/components/ui/context-menu";
 
 import { usePlanningAppStore } from "./store/store.ts";
 import type { WorkItemNode } from "../types/workItemNode.ts";
 import type { PlanningAppState } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { ContextMenuItem } from "./ContextMenuItem.tsx";
+// import { ContextMenuItem } from "./ContextMenuItem.tsx";
 import { isLeafNode } from "./utils/isLeafNode.ts";
-import { addAdjacentNodesToDataObj, hideAllAncestors } from "./utils/addAdjacentNodesToDataObj.ts";
+import { addAdjacentNodesToDataObj, showOwnSubtreeOnly } from "./utils/addAdjacentNodesToDataObj.ts";
+import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 
 type ContextMenuProps = {
-    rightClickedNode: WorkItemNode;
+    isNodeContextMenuOpen: boolean;
+    rightClickedNode: WorkItemNode | null;
     top: number;
     left: number;
-    right: number;
-    bottom: number;
+    onOpenChange: (open: boolean) => void;
+    setRightClickedNode: (value: React.SetStateAction<WorkItemNode | null>) => void;
+    setTop: (value: React.SetStateAction<number>) => void;
+    setLeft: (value: React.SetStateAction<number>) => void;
 };
 
-export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom }: ContextMenuProps) {
+export function WorkItemContextMenu({
+    isNodeContextMenuOpen,
+    rightClickedNode,
+    top,
+    left,
+    onOpenChange,
+    setRightClickedNode,
+    setTop,
+    setLeft,
+}: ContextMenuProps) {
     // const duplicateNode = useCallback(() => {
     //     const originalNode = getNode(id);
 
@@ -29,15 +49,23 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     //     updateLayout([...nodes, newNode], edges);
     // }, [id, getNode]);
 
-    function handleDeleteNode(): void {
+    function handleDeleteNode(rightClickedNode: WorkItemNode | null): void {
+        if (rightClickedNode === null) {
+            throw new Error("ERROR: handleDeleteNode() should not be executed when rightClickedNode is null");
+        }
         usePlanningAppStore.getState().deleteNode(rightClickedNode.id);
     }
 
     // check if currentNode is a leaf node or not
-    const currentNodeStatus = rightClickedNode.data.currentStatus;
+    // const currentNodeStatus = rightClickedNode.data.currentStatus;
     // const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
 
-    function handleUnresolvedButtonClick() {
+    function handleUnresolvedButtonClick(rightClickedNode: WorkItemNode | null) {
+        if (rightClickedNode === null) {
+            throw new Error(
+                "ERROR: handleUnresolvedButtonClick() should not be executed when rightClickedNode is null",
+            );
+        }
         // setWorkItemCurrentStatus(
         //     rightClickedNode,
         //     CurrentStatus.UNRESOLVED,
@@ -54,14 +82,10 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
                 CurrentStatus.UNRESOLVED,
             );
     }
-    function handleResolvedButtonClick() {
-        // setWorkItemCurrentStatus(
-        //     rightClickedNode,
-        //     CurrentStatus.RESOLVED,
-        //     usePlanningAppStore.getState().nodes,
-        //     usePlanningAppStore.getState().edges,
-        // );
-        // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+    function handleResolvedButtonClick(rightClickedNode: WorkItemNode | null) {
+        if (rightClickedNode === null) {
+            throw new Error("ERROR: handleResolvedButtonClick() should not be executed when rightClickedNode is null");
+        }
         usePlanningAppStore
             .getState()
             .updateNodeContent(
@@ -81,44 +105,61 @@ export function WorkItemContextMenu({ rightClickedNode, top, left, right, bottom
     //     updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     // }
 
-    function handleHideAllAncestors() {
-        // FIXME: update algorithm
-        const graphId = usePlanningAppStore.getState().activeGraphId;
-        const newNodes = usePlanningAppStore.getState().nodes;
-        const newEdges = usePlanningAppStore.getState().edges;
-        addAdjacentNodesToDataObj(newNodes, newEdges);
-        hideAllAncestors(rightClickedNode, true);
-        usePlanningAppStore.getState().updateLayout();
+    function handleHideAllAncestors(rightClickedNode: WorkItemNode | null) {
+        if (rightClickedNode === null) {
+            throw new Error("ERROR: handleHideAllAncestors() should not be executed when rightClickedNode is null");
+        }
+        // FIXME:
+        const currentNodes = usePlanningAppStore.getState().nodes;
+        const currentEdges = usePlanningAppStore.getState().edges;
+        let newNodes = addAdjacentNodesToDataObj(currentNodes, currentEdges);
+        showOwnSubtreeOnly(rightClickedNode, newNodes, true);
+
+        const state = usePlanningAppStore.getState();
+        newNodes = configureGraphElements(newNodes, state.edges, state.settings.direction, true);
+        newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
+
+        usePlanningAppStore.setState({
+            nodes: newNodes,
+        });
     }
 
-    // TODO:
-    // consider using shadcn DropdownMenu: https://ui.shadcn.com/docs/components/base/dropdown-menu
-    // Controlled Dropdown Menu: https://base-ui.com/react/components/menu#controlled-mode-with-multiple-triggers
     return (
-        <div style={{ top, left, right, bottom }} className="context-menu">
-            {/* {<ContextMenuItem onClick={duplicateNode} disabled={false} buttonText={"duplicate"}></ContextMenuItem>} */}
-            <ContextMenuItem onClick={handleDeleteNode} disabled={false} buttonText={"Delete"}></ContextMenuItem>
-            <ContextMenuItem
-                onClick={handleUnresolvedButtonClick}
-                disabled={currentNodeStatus === CurrentStatus.UNRESOLVED}
-                buttonText={"Set state to UNRESOLVED"}
-            ></ContextMenuItem>
-            <ContextMenuItem
-                onClick={handleResolvedButtonClick}
-                disabled={currentNodeStatus === CurrentStatus.RESOLVED}
-                buttonText={"Set state to RESOLVED"}
-            ></ContextMenuItem>
-            {/* <ContextMenuItem
-                onClick={handleLaterButtonClick}
-                disabled={notLeafNode || currentNodeStatus === CurrentStatus.LATER}
-                buttonText={"Set state to LATER"}
-            ></ContextMenuItem> */}
-            <ContextMenuItem
-                onClick={handleHideAllAncestors}
-                disabled={false}
-                buttonText={"Hide all ancestors"}
-            ></ContextMenuItem>
-            {/* <ContextMenuItem onClick={} disabled={false} buttonText={"Hide all desecendents"}></ContextMenuItem> */}
-        </div>
+        <ContextMenu
+            open={isNodeContextMenuOpen}
+            onOpenChange={(open) => {
+                onOpenChange(open);
+                setRightClickedNode(null);
+                setTop(0);
+                setLeft(0);
+            }}
+        >
+            <ContextMenuContent
+                className="fixed w-48"
+                style={{
+                    top: `${top}px`,
+                    left: `${left}px`,
+                }}
+            >
+                <ContextMenuGroup>
+                    <ContextMenuItem onClick={() => handleDeleteNode(rightClickedNode)}>Delete</ContextMenuItem>
+                </ContextMenuGroup>
+
+                <ContextMenuSeparator />
+                <ContextMenuGroup>
+                    <ContextMenuItem onClick={() => handleUnresolvedButtonClick(rightClickedNode)}>
+                        Set state to UNRESOLVED
+                    </ContextMenuItem>
+                    <ContextMenuItem onClick={() => handleResolvedButtonClick}>Set state to RESOLVED</ContextMenuItem>
+                </ContextMenuGroup>
+
+                <ContextMenuSeparator />
+                <ContextMenuGroup>
+                    <ContextMenuItem onClick={() => handleHideAllAncestors(rightClickedNode)}>
+                        Hide all ancestors
+                    </ContextMenuItem>
+                </ContextMenuGroup>
+            </ContextMenuContent>
+        </ContextMenu>
     );
 }
