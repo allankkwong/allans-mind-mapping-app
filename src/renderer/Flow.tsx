@@ -359,6 +359,7 @@ export function Flow({ graphId }: FlowProps) {
      * This closes the context menu if it's currently open.
      */
     function handleCloseMenu() {
+        // FIXME: do i still need this?
         if (menu !== null) {
             setMenu(null);
         }

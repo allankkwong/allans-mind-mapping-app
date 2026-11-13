@@ -29,19 +29,24 @@ import { type GraphData } from "@/types/graphData.ts";
 
 export type PlanningAppState = {
     hasUnsavedAppLevelChanges: boolean;
+    settings: SettingsObj;
+
     activeGraphId: string | null;
     graphs: GraphMetadata[];
     graphCache: Map<string, GraphData>;
+
     nodes: WorkItemNode[];
     edges: Edge[];
     undoStack: Command[];
     redoStack: Command[];
-    settings: SettingsObj;
+
     getNodeById: (nodeId: string) => WorkItemNode;
     setSettings: (settings: SettingsObj) => void;
+
     isUnsavedChangesExists: () => boolean;
     setAllUnsavedChangesStatusToFalse: () => void;
     setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse: () => void;
+
     getActiveGraphFromStore: () => GraphData;
     createNewGraph: (title: string) => void;
     deleteGraph: (graphId: string) => void;
@@ -49,18 +54,22 @@ export type PlanningAppState = {
     renameGraph: (graphId: string, newName: string) => void;
     switchGraph: (newActiveGraphId: string) => void;
     getNewGraphCacheWithUpdatedActiveGraphData: (graphData: GraphData) => Map<string, GraphData>;
+    initializeGraphData: (nodes: WorkItemNode[], edges: Edge[]) => void;
+
     executeCommand: (command: Command) => void;
     undo: () => void;
     redo: () => void;
+
     updateLayout: () => void;
-    onNodesChange: OnNodesChange<WorkItemNode>;
-    onEdgesChange: OnEdgesChange;
+
     updateNodeContent: (node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) => void;
     addNode: (newNode: WorkItemNode) => void;
     deleteNode: (nodeId: string) => void;
     deleteNodes: (nodeIds: Set<string>) => void;
     addNewEdge: (sourceId: string, targetId: string) => void;
     addConnectedToNode: (parentNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean) => void;
+    onNodesChange: OnNodesChange<WorkItemNode>;
+    onEdgesChange: OnEdgesChange;
 };
 
 export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
@@ -270,6 +279,21 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             nextGraphCache.set(state.activeGraphId, graphData);
             return nextGraphCache;
         },
+        initializeGraphData(nodes: WorkItemNode[], edges: Edge[]): void {
+            const state = get();
+
+            let newNodes: WorkItemNode[] = configureGraphElements(nodes, edges, state.settings.direction, true);
+
+            newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
+
+            set({
+                nodes: newNodes,
+                edges: edges,
+                undoStack: [],
+                redoStack: [],
+            });
+        },
+
         executeCommand(command): void {
             const state = get();
             command.doIt(state);
@@ -372,16 +396,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 settings: current.settings,
             }));
         },
-        onNodesChange(changes: NodeChange<WorkItemNode>[]): void {
-            set({
-                nodes: applyNodeChanges<WorkItemNode>(changes, get().nodes),
-            });
-        },
-        onEdgesChange(changes: EdgeChange[]): void {
-            set({
-                edges: applyEdgeChanges(changes, get().edges),
-            });
-        },
 
         addNode(newNode: WorkItemNode): void {
             get().executeCommand(new AddNodeCommand(newNode));
@@ -400,6 +414,17 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         addConnectedToNode(connectedFromNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean): void {
             get().executeCommand(new AddConnectedToNodeCommand(connectedFromNode, position, isFromTargetHandle));
+        },
+
+        onNodesChange(changes: NodeChange<WorkItemNode>[]): void {
+            set({
+                nodes: applyNodeChanges<WorkItemNode>(changes, get().nodes),
+            });
+        },
+        onEdgesChange(changes: EdgeChange[]): void {
+            set({
+                edges: applyEdgeChanges(changes, get().edges),
+            });
         },
     };
 });

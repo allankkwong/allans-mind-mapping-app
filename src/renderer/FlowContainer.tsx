@@ -41,29 +41,8 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
         if (graphData === undefined) {
             return;
         }
-        const state = usePlanningAppStore.getState();
 
-        let newNodes: WorkItemNode[] = configureGraphElements(
-            graphData.nodes,
-            graphData.edges,
-            state.settings.direction,
-            true,
-        );
-
-        newNodes = setNodesBackgroundColor(newNodes, usePlanningAppStore.getState().settings.isApplyColor);
-        console.log("newNodes:", newNodes);
-        console.log({
-            nodes: newNodes,
-            edges: graphData.edges,
-            undoStack: [],
-            redoStack: [],
-        });
-        usePlanningAppStore.setState({
-            nodes: newNodes,
-            edges: graphData.edges,
-            undoStack: [],
-            redoStack: [],
-        });
+        usePlanningAppStore.getState().initializeGraphData(graphData.nodes, graphData.edges);
     }, [graphId, graphData]);
 
     if (isPending) {
