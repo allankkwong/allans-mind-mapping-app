@@ -31,8 +31,7 @@ export function LeftSidebar() {
 
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
     const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);
-    const [top, setTop] = useState<number>(0);
-    const [left, setLeft] = useState<number>(0);
+    const [event, setEvent] = useState<React.MouseEvent | null>(null);
     const [renamingExistingGraphId, setRenamingExistingGraphId] = useState<string | null>(null);
 
     const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
@@ -47,10 +46,8 @@ export function LeftSidebar() {
 
         // open context menu for that item
         setContextMenuOpen(true);
-
         setRightClickedGraphId(graphId);
-        setTop(e.clientY);
-        setLeft(e.clientX);
+        setEvent(e);
     }
 
     const handlePressF2Key = useEffectEvent((e: KeyboardEvent) => {
@@ -152,12 +149,10 @@ export function LeftSidebar() {
             <GraphSidebarContextMenu
                 isContextMenuOpen={isContextMenuOpen}
                 rightClickedGraphId={rightClickedGraphId}
-                top={top}
-                left={left}
+                event={event}
                 onOpenChange={setContextMenuOpen}
                 setRightClickedGraphId={setRightClickedGraphId}
-                setTop={setTop}
-                setLeft={setLeft}
+                setEvent={setEvent}
                 setRenamingExistingGraphId={setRenamingExistingGraphId}
             />
         </>

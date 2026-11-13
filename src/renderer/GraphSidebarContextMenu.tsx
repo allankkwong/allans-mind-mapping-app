@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -7,30 +8,52 @@ import {
 } from "@/components/ui/context-menu";
 
 import { usePlanningAppStore } from "./store/store.ts";
+import { adjustBaseUISideOffset } from "./utils/adjustBaseUISideOffset.ts";
 
 type GraphSidebarContextMenuProps = {
     isContextMenuOpen: boolean;
     rightClickedGraphId: string | null;
-    top: number;
-    left: number;
+    event: React.MouseEvent | null;
     onOpenChange: (open: boolean) => void;
     setRightClickedGraphId: (value: React.SetStateAction<string | null>) => void;
-    setTop: (value: React.SetStateAction<number>) => void;
-    setLeft: (value: React.SetStateAction<number>) => void;
     setRenamingExistingGraphId: (value: React.SetStateAction<string | null>) => void;
+    setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
 };
 
 export function GraphSidebarContextMenu({
     isContextMenuOpen,
     rightClickedGraphId,
-    top,
-    left,
+    event,
     onOpenChange,
     setRightClickedGraphId,
-    setTop,
-    setLeft,
     setRenamingExistingGraphId,
+    setEvent,
 }: GraphSidebarContextMenuProps) {
+    const [top, setTop] = useState<number | null>(null);
+    const [left, setLeft] = useState<number | null>(null);
+
+    function handleRef(contextMenu: HTMLDivElement | null) {
+        if (!isContextMenuOpen || !contextMenu || !event) {
+            return;
+        }
+
+        const bottomEdge = window.innerHeight;
+        const distanceToBottomEdge = bottomEdge - event.clientY;
+        if (distanceToBottomEdge <= contextMenu.offsetHeight) {
+            setTop(adjustBaseUISideOffset(event.clientY - contextMenu.offsetHeight));
+        } else {
+            setTop(adjustBaseUISideOffset(event.clientY));
+        }
+
+        const rightEdge = window.innerWidth;
+        const distanceToRightEdge = rightEdge - event.clientX;
+        if (distanceToRightEdge <= contextMenu.offsetWidth) {
+            setLeft(adjustBaseUISideOffset(event.clientX - contextMenu.offsetWidth));
+        } else {
+            setLeft(adjustBaseUISideOffset(event.clientX));
+        }
+    }
+
     function handleDeleteGraph(rightClickedGraphId: string | null): void {
         if (rightClickedGraphId === null) {
             return;
@@ -46,13 +69,15 @@ export function GraphSidebarContextMenu({
                 onOpenChange(open);
                 if (!open) {
                     setRightClickedGraphId(null);
-                    setTop(0);
-                    setLeft(0);
+                    setEvent(null);
+                    setTop(null);
+                    setLeft(null);
                 }
             }}
         >
             <ContextMenuContent
-                className="fixed w-48"
+                ref={handleRef}
+                className="fixed w-max max-w-screen"
                 style={{
                     top: `${top}px`,
                     left: `${left}px`,
