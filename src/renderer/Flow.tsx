@@ -48,16 +48,14 @@ export function Flow({ graphId }: FlowProps) {
     // --------------------------------------------------------------------------------------------------
     const [isNodeContextMenuOpen, setNodeContextMenuOpen] = useState<boolean>(false);
     const [rightClickedNode, setRightClickedNode] = useState<WorkItemNode | null>(null);
-    const [top, setTop] = useState<number>(0);
-    const [left, setLeft] = useState<number>(0);
+    const [event, setEvent] = useState<React.MouseEvent | null>(null);
+    const paneRef = useRef<HTMLDivElement>(null);
+
     // --------------------------------------------------------------------------------------------------
     const store = useStoreApi();
 
-    const { nodes, edges, onNodesChange, onEdgesChange } = usePlanningAppStore(useShallow(selector));
-
     // --------------------------------------------------------------------------------------------------
-    // const [menu, setMenu] = useState(null);
-    // const ref = useRef<HTMLDivElement | null>(null);
+    const { nodes, edges, onNodesChange, onEdgesChange } = usePlanningAppStore(useShallow(selector));
 
     // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
@@ -226,8 +224,8 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     const { screenToFlowPosition } = useReactFlow();
-    const connectingNodeId = useRef<string | null>(null);
-    const isFromTargetHandle = useRef<boolean | null>(null);
+    const connectingNodeId = useRef<string>(null);
+    const isFromTargetHandle = useRef<boolean>(null);
 
     /**
      * Calculate the XYPosition of the node we will connect to
@@ -330,46 +328,17 @@ export function Flow({ graphId }: FlowProps) {
     function handleOnNodeContextMenu(e: React.MouseEvent, node: WorkItemNode): void {
         // Prevent native context menu from showing
         e.preventDefault();
-        // if (ref.current === null) {
-        //     return;
-        // }
-
-        // Calculate position of the context menu. We want to make sure it
-        // doesn't get positioned off-screen.
-        // const pane = ref.current.getBoundingClientRect();
 
         setNodeContextMenuOpen(true);
         setRightClickedNode(node);
-        setTop(e.clientY);
-        setLeft(e.clientX);
-
-        // setMenu({
-        //     rightClickedNode: node,
-
-        //     // if the statement on the LEFT of && return false, CSS will ignore this property
-        //     top: e.clientY < pane.height - 200 && e.clientY,
-        //     left: e.clientX < pane.width - 200 && e.clientX,
-        //     right: e.clientX >= pane.width - 200 && pane.width - e.clientX,
-        //     bottom: e.clientY >= pane.height - 200 && pane.height - e.clientY,
-        // });
-    }
-
-    /**
-     * This event handler gets called when user left clicks anywhere on the screen (i.e.: pane, node and edge)
-     * This closes the context menu if it's currently open.
-     */
-    function handleCloseMenu() {
-        // FIXME: do i still need this?
-        if (menu !== null) {
-            setMenu(null);
-        }
+        setEvent(e);
     }
 
     return (
         <>
             <div className="h-200">
                 <ReactFlow
-                    // ref={ref}
+                    ref={paneRef}
                     nodes={nodes}
                     edges={edges}
                     deleteKeyCode={[]}
@@ -379,9 +348,6 @@ export function Flow({ graphId }: FlowProps) {
                     onConnectStart={handleConnectStart}
                     onConnectEnd={handleConnectEnd}
                     onConnect={handleOnConnect}
-                    onPaneClick={handleCloseMenu}
-                    onNodeClick={handleCloseMenu}
-                    onEdgeClick={handleCloseMenu}
                     onNodeContextMenu={handleOnNodeContextMenu}
                     nodeOrigin={NODE_ORIGIN}
                     connectionLineType={ConnectionLineType.SmoothStep}
@@ -398,12 +364,11 @@ export function Flow({ graphId }: FlowProps) {
             <WorkItemContextMenu
                 isNodeContextMenuOpen={isNodeContextMenuOpen}
                 rightClickedNode={rightClickedNode}
-                top={top}
-                left={left}
+                event={event}
+                paneRef={paneRef}
                 onOpenChange={setNodeContextMenuOpen}
                 setRightClickedNode={setRightClickedNode}
-                setTop={setTop}
-                setLeft={setLeft}
+                setEvent={setEvent}
             />
             <WorkItemDialog
                 isDialogOpen={isDialogOpen}

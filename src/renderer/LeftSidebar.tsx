@@ -27,7 +27,7 @@ function selector(state: PlanningAppState) {
 
 export function LeftSidebar() {
     const [isEditingNewGraphTitle, setEditingNewGraphTitle] = useState<boolean>(false);
-    const addGraphButtonRef = useRef<HTMLButtonElement | null>(null);
+    const addGraphButtonRef = useRef<HTMLButtonElement>(null);
 
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
     const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);

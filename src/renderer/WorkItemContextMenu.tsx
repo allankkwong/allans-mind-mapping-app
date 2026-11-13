@@ -1,4 +1,4 @@
-import { useShallow } from "zustand/react/shallow";
+import { useState } from "react";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -9,34 +9,64 @@ import {
 
 import { usePlanningAppStore } from "./store/store.ts";
 import type { WorkItemNode } from "../types/workItemNode.ts";
-import type { PlanningAppState } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-// import { ContextMenuItem } from "./ContextMenuItem.tsx";
-import { isLeafNode } from "./utils/isLeafNode.ts";
 import { addAdjacentNodesToDataObj, showOwnSubtreeOnly } from "./utils/addAdjacentNodesToDataObj.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 
 type ContextMenuProps = {
     isNodeContextMenuOpen: boolean;
     rightClickedNode: WorkItemNode | null;
-    top: number;
-    left: number;
+    event: React.MouseEvent | null;
+    paneRef: React.RefObject<HTMLDivElement | null>;
     onOpenChange: (open: boolean) => void;
     setRightClickedNode: (value: React.SetStateAction<WorkItemNode | null>) => void;
-    setTop: (value: React.SetStateAction<number>) => void;
-    setLeft: (value: React.SetStateAction<number>) => void;
+    setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
 };
 
 export function WorkItemContextMenu({
     isNodeContextMenuOpen,
     rightClickedNode,
-    top,
-    left,
+    event,
+    paneRef,
     onOpenChange,
     setRightClickedNode,
-    setTop,
-    setLeft,
+    setEvent,
 }: ContextMenuProps) {
+    const [top, setTop] = useState<number | null>(null);
+    const [left, setLeft] = useState<number | null>(null);
+
+    function handleRef(contextMenu: HTMLDivElement | null) {
+        if (!isNodeContextMenuOpen || !contextMenu || !event || !paneRef.current) {
+            return;
+        }
+
+        // This replicates Base UI's sideOffset default of -5
+        // This is necessary since we are overriding Base UI's default positioning behaviour
+        //  by setting top and left attributes in style props
+        // The reason for overriding Base UI's default positioning behaviour is that
+        //  we didn't supply a ContextMenuTrigger in our component, which causes Base UI to
+        //  always position the ContextMenu on the top left corner of the viewport
+        const SIDE_OFFSET = -5;
+
+        const pane = paneRef.current.getBoundingClientRect();
+
+        const bottomEdge = Math.min(window.innerHeight, pane.bottom);
+        const distanceToBottomEdge = bottomEdge - event.clientY;
+        if (distanceToBottomEdge <= contextMenu.offsetHeight) {
+            setTop(event.clientY - contextMenu.offsetHeight + SIDE_OFFSET);
+        } else {
+            setTop(event.clientY + SIDE_OFFSET);
+        }
+
+        const rightEdge = Math.min(window.innerWidth, pane.right);
+        const distanceToRightEdge = rightEdge - event.clientX;
+        if (distanceToRightEdge <= contextMenu.offsetWidth) {
+            setLeft(event.clientX - contextMenu.offsetWidth + SIDE_OFFSET);
+        } else {
+            setLeft(event.clientX + SIDE_OFFSET);
+        }
+    }
+
     // const duplicateNode = useCallback(() => {
     //     const originalNode = getNode(id);
 
@@ -129,17 +159,22 @@ export function WorkItemContextMenu({
             open={isNodeContextMenuOpen}
             onOpenChange={(open) => {
                 onOpenChange(open);
-                setRightClickedNode(null);
-                setTop(0);
-                setLeft(0);
+                if (!open) {
+                    setRightClickedNode(null);
+                    setEvent(null);
+                    setTop(null);
+                    setLeft(null);
+                }
             }}
         >
             <ContextMenuContent
+                ref={handleRef}
                 className="fixed w-48"
                 style={{
                     top: `${top}px`,
                     left: `${left}px`,
                 }}
+                alignOffset={0}
             >
                 <ContextMenuGroup>
                     <ContextMenuItem onClick={() => handleDeleteNode(rightClickedNode)}>Delete</ContextMenuItem>

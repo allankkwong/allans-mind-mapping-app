@@ -21,7 +21,7 @@ type GraphRenameInputProps = {
 
 export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
-    const clickTargetRef = useRef<HTMLDivElement | null>(null);
+    const clickTargetRef = useRef<HTMLDivElement>(null);
 
     const formSchema = z.object({
         title: z

@@ -44,9 +44,11 @@ export function GraphSidebarContextMenu({
             open={isContextMenuOpen}
             onOpenChange={(open) => {
                 onOpenChange(open);
-                setRightClickedGraphId(null);
-                setTop(0);
-                setLeft(0);
+                if (!open) {
+                    setRightClickedGraphId(null);
+                    setTop(0);
+                    setLeft(0);
+                }
             }}
         >
             <ContextMenuContent
