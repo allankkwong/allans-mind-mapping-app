@@ -3,7 +3,6 @@ import {
     Background,
     ReactFlow,
     ConnectionLineType,
-    Panel,
     useReactFlow,
     useStoreApi,
     NodeOrigin,
@@ -21,7 +20,6 @@ import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import { useSaveDataContext } from "./saveDataContext.ts";
 
 function selector(state: PlanningAppState) {
@@ -354,9 +352,6 @@ export function Flow({ graphId }: FlowProps) {
                     fitView
                     colorMode="system"
                 >
-                    <Panel position="top-right">
-                        <SettingsDrawer />
-                    </Panel>
                     <Background />
                 </ReactFlow>
             </div>
