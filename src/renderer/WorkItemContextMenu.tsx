@@ -128,15 +128,17 @@ export function WorkItemContextMenu({
     //     updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
     // }
 
+    const [isHidden, setHidden] = useState<boolean>(false);
+
     function handleHideAllAncestors(rightClickedNode: WorkItemNode | null) {
         if (rightClickedNode === null) {
             throw new Error("ERROR: handleHideAllAncestors() should not be executed when rightClickedNode is null");
         }
-        // FIXME:
+
         const currentNodes = usePlanningAppStore.getState().nodes;
         const currentEdges = usePlanningAppStore.getState().edges;
         let newNodes = addAdjacentNodesToDataObj(currentNodes, currentEdges);
-        showOwnSubtreeOnly(rightClickedNode, newNodes, true);
+        showOwnSubtreeOnly(rightClickedNode, newNodes, !isHidden);
 
         const state = usePlanningAppStore.getState();
         newNodes = configureGraphElements(newNodes, state.edges, state.settings.direction, true);
@@ -145,6 +147,8 @@ export function WorkItemContextMenu({
         usePlanningAppStore.setState({
             nodes: newNodes,
         });
+
+        setHidden((value) => !value);
     }
 
     return (
@@ -183,7 +187,7 @@ export function WorkItemContextMenu({
                 <ContextMenuSeparator />
                 <ContextMenuGroup>
                     <ContextMenuItem onClick={() => handleHideAllAncestors(rightClickedNode)}>
-                        Hide all ancestors
+                        {isHidden ? "Show all ancestors" : "Hide all ancestors"}
                     </ContextMenuItem>
                 </ContextMenuGroup>
             </ContextMenuContent>

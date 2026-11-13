@@ -40,7 +40,6 @@ export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]):
 
         targetNode.data.parents.push(sourceNode);
     }
-    console.log("adjacencyList:", adjacencyList);
 
     return nodes;
 }
@@ -169,38 +168,32 @@ export function showOwnSubtreeOnly(
         node.hidden = markAsHidden;
     }
 
-    const rootNode = nodes.find((node) => node.id === subTreeRootNode.id);
-    if (rootNode === undefined) {
-        throw new Error(`Cannot show subtree: node ${subTreeRootNode.id} was not found.`);
-    }
+    if (markAsHidden) {
+        const rootNode = nodes.find((node) => node.id === subTreeRootNode.id);
+        if (rootNode === undefined) {
+            throw new Error(`Cannot show subtree: node ${subTreeRootNode.id} was not found.`);
+        }
 
-    // BFS from root node: set the subtree of the root node back to unhidden, including the subtree's root node itself
-    const queue = new Queue<WorkItemNode>();
-    queue.enqueue(rootNode);
+        // BFS from root node: set the subtree of the root node back to unhidden, including the subtree's root node itself
+        const queue = new Queue<WorkItemNode>();
+        queue.enqueue(rootNode);
 
-    const visitedNodesSet = new Set<WorkItemNode>();
-    visitedNodesSet.add(rootNode);
+        const visitedNodesSet = new Set<WorkItemNode>();
+        visitedNodesSet.add(rootNode);
 
-    while (!queue.isEmpty()) {
-        console.log("queue (begin loop):", queue);
-        console.log("nodes (begin loop):", nodes);
+        while (!queue.isEmpty()) {
+            const firstItem = queue.dequeue();
 
-        const firstItem = queue.dequeue();
-        console.log("queue (dequeued first item):", queue);
-        console.log("nodes (dequeued first item):", nodes);
-
-        // Visit operation on first item in queue
-        console.log("!markAsHidden:", !markAsHidden);
-        firstItem.hidden = !markAsHidden;
-        console.log("firstItem.hidden:", firstItem.hidden);
-        for (const child of firstItem.data.children) {
-            if (!visitedNodesSet.has(child)) {
-                queue.enqueue(child);
-                visitedNodesSet.add(child);
+            // Visit operation on first item in queue
+            firstItem.hidden = !markAsHidden;
+            for (const child of firstItem.data.children) {
+                if (!visitedNodesSet.has(child)) {
+                    queue.enqueue(child);
+                    visitedNodesSet.add(child);
+                }
             }
         }
-        console.log("queue (end of loop):", queue);
-        console.log("nodes (end of loop):", nodes);
     }
+
     return nodes;
 }
