@@ -182,9 +182,13 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             }));
         },
         deleteGraph(graphId: string): void {
-            // FIXME: also remove graph cache!!!
+            const state = get();
+            const nextGraphCache = new Map<string, GraphData>(state.graphCache);
+            nextGraphCache.delete(graphId);
+
             set((state) => ({
                 graphs: state.graphs.filter((graph) => graph.id !== graphId),
+                graphCache: nextGraphCache,
             }));
         },
         getGraphTitleById(graphId: string): string {
