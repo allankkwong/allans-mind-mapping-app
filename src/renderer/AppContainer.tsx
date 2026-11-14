@@ -28,6 +28,8 @@ export function AppContainer() {
     // State for controlling the Alert Dialog's open or close state
     const [isAppQuitAlertDialogOpen, setAppQuitAlertDialogOpen] = useState<boolean>(false);
 
+    const [isSearching, setSearching] = useState<boolean>(false);
+
     const { activeGraphId } = usePlanningAppStore(useShallow(selector));
 
     const { isPending, isError, data, error } = useQuery({
@@ -81,12 +83,12 @@ export function AppContainer() {
     }, []);
 
     const handleGlobalSearch = useEffectEvent((e: KeyboardEvent) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
             /**
              * TODO: implement GLOBAL search nodes functionality
              *
              * TODO: (might need to refine this below, depending on capablities of sql search)
-             * 1. user presses Ctrl + K
+             * 1. user presses Ctrl + F
              *      - gets into searching mode:
              *          - display matching nodes in a menu
              *          - highlight matching nodes on screen (grey out other nodes)
@@ -98,6 +100,7 @@ export function AppContainer() {
              *          - remove menu which displays matching nodes on screen
              *          - stop highlight matching nodes on screen (grey out other nodes)
              */
+            setSearching(true);
         }
     });
 
@@ -131,7 +134,7 @@ export function AppContainer() {
                     )}
                 </div>
             </div>
-            <TopRightNavBar />
+            <TopRightNavBar isSearching={isSearching} setSearching={setSearching} />
             <AppQuitAlertDialog isOpen={isAppQuitAlertDialogOpen} onOpenChange={setAppQuitAlertDialogOpen} />
         </SaveDataContext.Provider>
     );
