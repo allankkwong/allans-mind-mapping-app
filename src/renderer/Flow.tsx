@@ -136,6 +136,57 @@ export function Flow({ graphId }: FlowProps) {
         }
     });
 
+    // --------------------------------------------------------------------------------------------------
+    const handleLocalSearch = useEffectEvent((e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+            /**
+             * TODO: implement LOCAL search nodes functionality
+             *
+             * 1. user presses Ctrl-F
+             *      - gets into searching mode:
+             *          - display matching nodes in a menu
+             *              - use a debounce delay of 200–300 ms
+             *          - highlight matching nodes on screen (grey out other nodes)
+             * 2. user press up/down arrow to select
+             * 3. When user focuses on a node: highlight that node in more "catching" colour
+             * 4. User hits enter:
+             *      - that node gets "selected" state. All other nodes lose selected state
+             *      - Quit searching mode:
+             *          - remove menu which displays matching nodes on screen
+             *          - stop highlight matching nodes on screen (grey out other nodes)
+             */
+        }
+    });
+
+    const navigateToNodeByArrowKey = useEffectEvent((e: KeyboardEvent) => {
+        /**
+         * TODO: allow user to navigate through the graph by arrow keys
+         * Different modes:
+         * 1. Move to parents:
+         *      - Move to the only parent/middle parent: up
+         *      - Move to leftmost parent: left + up
+         *      - Move to rightmost parent: right + up
+         * 2. Move to children:
+         *      - Move to the only child/middle child: down
+         *      - Move to leftmost child: left + down
+         *      - Move to rightmost child: right + down
+         * 3. Move to sibling:
+         *      - Move by 1 sibling: left/right
+         *      - Move the leftmost/rightmost sibling: ctrl + left/right
+         */
+    });
+
+    const createNewNode = useEffectEvent((e: KeyboardEvent) => {
+        /**
+         * TODO: create new node with keyboard shortcut
+         * Different modes:
+         * 1. Create parent node
+         * 2. Create child node
+         * 3. Create sibling node
+         * 4. Create isolated node
+         */
+    });
+
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };

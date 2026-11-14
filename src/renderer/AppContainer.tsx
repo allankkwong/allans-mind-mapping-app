@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { cn } from "cn";
@@ -78,6 +78,35 @@ export function AppContainer() {
         const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);
 
         return cleanupFunction;
+    }, []);
+
+    const handleGlobalSearch = useEffectEvent((e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            /**
+             * TODO: implement GLOBAL search nodes functionality
+             *
+             * TODO: (might need to refine this below, depending on capablities of sql search)
+             * 1. user presses Ctrl + K
+             *      - gets into searching mode:
+             *          - display matching nodes in a menu
+             *          - highlight matching nodes on screen (grey out other nodes)
+             * 2. user press up/down arrow to select
+             * 3. When user focuses on a node: highlight that node in more "catching" colour
+             * 4. User hits enter:
+             *      - that node gets "selected" state. All other nodes lose selected state
+             *      - Quit searching mode:
+             *          - remove menu which displays matching nodes on screen
+             *          - stop highlight matching nodes on screen (grey out other nodes)
+             */
+        }
+    });
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        window.addEventListener("keydown", handleGlobalSearch, options);
+
+        return () => controller.abort();
     }, []);
 
     if (isPending) {
