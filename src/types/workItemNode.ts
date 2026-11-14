@@ -1,10 +1,13 @@
 import { Node, type XYPosition } from "@xyflow/react";
-import { CurrentStatus } from "@/types/currentStatus";
+
+import { CurrentStatus } from "@/types/currentStatus.ts";
+import { SearchStatus } from "@/types/searchStatus.ts";
 
 export type WorkItemNodeData = {
     label: string;
     notes: string;
     currentStatus: CurrentStatus;
+    searchStatus: SearchStatus;
     parents: WorkItemNode[];
     children: WorkItemNode[];
 };
@@ -34,6 +37,7 @@ export function createNewDataObj(label: string, notes: string, currentStatus: Cu
     return {
         label: label,
         notes: notes,
+        searchStatus: SearchStatus.NONE,
         currentStatus: currentStatus,
         parents: [],
         children: [],
