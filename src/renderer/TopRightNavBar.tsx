@@ -9,11 +9,11 @@ export function TopRightNavBar() {
     const [isSearching, setSearching] = useState<boolean>(false);
     return (
         <nav className="fixed top-5 right-5 flex items-center justify-between gap-4">
-            <div onClick={() => setSearching(true)}>
+            <div>
                 {isSearching ? (
                     <SearchBar setSearching={setSearching} />
                 ) : (
-                    <Button variant="outline">
+                    <Button variant="outline" onClick={() => setSearching(true)}>
                         <Search />
                         Ctrl K
                     </Button>

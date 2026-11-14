@@ -51,16 +51,16 @@ export function SearchBar({ setSearching }: SearchBarProps) {
         // Quit searching mode:
         // remove menu which displays matching nodes on screen
         // - stop highlight matching nodes on screen (grey out other nodes)
+
         const nodes = usePlanningAppStore.getState().nodes;
-        nodes.map((node) => {
-            if (node.id === nodeId) {
-                node.selected = true;
-            } else {
-                node.selected = false;
-            }
-        });
+
         usePlanningAppStore.setState({
-            nodes: nodes,
+            nodes: nodes.map((node) => {
+                return {
+                    ...node,
+                    selected: node.id === nodeId,
+                };
+            }),
         });
         setSearching(false);
     }
@@ -97,7 +97,6 @@ export function SearchBar({ setSearching }: SearchBarProps) {
                 onValueChange={(keyword) => {
                     setKeyword(keyword);
                     performSearch(keyword);
-                    // debounced(search);
                 }}
             />
 
@@ -111,8 +110,5 @@ export function SearchBar({ setSearching }: SearchBarProps) {
                 ))}
             </CommandList>
         </Command>
-        // <div>
-        //     {/* <button onClick={debounced.cancel}>Cancel Debounce cycle</button> */}
-        // </div>
     );
 }
