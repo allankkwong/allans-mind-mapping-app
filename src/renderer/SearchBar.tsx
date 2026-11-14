@@ -1,18 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
-    CommandSeparator,
-    CommandShortcut,
-} from "@/components/ui/command";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 import { usePlanningAppStore } from "./store/store.ts";
 import { WorkItemNode } from "@/types/workItemNode";
-import { SearchStatus } from "@/types/searchStatus";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 
 type SearchBarProps = {
@@ -33,24 +23,9 @@ export function SearchBar({ setSearching }: SearchBarProps) {
             .getState()
             .nodes.filter((node) => node.data.label.includes(sanitizedKeyword));
         setMatchingNodes(matchingNodes); // display matching nodes in a menu
-
-        // highlight matching nodes on screen (grey out other nodes)
-        // usePlanningAppStore.setState({
-        //     nodes: usePlanningAppStore.getState().nodes.map((node) => {
-        //         if (node.data.label.includes(sanitizedKeyword)) {
-        //             // TODO: also handle SearchStatus.HOVERED
-        //             node.data.searchStatus = SearchStatus.MATCH;
-        //         } else {
-        //             node.data.searchStatus = SearchStatus.UNMATCH;
-        //         }
-        //     }),
-        // });
     }
     function handleSelectSearchResult(nodeId: string): void {
         // that node gets "selected" state. All other nodes lose selected state
-        // Quit searching mode:
-        // remove menu which displays matching nodes on screen
-        // - stop highlight matching nodes on screen (grey out other nodes)
 
         const nodes = usePlanningAppStore.getState().nodes;
 
@@ -94,7 +69,10 @@ export function SearchBar({ setSearching }: SearchBarProps) {
             <CommandInput
                 placeholder="Search nodes..."
                 value={keyword}
+                autoFocus={true}
+                onFocus={() => performSearch(keyword)}
                 onValueChange={(keyword) => {
+                    // I want it to render all CommandItem even before i start typing
                     setKeyword(keyword);
                     performSearch(keyword);
                 }}
