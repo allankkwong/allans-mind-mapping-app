@@ -84,24 +84,6 @@ export function seedDatabase() {
         settingsObj[setting.key as keyof SettingsObj] = setting.value;
     }
 
-    // updateLastSavedState(graph1Id, graph.title, nodes, edges, settingsObj as SettingsObj);
-    console.log(
-        JSON.stringify(
-            {
-                graphData: [
-                    {
-                        graphId: graphId1,
-                        newGraphTitle: graphTitle1,
-                        newNodes: nodes,
-                        newEdges: edges,
-                    },
-                ],
-                newSettingsObj: settingsObj as SettingsObj,
-            },
-            null,
-            2,
-        ),
-    );
     updateLastSavedState({
         graphData: [
             {

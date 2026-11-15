@@ -1,5 +1,4 @@
 import { type IpcMainInvokeEvent } from "electron";
-import { Edge } from "@xyflow/react";
 
 import {
     lastSavedGraphsMap,
@@ -7,11 +6,10 @@ import {
     compareOldVsNewAppState,
     type StateChange,
 } from "../../lastSavedState.ts";
-import { WorkItemNode } from "@/types/workItemNode";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
 import { db, sqlStatements } from "../db.ts";
 import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
-import { SettingsObj, Setting } from "@/types/schema.ts";
+import { Setting } from "@/types/schema.ts";
 
 /**
  * This function does the following:

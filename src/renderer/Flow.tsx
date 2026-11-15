@@ -21,6 +21,17 @@ import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { useSaveDataContext } from "./saveDataContext.ts";
+import { addAdjacentNodesToDataObj } from "./utils/addAdjacentNodesToDataObj.ts";
+import { safeStringify } from "./utils/safeStringify.ts";
+import { Key } from "@/types/key.ts";
+import { minBy } from "./utils/minBy.ts";
+import { maxBy } from "./utils/maxBy.ts";
+import { medianBy } from "./utils/medianBy.ts";
+import {
+    getUpdatedNodesAfterArrowKeyPressUpDown,
+    getUpdatedNodesAfterArrowKeyPressLeftRight,
+} from "./utils/getUpdatedNodesAfterArrowKeyPress.ts";
+import { handleClearTimer } from "./utils/handleClearTimer.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -59,22 +70,18 @@ export function Flow({ graphId }: FlowProps) {
     // Save current nodes and edges state to database
     const mutateAsync = useSaveDataContext();
 
-    const handleCtrlS = useEffectEvent(async (e: KeyboardEvent) => {
+    const handlePressCtrlS = useEffectEvent(async (e: KeyboardEvent) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
             // Prevent the browser's default "Save Page" dialog from opening
             e.preventDefault();
 
             const state = usePlanningAppStore.getState();
-            const graph = state.getActiveGraphFromStore();
-
             const graphTitle = state.getGraphTitleById(graphId);
 
             // send the current state to the main process for saving to the database
             try {
                 await mutateAsync({
-                    graphData: [
-                        { graphId: graphId, newGraphTitle: graphTitle, newNodes: graph.nodes, newEdges: graph.edges },
-                    ],
+                    graphData: [{ graphId: graphId, newGraphTitle: graphTitle, newNodes: nodes, newEdges: edges }],
                     newSettingsObj: state.settings,
                 });
                 state.setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse();
@@ -130,7 +137,7 @@ export function Flow({ graphId }: FlowProps) {
 
     // --------------------------------------------------------------------------------------------------
     const handlePressF5Key = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === "F5") {
+        if (e.key === Key.F5) {
             e.preventDefault();
             usePlanningAppStore.getState().updateLayout();
         }
@@ -157,8 +164,11 @@ export function Flow({ graphId }: FlowProps) {
              */
         }
     });
+    const pressedArrowKeysRef = useRef(new Set<Key>());
+    const timerIdRef = useRef<ReturnType<typeof setTimeout>>(null);
+    const SHORTCUT_DELAY = 100;
 
-    const navigateToNodeByArrowKey = useEffectEvent((e: KeyboardEvent) => {
+    const handleArrowKeyDown = useEffectEvent((e: KeyboardEvent) => {
         /**
          * TODO: allow user to navigate through the graph by arrow keys
          * Different modes:
@@ -174,8 +184,123 @@ export function Flow({ graphId }: FlowProps) {
          *      - Move by 1 sibling: left/right
          *      - Move the leftmost/rightmost sibling: ctrl + left/right
          */
+        const isArrowKey =
+            e.key === Key.ArrowUp || e.key === Key.ArrowDown || e.key === Key.ArrowLeft || e.key === Key.ArrowRight;
+
+        if (!isArrowKey) {
+            return;
+        }
+
+        e.preventDefault();
+        pressedArrowKeysRef.current.add(e.key);
+        console.log("pressedArrowKeys:", pressedArrowKeysRef.current);
+
+        if (pressedArrowKeysRef.current.has(Key.ArrowUp) && pressedArrowKeysRef.current.has(Key.ArrowLeft)) {
+            handleClearTimer(timerIdRef, Key.ArrowUp, Key.ArrowLeft);
+
+            // Perform action
+            const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(minBy, Key.ArrowUp);
+            if (newNodes === null) {
+                return;
+            }
+            usePlanningAppStore.setState({
+                nodes: newNodes,
+            });
+        } else if (pressedArrowKeysRef.current.has(Key.ArrowUp) && pressedArrowKeysRef.current.has(Key.ArrowRight)) {
+            handleClearTimer(timerIdRef, Key.ArrowUp, Key.ArrowRight);
+
+            const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(maxBy, Key.ArrowUp);
+            if (newNodes === null) {
+                return;
+            }
+            usePlanningAppStore.setState({
+                nodes: newNodes,
+            });
+        } else if (e.key === Key.ArrowUp && !e.repeat) {
+            timerIdRef.current = setTimeout(() => {
+                // // Perform action
+                const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(medianBy, Key.ArrowUp);
+                if (newNodes === null) {
+                    return;
+                }
+                usePlanningAppStore.setState({
+                    nodes: newNodes,
+                });
+                timerIdRef.current = null;
+            }, SHORTCUT_DELAY);
+        } else if (pressedArrowKeysRef.current.has(Key.ArrowDown) && pressedArrowKeysRef.current.has(Key.ArrowLeft)) {
+            handleClearTimer(timerIdRef, Key.ArrowDown, Key.ArrowLeft);
+
+            // Perform action
+            const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(minBy, Key.ArrowDown);
+            if (newNodes === null) {
+                return;
+            }
+            usePlanningAppStore.setState({
+                nodes: newNodes,
+            });
+        } else if (pressedArrowKeysRef.current.has(Key.ArrowDown) && pressedArrowKeysRef.current.has(Key.ArrowRight)) {
+            handleClearTimer(timerIdRef, Key.ArrowDown, Key.ArrowRight);
+
+            const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(maxBy, Key.ArrowDown);
+            if (newNodes === null) {
+                return;
+            }
+            usePlanningAppStore.setState({
+                nodes: newNodes,
+            });
+        } else if (e.key === Key.ArrowDown && !e.repeat) {
+            timerIdRef.current = setTimeout(() => {
+                // // Perform action
+                const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(medianBy, Key.ArrowDown);
+                if (newNodes === null) {
+                    return;
+                }
+                usePlanningAppStore.setState({
+                    nodes: newNodes,
+                });
+                timerIdRef.current = null;
+            }, SHORTCUT_DELAY);
+        } else if (e.key === Key.ArrowLeft && !e.repeat) {
+            timerIdRef.current = setTimeout(() => {
+                // Perform action
+                const newNodes = getUpdatedNodesAfterArrowKeyPressLeftRight(Key.ArrowLeft);
+                if (newNodes === null) {
+                    return;
+                }
+                usePlanningAppStore.setState({
+                    nodes: newNodes,
+                });
+                timerIdRef.current = null;
+            }, SHORTCUT_DELAY);
+        } else if (e.key === Key.ArrowRight && !e.repeat) {
+            timerIdRef.current = setTimeout(() => {
+                // Perform action
+                const newNodes = getUpdatedNodesAfterArrowKeyPressLeftRight(Key.ArrowRight);
+                if (newNodes === null) {
+                    return;
+                }
+                usePlanningAppStore.setState({
+                    nodes: newNodes,
+                });
+                timerIdRef.current = null;
+            }, SHORTCUT_DELAY);
+        }
     });
 
+    const handleArrowKeyUp = useEffectEvent((e: KeyboardEvent) => {
+        if (e.key === Key.ArrowUp || e.key === Key.ArrowDown || e.key === Key.ArrowLeft || e.key === Key.ArrowRight) {
+            pressedArrowKeysRef.current.delete(e.key);
+        }
+    });
+
+    const handleWindowBlur = useEffectEvent(() => {
+        pressedArrowKeysRef.current.clear();
+        if (timerIdRef.current !== null) {
+            clearTimeout(timerIdRef.current);
+            timerIdRef.current = null;
+        }
+    });
     const createNewNode = useEffectEvent((e: KeyboardEvent) => {
         /**
          * TODO: create new node with keyboard shortcut
@@ -186,17 +311,6 @@ export function Flow({ graphId }: FlowProps) {
          * 4. Create isolated node
          */
     });
-
-    useEffect(() => {
-        const controller = new AbortController();
-        const options = { signal: controller.signal };
-        window.addEventListener("keydown", handleCtrlS, options);
-        window.addEventListener("keydown", handlePressDeleteKey, options);
-        window.addEventListener("keydown", handleUndoRedo, options);
-        window.addEventListener("keydown", handlePressF5Key, options);
-
-        return () => controller.abort();
-    }, []);
 
     // --------------------------------------------------------------------------------------------------
     /**
@@ -212,47 +326,55 @@ export function Flow({ graphId }: FlowProps) {
         setDialogOpen(true);
     }
 
-    // useEffect(() => {
-    //     function handlePressEnterKey(e: KeyboardEvent) {
-    //         if (e.key === "Enter") {
-    //             e.preventDefault();
+    const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
+        if (isDialogOpen) {
+            // Add any other conditions that which requires us press Enter
+            return;
+        }
+        if (e.key === Key.Enter) {
+            e.preventDefault();
 
-    //             const nodes = usePlanningAppStore.getState().nodes;
-    //             // 1. get selected node (if more than one selected, then display message that you can only select one)
-    //             const selectedNodesId = new Set<string>();
-    //             for (const node of nodes) {
-    //                 if (node.selected) {
-    //                     selectedNodesId.add(node.id);
-    //                 }
-    //             }
+            const nodes = usePlanningAppStore.getState().nodes;
+            // 1. get selected node (if more than one selected, then display message that you can only select one)
+            const selectedNodes = nodes.filter((node) => node.selected);
 
-    //             if (selectedNodesId.size === 0) {
-    //                 return;
-    //             }
+            if (selectedNodes.length === 0) {
+                return;
+            }
 
-    //             if (selectedNodesId.size >= 2) {
-    //                 toast.add({
-    //                     type: "error",
-    //                     description: `To edit a node, please select only one node`,
-    //                     priority: "high",
-    //                 });
-    //                 return;
-    //             }
+            if (selectedNodes.length >= 2) {
+                toast.add({
+                    type: "error",
+                    description: `To edit a node, please select only one node`,
+                    priority: "high",
+                });
+                return;
+            }
 
-    //             // 2. If only one node selected, then open dialog to allow user to edit the node
-    //             handleOpenDialog(nodes[0]);
-    //         }
-    //     }
+            // 2. If only one node selected, then open dialog to allow user to edit the node
+            handleOpenDialog(selectedNodes[0]);
+        }
+    });
 
-    //     const controller = new AbortController();
-    //     window.addEventListener("keydown", handlePressEnterKey, {
-    //         signal: controller.signal,
-    //     });
+    useEffect(() => {
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        window.addEventListener("keydown", handlePressCtrlS, options);
+        window.addEventListener("keydown", handlePressDeleteKey, options);
+        window.addEventListener("keydown", handleUndoRedo, options);
+        window.addEventListener("keydown", handlePressF5Key, options);
+        window.addEventListener("keydown", handlePressEnterKey, options);
+        window.addEventListener("keydown", handleArrowKeyDown, options);
+        window.addEventListener("keyup", handleArrowKeyUp, options);
+        window.addEventListener("blur", handleWindowBlur, options);
 
-    //     return () => {
-    //         controller.abort();
-    //     };
-    // }, []);
+        return () => {
+            controller.abort();
+            if (timerIdRef.current !== null) {
+                clearTimeout(timerIdRef.current);
+            }
+        };
+    }, []);
 
     // --------------------------------------------------------------------------------------------------
     // The code below handle the case when user drags from a source node's handler
@@ -383,6 +505,10 @@ export function Flow({ graphId }: FlowProps) {
         setEvent(e);
     }
 
+    useEffect(() => {
+        console.log("nodes:", nodes);
+    });
+
     return (
         <>
             <div className="h-200">
@@ -402,6 +528,7 @@ export function Flow({ graphId }: FlowProps) {
                     connectionLineType={ConnectionLineType.SmoothStep}
                     fitView
                     colorMode="system"
+                    disableKeyboardA11y={true}
                 >
                     <Background />
                 </ReactFlow>
