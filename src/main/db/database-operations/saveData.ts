@@ -10,6 +10,7 @@ import { updateLastSavedState } from "@/main/lastSavedState.ts";
 import { db, sqlStatements } from "../db.ts";
 import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
 import { Setting } from "@/types/schema.ts";
+import { executeSql } from "./executeSql.ts";
 
 /**
  * This function does the following:
@@ -27,7 +28,6 @@ import { Setting } from "@/types/schema.ts";
  */
 export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPayload): Promise<boolean> {
     // TODO: validate data from renderer process
-
     for (const graph of payload.graphData) {
         // If the graph is newly created (does not exist in the previous save), add it to graphsMap
         const isNewGraph: boolean = !lastSavedGraphsMap.has(graph.graphId);
@@ -44,16 +44,18 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
         // Create a transaction
         const transaction = db.transaction((changes: StateChange) => {
             if (isNewGraph) {
-                sqlStatements.insertGraphsStmt.run(graph.graphId, graph.newGraphTitle);
+                executeSql("insertGraphsStmt", sqlStatements.insertGraphsStmt, graph.graphId, graph.newGraphTitle);
             }
 
             if (changes.updatedGraphName !== null) {
-                sqlStatements.updateGraphsStmt.run(changes.updatedGraphName, graph.graphId);
+                executeSql("updateGraphsStmt", sqlStatements.updateGraphsStmt, changes.updatedGraphName, graph.graphId);
             }
 
             for (const node of changes.addedNodes) {
                 const dataObj = node.data;
-                sqlStatements.insertItemsStmt.run(
+                executeSql(
+                    "insertItemsStmt",
+                    sqlStatements.insertItemsStmt,
                     node.id,
                     dataObj.label,
                     dataObj.notes,
@@ -63,7 +65,9 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
             }
             for (const node of changes.updatedNodes) {
                 const dataObj = node.data;
-                sqlStatements.updateItemsStmt.run(
+                executeSql(
+                    "updateItemsStmt",
+                    sqlStatements.updateItemsStmt,
                     dataObj.label,
                     dataObj.notes,
                     dataObj.currentStatus,
@@ -72,16 +76,30 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
                 );
             }
             for (const edge of changes.addedEdges) {
-                sqlStatements.insertEdgesStmt.run(edge.id, edge.source, edge.target, graph.graphId);
+                executeSql(
+                    "insertEdgesStmt",
+                    sqlStatements.insertEdgesStmt,
+                    edge.id,
+                    edge.source,
+                    edge.target,
+                    graph.graphId,
+                );
             }
             for (const edge of changes.updatedEdges) {
-                sqlStatements.updateEdgesStmt.run(edge.source, edge.target, graph.graphId, edge.id);
+                executeSql(
+                    "updateEdgesStmt",
+                    sqlStatements.updateEdgesStmt,
+                    edge.source,
+                    edge.target,
+                    graph.graphId,
+                    edge.id,
+                );
             }
             for (const edgeId of changes.deletedEdgeIds) {
-                sqlStatements.deleteEdgesStmt.run(edgeId);
+                executeSql("deleteEdgesStmt", sqlStatements.deleteEdgesStmt, edgeId);
             }
             for (const nodeId of changes.deletedNodeIds) {
-                sqlStatements.deleteItemsStmt.run(nodeId);
+                executeSql("deleteItemsStmt", sqlStatements.deleteItemsStmt, nodeId);
             }
         });
 

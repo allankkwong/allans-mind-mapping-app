@@ -170,7 +170,6 @@ export function Flow({ graphId }: FlowProps) {
 
     const handleArrowKeyDown = useEffectEvent((e: KeyboardEvent) => {
         /**
-         * TODO: allow user to navigate through the graph by arrow keys
          * Different modes:
          * 1. Move to parents:
          *      - Move to the only parent/middle parent: up
@@ -182,7 +181,7 @@ export function Flow({ graphId }: FlowProps) {
          *      - Move to rightmost child: right + down
          * 3. Move to sibling:
          *      - Move by 1 sibling: left/right
-         *      - Move the leftmost/rightmost sibling: ctrl + left/right
+         *      - TODO: Move to the leftmost/rightmost sibling: ctrl + left/right
          */
         const isArrowKey =
             e.key === Key.ArrowUp || e.key === Key.ArrowDown || e.key === Key.ArrowLeft || e.key === Key.ArrowRight;
@@ -190,10 +189,8 @@ export function Flow({ graphId }: FlowProps) {
         if (!isArrowKey) {
             return;
         }
-
         e.preventDefault();
         pressedArrowKeysRef.current.add(e.key);
-        console.log("pressedArrowKeys:", pressedArrowKeysRef.current);
 
         if (pressedArrowKeysRef.current.has(Key.ArrowUp) && pressedArrowKeysRef.current.has(Key.ArrowLeft)) {
             handleClearTimer(timerIdRef, Key.ArrowUp, Key.ArrowLeft);
@@ -504,10 +501,6 @@ export function Flow({ graphId }: FlowProps) {
         setRightClickedNode(node);
         setEvent(e);
     }
-
-    useEffect(() => {
-        console.log("nodes:", nodes);
-    });
 
     return (
         <>

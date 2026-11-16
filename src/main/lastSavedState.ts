@@ -1,9 +1,9 @@
 import type { Edge } from "@xyflow/react";
 
-import type { WorkItemNode } from "@/types/workItemNode";
+import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { SettingsObj, Setting } from "@/types/schema.ts";
 import { Direction } from "@/types/direction.ts";
-import type { SavedGraphData } from "@/types/savedDataPayload";
+import type { SavedGraphData } from "@/types/savedDataPayload.ts";
 
 export type GraphContent = {
     graphName: string;
@@ -12,11 +12,11 @@ export type GraphContent = {
 };
 
 /**
- * graphsMap = {
+ * lastSavedGraphsMap = {
  *      graphId: {
- *              lastSavedGraphName: string;
- *              lastSavedNodesMap: new Map<string, WorkItemNode>();
- *              lastSavedEdgesMap = new Map<string, Edge>();
+ *              graphName: string;
+ *              nodesMap: new Map<string, WorkItemNode>();
+ *              edgesMap = new Map<string, Edge>();
  *      }
  */
 export const lastSavedGraphsMap = new Map<string, GraphContent>();
@@ -58,9 +58,8 @@ export function updateLastSavedState(payload: { graphData: SavedGraphData[]; new
 
             graph = {
                 graphName: graphData.newGraphTitle,
-                nodesMap: new Map<string, WorkItemNode>(),
-                edgesMap: new Map<string, Edge>(),
-                // settingsObj: newSettingsObj,
+                nodesMap: nodesMap,
+                edgesMap: edgesMap,
             };
 
             lastSavedGraphsMap.set(graphData.graphId, graph);
@@ -72,7 +71,6 @@ export function updateLastSavedState(payload: { graphData: SavedGraphData[]; new
             for (const edge of graphData.newEdges) {
                 graph.edgesMap.set(edge.id, edge);
             }
-            // Object.assign(graph.settingsObj, newSettingsObj);
         }
     }
 
@@ -89,7 +87,6 @@ export type StateChange = {
     addedEdges: Edge[];
     updatedEdges: Edge[];
     deletedEdgeIds: string[];
-    // updatedSettings: Setting[];
 };
 
 /**
@@ -115,10 +112,8 @@ export function compareOldVsNewGraphState(
         addedEdges: [],
         updatedEdges: [],
         deletedEdgeIds: [],
-        // updatedSettings: [],
     };
     const graph = lastSavedGraphsMap.get(graphId) as GraphContent;
-
     // Handle change of graph name
     if (graph.graphName !== newGraphTitle) {
         changes.updatedGraphName = newGraphTitle;
@@ -179,19 +174,6 @@ export function compareOldVsNewGraphState(
             changes.addedEdges.push(newEdge);
         }
     }
-    // --------------------------------------------------------------------------------------------------
-    // Handle updated settings
-    // for (const [settingType, newSettingValue] of Object.entries(newSettingsObj)) {
-    //     if (Object.hasOwn(graph.settingsObj, settingType)) {
-    //         if (graph.settingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
-    //             changes.updatedSettings.push({ key: settingType, value: newSettingValue });
-    //         }
-    //     } else {
-    //         throw new Error("Trying to access setting type that does not exist in lastSavedSettingsObj.");
-    //     }
-    // }
-
-    // console.log("changes:", changes);
     return changes;
 }
 
