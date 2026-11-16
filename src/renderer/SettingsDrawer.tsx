@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { Direction } from "@/types/direction.ts";
+import { Key } from "@/types/key.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -28,7 +29,7 @@ function selector(state: PlanningAppState) {
 }
 
 export function SettingsDrawer() {
-    const [open, setOpen] = useState<boolean>(false);
+    const [isSettingsDrawerOpen, setSettingsDrawerOpen] = useState<boolean>(false);
     const isMobile = useIsMobile();
 
     const { settings } = usePlanningAppStore(useShallow(selector));
@@ -37,17 +38,32 @@ export function SettingsDrawer() {
         defaultValues: settings,
         onSubmit: ({ value }) => {
             // TanStack Form's onSubmit
-            console.log("value:", value);
-
             usePlanningAppStore.getState().setSettings(value);
-            setOpen(false);
+            setSettingsDrawerOpen(false);
         },
     });
 
+    const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
+        if (e.key === Key.Enter && isSettingsDrawerOpen) {
+            e.preventDefault();
+            form.handleSubmit();
+        }
+    });
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        window.addEventListener("keydown", handlePressEnterKey, options);
+
+        return () => {
+            controller.abort();
+        };
+    }, []);
+
     return (
         <Drawer
-            open={open}
-            onOpenChange={setOpen}
+            open={isSettingsDrawerOpen}
+            onOpenChange={setSettingsDrawerOpen}
             showSwipeHandle={isMobile}
             swipeDirection={isMobile ? "down" : "right"}
         >

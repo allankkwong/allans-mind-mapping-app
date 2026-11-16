@@ -1,7 +1,6 @@
-import { useState } from "react";
 import { Search } from "lucide-react";
-
 import { Button } from "@/components/ui/button.tsx";
+
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import { SearchBar } from "./SearchBar.tsx";
 

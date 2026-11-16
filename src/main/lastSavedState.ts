@@ -102,7 +102,6 @@ export function compareOldVsNewGraphState(
     newGraphTitle: string,
     newNodes: WorkItemNode[],
     newEdges: Edge[],
-    // newSettingsObj: SettingsObj,
 ): StateChange {
     const changes: StateChange = {
         updatedGraphName: null,

@@ -12,6 +12,7 @@ import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
 import { SaveDataContext } from "./saveDataContext.ts";
 import { GraphMetadata } from "@/types/schema.ts";
 import { TopRightNavBar } from "./TopRightNavBar.tsx";
+import { SettingsDrawerContext } from "./settingsDrawerContext.ts";
 
 async function fetchAppLevelData(): Promise<AppLevelData> {
     // TODO: add error handling

@@ -32,6 +32,7 @@ import {
     getUpdatedNodesAfterArrowKeyPressLeftRight,
 } from "./utils/getUpdatedNodesAfterArrowKeyPress.ts";
 import { handleClearTimer } from "./utils/handleClearTimer.ts";
+import { useSettingsDrawerContext } from "./settingsDrawerContext.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -353,6 +354,18 @@ export function Flow({ graphId }: FlowProps) {
         }
     });
 
+    const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
+        const className = (e.target as Element).className;
+        if (!className.includes("react-flow")) {
+            usePlanningAppStore.setState({
+                nodes: usePlanningAppStore.getState().nodes.map((node) => ({
+                    ...node,
+                    selected: false,
+                })),
+            });
+        }
+    });
+
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
@@ -364,6 +377,7 @@ export function Flow({ graphId }: FlowProps) {
         window.addEventListener("keydown", handleArrowKeyDown, options);
         window.addEventListener("keyup", handleArrowKeyUp, options);
         window.addEventListener("blur", handleWindowBlur, options);
+        window.addEventListener("click", handleClickOutsideReactFlow, options);
 
         return () => {
             controller.abort();
@@ -526,7 +540,6 @@ export function Flow({ graphId }: FlowProps) {
                     <Background />
                 </ReactFlow>
             </div>
-            {/* <SettingsDrawer /> */}
             <WorkItemContextMenu
                 isNodeContextMenuOpen={isNodeContextMenuOpen}
                 rightClickedNode={rightClickedNode}
