@@ -1,12 +1,11 @@
-import { Edge } from "@xyflow/react";
-
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
+import { WorkItemEdge } from "@/types/workItemEdge.ts";
 
 export class DeleteNodesCommand implements Command {
     #deletedNodes: WorkItemNode[] = [];
-    #deletedEdges: Edge[] = [];
+    #deletedEdges: WorkItemEdge[] = [];
     #nodeIds: Set<string>;
 
     constructor(nodeIds: Set<string>) {
@@ -27,7 +26,7 @@ export class DeleteNodesCommand implements Command {
         state.nodes = Array.from(nodesMap.values());
 
         // Delete edges
-        const edgesSet = new Set<Edge>(state.edges);
+        const edgesSet = new Set<WorkItemEdge>(state.edges);
         for (const edge of edgesSet) {
             if (this.#nodeIds.has(edge.source) || this.#nodeIds.has(edge.target)) {
                 this.#deletedEdges.push(edge); // store in this.deletedEdge for use during undo

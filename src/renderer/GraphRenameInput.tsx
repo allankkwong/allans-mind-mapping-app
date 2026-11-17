@@ -7,6 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
+import { Key } from "@/types/key.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -53,15 +54,9 @@ export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingG
             onSubmit: formSchema,
         },
         onSubmit: ({ value }) => {
-            usePlanningAppStore.getState().renameGraph(renamingExistingGraphId, value.title);
+            usePlanningAppStore.getState().renameGraph(renamingExistingGraphId, value.title.trim());
             setRenamingExistingGraphId(null);
         },
-    });
-
-    const handlePressEscapeKey = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === "Escape" || e.key === "Esc") {
-            setRenamingExistingGraphId(null);
-        }
     });
 
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
@@ -82,11 +77,17 @@ export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingG
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
-        window.addEventListener("keydown", handlePressEscapeKey, options);
         document.addEventListener("click", handleClicksOutsideComponent, options);
 
         return () => controller.abort();
     }, []);
+
+    function handleKeyDown(e: React.KeyboardEvent) {
+        if (e.key === Key.Escape) {
+            e.preventDefault();
+            setRenamingExistingGraphId(null);
+        }
+    }
 
     return (
         <form
@@ -100,7 +101,7 @@ export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingG
                 {(field) => {
                     const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                     return (
-                        <Field ref={clickTargetRef}>
+                        <Field ref={clickTargetRef} onKeyDown={handleKeyDown}>
                             <Input
                                 id={field.name}
                                 name={field.name}

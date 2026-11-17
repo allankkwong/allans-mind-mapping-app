@@ -1,16 +1,15 @@
 import { expect, test } from "vitest";
-import { Edge } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { addAdjacentNodesToDataObj } from "./addAdjacentNodesToDataObj";
-import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
 import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 
 test("addAdjacentNodesToDataObj([], [])", () => {
     const nodes: WorkItemNode[] = [];
 
-    const edges: Edge[] = [];
+    const edges: WorkItemEdge[] = [];
 
     expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([]);
 });
@@ -25,7 +24,7 @@ test("addAdjacentNodesToDataObj([loseWeightNode], [])", () => {
 
     const nodes: WorkItemNode[] = [loseWeightNode];
 
-    const edges: Edge[] = [];
+    const edges: WorkItemEdge[] = [];
 
     expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
         {
@@ -57,7 +56,7 @@ test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode], [])"
 
     const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode];
 
-    const edges: Edge[] = [];
+    const edges: WorkItemEdge[] = [];
 
     expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
         {
@@ -102,7 +101,7 @@ test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode], [])", () => {
 
     const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode];
 
-    const edges: Edge[] = [createWorkItemEdge(uuidv7(), loseWeightId, exerciseId)];
+    const edges: WorkItemEdge[] = [createWorkItemEdge(uuidv7(), loseWeightId, exerciseId)];
 
     expect(addAdjacentNodesToDataObj(nodes, edges)).toStrictEqual([
         {
@@ -142,7 +141,7 @@ test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode], [los
 
     const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode];
 
-    const edges: Edge[] = [
+    const edges: WorkItemEdge[] = [
         createWorkItemEdge(uuidv7(), loseWeightId, exerciseId),
         createWorkItemEdge(uuidv7(), loseWeightId, onDietId),
     ];
@@ -196,7 +195,7 @@ test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode, goToG
     );
     const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode, goToGymNode];
 
-    const edges: Edge[] = [
+    const edges: WorkItemEdge[] = [
         createWorkItemEdge(uuidv7(), loseWeightId, exerciseId),
         createWorkItemEdge(uuidv7(), loseWeightId, onDietId),
         createWorkItemEdge(uuidv7(), exerciseId, goToGymId),

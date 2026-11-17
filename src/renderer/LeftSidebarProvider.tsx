@@ -1,6 +1,6 @@
-import { LeftSidebar } from "./LeftSidebar";
-
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+
+import { LeftSidebar } from "./LeftSidebar";
 
 export function LeftSidebarProvider() {
     return (

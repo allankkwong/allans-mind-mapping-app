@@ -1,6 +1,22 @@
 import { MarkerType, Edge } from "@xyflow/react";
 
-export function createWorkItemEdge(id: string, source: string, target: string): Edge {
+export enum EdgeType {
+    default = "default",
+    tempEdge = "tempEdge",
+}
+
+export type WorkItemEdgeData = {
+    type: EdgeType;
+};
+
+export type WorkItemEdge = Edge<WorkItemEdgeData>;
+
+export function createWorkItemEdge(
+    id: string,
+    source: string,
+    target: string,
+    type: EdgeType = EdgeType.default,
+): WorkItemEdge {
     return {
         id: id,
         source: source,
@@ -10,6 +26,9 @@ export function createWorkItemEdge(id: string, source: string, target: string): 
             color: "#555",
             width: 20,
             height: 20,
+        },
+        data: {
+            type: type,
         },
     };
 }

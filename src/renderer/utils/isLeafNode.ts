@@ -1,4 +1,4 @@
-import { Edge } from "@xyflow/react";
+import { WorkItemEdge } from "@/types/workItemEdge";
 
 /**
  * Checks whether a node specified by its ID is a leaf node
@@ -6,7 +6,7 @@ import { Edge } from "@xyflow/react";
  * @param id the node's ID
  * @returns true if the node is a leaf node; false otherwise
  */
-export function isLeafNode(edges: Edge[], id: string): boolean {
+export function isLeafNode(edges: WorkItemEdge[], id: string): boolean {
     // If arr.find cannot find an element in edges that satisfies the condition, then it returns undefined
     const answer = edges.find((edge) => edge.source === id);
     return answer === undefined;

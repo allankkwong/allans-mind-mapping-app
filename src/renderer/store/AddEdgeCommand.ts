@@ -1,7 +1,6 @@
-import { type Edge } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
-import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { Command } from "./Command.ts";
 import { type PlanningAppState } from "@/renderer/store/store.ts";
 
@@ -17,7 +16,7 @@ export class AddEdgeCommand implements Command {
     }
 
     doIt(state: PlanningAppState): void {
-        const newEdge: Edge = createWorkItemEdge(this.#id, this.#source, this.#target);
+        const newEdge: WorkItemEdge = createWorkItemEdge(this.#id, this.#source, this.#target);
         state.edges = [...state.edges, newEdge];
     }
 

@@ -4,6 +4,7 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { usePlanningAppStore } from "./store/store.ts";
 import { WorkItemNode } from "@/types/workItemNode";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
+import { Key } from "@/types/key.ts";
 
 type SearchBarProps = {
     setSearching: (value: React.SetStateAction<boolean>) => void;
@@ -41,7 +42,7 @@ export function SearchBar({ setSearching }: SearchBarProps) {
     }
 
     const handlePressEscapeKey = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === "Escape" || e.key === "Esc") {
+        if (e.key === Key.Escape) {
             setSearching(false);
         }
     });

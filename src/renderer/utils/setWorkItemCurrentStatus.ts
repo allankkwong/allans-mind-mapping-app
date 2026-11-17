@@ -1,5 +1,3 @@
-import { Edge } from "@xyflow/react";
-
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import {
@@ -8,12 +6,13 @@ import {
     setAncestorsToResolved,
 } from "@/renderer/utils/addAdjacentNodesToDataObj";
 import { isLeafNode } from "./isLeafNode.ts";
+import { type WorkItemEdge } from "@/types/workItemEdge.ts";
 
 export function setWorkItemCurrentStatus(
     clickedNode: WorkItemNode,
     newState: CurrentStatus,
     nodes: WorkItemNode[],
-    edges: Edge[],
+    edges: WorkItemEdge[],
 ): void {
     if (!isLeafNode(edges, clickedNode.id)) {
         console.error("Error: Can only call setWorkItemCurrentStatus if current node is a leaf node. ");

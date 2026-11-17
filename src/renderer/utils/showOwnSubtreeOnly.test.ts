@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
-import { Edge } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { addAdjacentNodesToDataObj, showOwnSubtreeOnly } from "./addAdjacentNodesToDataObj";
-import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
 import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 
@@ -29,7 +28,7 @@ test("showOwnSubtreeOnly([], [])", () => {
 
     const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode, goToGymNode];
 
-    const edges: Edge[] = [
+    const edges: WorkItemEdge[] = [
         createWorkItemEdge(uuidv7(), loseWeightId, exerciseId),
         createWorkItemEdge(uuidv7(), loseWeightId, onDietId),
         createWorkItemEdge(uuidv7(), exerciseId, goToGymId),
@@ -78,14 +77,8 @@ test("showOwnSubtreeOnly([], [])", () => {
 });
 
 test("showOwnSubtreeOnly resolves the root from the node list by id", () => {
-    const rootNode = createWorkItemNode(
-        uuidv7(),
-        createNewDataObj("root", "", CurrentStatus.UNRESOLVED),
-    );
-    const childNode = createWorkItemNode(
-        uuidv7(),
-        createNewDataObj("child", "", CurrentStatus.UNRESOLVED),
-    );
+    const rootNode = createWorkItemNode(uuidv7(), createNewDataObj("root", "", CurrentStatus.UNRESOLVED));
+    const childNode = createWorkItemNode(uuidv7(), createNewDataObj("child", "", CurrentStatus.UNRESOLVED));
     const nodes = [rootNode, childNode];
     addAdjacentNodesToDataObj(nodes, [createWorkItemEdge(uuidv7(), rootNode.id, childNode.id)]);
 

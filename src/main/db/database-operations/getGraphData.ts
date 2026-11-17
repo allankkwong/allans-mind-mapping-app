@@ -3,8 +3,7 @@ import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode";
 import { sqlStatements } from "../db.ts";
 import { GraphSchema, type Graph, WorkItemSchemaDB, ParentChildRelationshipSchemaDB } from "@/types/schema.ts";
-import { Edge } from "@xyflow/react";
-import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
 
 /**
@@ -63,7 +62,7 @@ function getNodesFromDb(graphId: string): WorkItemNode[] {
     });
 }
 
-function getEdgesFromDb(graphId: string): Edge[] {
+function getEdgesFromDb(graphId: string): WorkItemEdge[] {
     return sqlStatements.selectEdgesStmt.all(graphId).map((pcr) => {
         const parsedPcr = ParentChildRelationshipSchemaDB.parse(pcr);
 

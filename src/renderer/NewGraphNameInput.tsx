@@ -7,6 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
+import { Key } from "@/types/key.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -33,7 +34,7 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
                     return result === undefined;
                 },
                 {
-                    error: "A graph with the same name already exists. Please choose a different name.",
+                    error: "Another graph with the same title already exists. Please rename.",
                 },
             ),
     });
@@ -52,16 +53,11 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
             // - if graph title is empty: add warning underneath to tell user to enter a graph title
             // - else:
             // 	- check whether two graphs have the same name. If so, tell user to rename again
-            usePlanningAppStore.getState().createNewGraph(value.title);
+            usePlanningAppStore.getState().createNewGraph(value.title.trim());
             setNamingNewGraph(false);
         },
     });
 
-    const handlePressEscapeKey = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === "Escape" || e.key === "Esc") {
-            setNamingNewGraph(false);
-        }
-    });
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null || addGraphButtonRef.current === null) {
             return;
@@ -75,11 +71,17 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
-        window.addEventListener("keydown", handlePressEscapeKey, options);
         document.addEventListener("click", handleClicksOutsideComponent, options);
 
         return () => controller.abort();
     }, []);
+
+    function handleKeyDown(e: React.KeyboardEvent) {
+        if (e.key === Key.Escape) {
+            e.preventDefault();
+            setNamingNewGraph(false);
+        }
+    }
 
     return (
         <form
@@ -93,7 +95,7 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
                 {(field) => {
                     const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                     return (
-                        <Field ref={clickTargetRef}>
+                        <Field ref={clickTargetRef} onKeyDown={handleKeyDown}>
                             <Input
                                 id={field.name}
                                 name={field.name}

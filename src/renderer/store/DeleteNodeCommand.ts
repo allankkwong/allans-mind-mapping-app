@@ -1,12 +1,11 @@
-import { Edge } from "@xyflow/react";
-
 import type { WorkItemNode } from "@/types/workItemNode.ts";
+import type { WorkItemEdge } from "@/types/workItemEdge.ts";
 import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
 
 export class DeleteNodeCommand implements Command {
     #deletedNode: WorkItemNode | null = null;
-    #deletedEdges: Edge[] = [];
+    #deletedEdges: WorkItemEdge[] = [];
     #nodeId: string;
 
     constructor(nodeId: string) {
@@ -24,7 +23,7 @@ export class DeleteNodeCommand implements Command {
         }
         state.nodes = remainingNodes;
 
-        const remainingEdges: Edge[] = [];
+        const remainingEdges: WorkItemEdge[] = [];
         for (const edge of state.edges) {
             if (edge.source === this.#nodeId || edge.target === this.#nodeId) {
                 this.#deletedEdges.push(edge);

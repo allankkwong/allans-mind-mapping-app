@@ -1,22 +1,17 @@
-import { XYPosition, InternalNode, Edge } from "@xyflow/react";
+import { XYPosition, InternalNode } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
 import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
-import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 
 export class AddConnectedToNodeCommand implements Command {
     #newConnectedToNode: WorkItemNode;
-    #newEdge: Edge;
+    #newEdge: WorkItemEdge;
 
-    /**
-     *
-     * @param connectedFromNode
-     * @param position
-     */
-    constructor(connectedFromNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean) {
+    constructor(connectedFromNode: InternalNode | WorkItemNode, position: XYPosition, isFromTargetHandle: boolean) {
         this.#newConnectedToNode = createWorkItemNode(
             uuidv7(),
             createNewDataObj("New work item", "", CurrentStatus.UNRESOLVED),

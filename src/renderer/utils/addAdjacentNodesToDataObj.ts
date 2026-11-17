@@ -1,8 +1,8 @@
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { Edge } from "@xyflow/react";
 
 import { CurrentStatus } from "@/types/currentStatus";
 import { Queue } from "@/renderer/utils/queue";
+import { WorkItemEdge } from "@/types/workItemEdge";
 
 /**
  * Creates a graph data structure by adding children array and parents array to each node
@@ -11,7 +11,7 @@ import { Queue } from "@/renderer/utils/queue";
  * @param edges a list of edges
  * @returns A new array of nodes with children array and parents array added to each node
  */
-export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: Edge[]): WorkItemNode[] {
+export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: WorkItemEdge[]): WorkItemNode[] {
     const adjacencyList: Record<string, WorkItemNode> = {};
     // const newNodes = [...nodes];
     for (const node of nodes) {

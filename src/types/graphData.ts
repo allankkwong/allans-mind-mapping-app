@@ -1,10 +1,10 @@
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { Edge } from "@xyflow/react";
 import { Command } from "@/renderer/store/Command.ts";
+import type { WorkItemEdge } from "./workItemEdge";
 
 export type GraphData = {
     nodes: WorkItemNode[];
-    edges: Edge[];
+    edges: WorkItemEdge[];
     undoStack: Command[];
     redoStack: Command[];
 };

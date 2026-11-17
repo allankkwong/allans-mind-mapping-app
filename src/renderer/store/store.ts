@@ -1,23 +1,13 @@
-import {
-    Edge,
-    EdgeChange,
-    NodeChange,
-    OnNodesChange,
-    OnEdgesChange,
-    applyNodeChanges,
-    applyEdgeChanges,
-    XYPosition,
-    InternalNode,
-} from "@xyflow/react";
+import { EdgeChangeset, NodeChangeset, OnNodesChange, OnEdgesChange, XYPosition, InternalNode } from "@xyflow/react";
 import { create } from "zustand";
 import { v7 as uuidv7 } from "uuid";
 
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { createNewDataObj, createWorkItemNode, type WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { Command } from "./Command.ts";
 import { AddNodeCommand } from "./AddNodeCommand.ts";
-import { AddConnectedToNodeCommand } from "./AddChildNodeCommand.ts";
+import { AddConnectedToNodeCommand } from "./AddConnectedToNodeCommand.ts";
 import { AddEdgeCommand } from "./AddEdgeCommand.ts";
 import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
 import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
@@ -26,6 +16,7 @@ import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj } from "@/types/schema.ts";
 import { GraphMetadata } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
+import { createWorkItemEdge, EdgeType, type WorkItemEdge } from "@/types/workItemEdge.ts";
 
 export type PlanningAppState = {
     hasUnsavedAppLevelChanges: boolean;
@@ -36,9 +27,10 @@ export type PlanningAppState = {
     graphCache: Map<string, GraphData>;
 
     nodes: WorkItemNode[];
-    edges: Edge[];
+    edges: WorkItemEdge[];
     undoStack: Command[];
     redoStack: Command[];
+    nodeDefaultNameCount: number;
 
     getNodeById: (nodeId: string) => WorkItemNode;
     setSettings: (settings: SettingsObj) => void;
@@ -54,7 +46,7 @@ export type PlanningAppState = {
     renameGraph: (graphId: string, newName: string) => void;
     switchGraph: (newActiveGraphId: string) => void;
     getNewGraphCacheWithUpdatedActiveGraphData: (graphData: GraphData) => Map<string, GraphData>;
-    initializeGraphData: (nodes: WorkItemNode[], edges: Edge[]) => void;
+    initializeGraphData: (nodes: WorkItemNode[], edges: WorkItemEdge[]) => void;
 
     executeCommand: (command: Command) => void;
     undo: () => void;
@@ -63,11 +55,22 @@ export type PlanningAppState = {
     updateLayout: () => void;
 
     updateNodeContent: (node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) => void;
+    createTempNode: (
+        sourceNode: InternalNode | WorkItemNode,
+        isFromTargetHandle: boolean,
+        position: XYPosition,
+        isApplyLayout: boolean,
+    ) => void;
+    removeTempNodesEdges: (connectingNodeId: string) => void;
     addNode: (newNode: WorkItemNode) => void;
     deleteNode: (nodeId: string) => void;
     deleteNodes: (nodeIds: Set<string>) => void;
     addNewEdge: (sourceId: string, targetId: string) => void;
-    addConnectedToNode: (parentNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean) => void;
+    addConnectedToNode: (
+        connectedFromNode: InternalNode | WorkItemNode,
+        position: XYPosition,
+        isFromTargetHandle: boolean,
+    ) => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
     onEdgesChange: OnEdgesChange;
 };
@@ -82,6 +85,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         edges: [],
         undoStack: [],
         redoStack: [],
+        nodeDefaultNameCount: 0,
+
         settings: {
             // will be overwritten after fetching user preferences from main process
             isApplyColor: false,
@@ -283,7 +288,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             nextGraphCache.set(state.activeGraphId, graphData);
             return nextGraphCache;
         },
-        initializeGraphData(nodes: WorkItemNode[], edges: Edge[]): void {
+        initializeGraphData(nodes: WorkItemNode[], edges: WorkItemEdge[]): void {
             const state = get();
 
             let newNodes: WorkItemNode[] = configureGraphElements(nodes, edges, state.settings.direction, true);
@@ -401,6 +406,66 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             }));
         },
 
+        createTempNode(
+            connectingFromNode: InternalNode | WorkItemNode,
+            isFromTargetHandle: boolean,
+            position: XYPosition,
+            isApplyLayout: boolean,
+        ): void {
+            const state = get();
+
+            const tempNodeId = uuidv7();
+            const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
+            const tempNode = createWorkItemNode(tempNodeId, dataObj, position, "tempNode");
+            state.nodes.push(tempNode);
+            let newNodes = state.nodes.map((node) => {
+                if (node.selected) {
+                    return {
+                        ...node,
+                        selected: false,
+                    };
+                } else {
+                    return node;
+                }
+            });
+
+            let newEdge: WorkItemEdge;
+            const newEdgeId = uuidv7();
+            if (isFromTargetHandle) {
+                newEdge = createWorkItemEdge(newEdgeId, tempNode.id, connectingFromNode.id, EdgeType.tempEdge);
+            } else {
+                newEdge = createWorkItemEdge(newEdgeId, connectingFromNode.id, tempNode.id, EdgeType.tempEdge);
+            }
+
+            newNodes = configureGraphElements(newNodes, state.edges, state.settings.direction, isApplyLayout);
+            newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
+
+            set((current) => ({
+                nodes: newNodes,
+                edges: [...current.edges, newEdge],
+            }));
+        },
+        removeTempNodesEdges(connectingNodeId: string): void {
+            const state = get();
+            const newNodes = state.nodes
+                .filter((node) => node.type !== "tempNode")
+                .map((node) => {
+                    if (node.id === connectingNodeId) {
+                        return {
+                            ...node,
+                            selected: true, // reselect the original node
+                        };
+                    } else {
+                        return node;
+                    }
+                });
+            const newEdges = state.edges.filter((edge) => edge.data.tempEdge !== "tempEdge");
+
+            set({
+                nodes: newNodes,
+                edges: newEdges,
+            });
+        },
         addNode(newNode: WorkItemNode): void {
             get().executeCommand(new AddNodeCommand(newNode));
         },
@@ -416,18 +481,22 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         addNewEdge(sourceId: string, targetId: string): void {
             get().executeCommand(new AddEdgeCommand(sourceId, targetId));
         },
-        addConnectedToNode(connectedFromNode: InternalNode, position: XYPosition, isFromTargetHandle: boolean): void {
+        addConnectedToNode(
+            connectedFromNode: InternalNode | WorkItemNode,
+            position: XYPosition,
+            isFromTargetHandle: boolean,
+        ): void {
             get().executeCommand(new AddConnectedToNodeCommand(connectedFromNode, position, isFromTargetHandle));
         },
 
-        onNodesChange(changes: NodeChange<WorkItemNode>[]): void {
+        onNodesChange(changes: NodeChangeset<WorkItemNode>[]): void {
             set({
-                nodes: applyNodeChanges<WorkItemNode>(changes, get().nodes),
+                nodes: changes.applyTo(get().nodes),
             });
         },
-        onEdgesChange(changes: EdgeChange[]): void {
+        onEdgesChange(changes: EdgeChangeset<WorkItemEdge>[]): void {
             set({
-                edges: applyEdgeChanges(changes, get().edges),
+                edges: changes.applyTo(get().edges),
             });
         },
     };

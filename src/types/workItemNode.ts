@@ -19,17 +19,20 @@ export type WorkItemNode = Node<WorkItemNodeData>;
  * @param id node.id
  * @param data node.data
  * @param position defaults to { x: 0, y: 0 }.
+ * @param type defaults to "default".
  * @returns
  */
 export function createWorkItemNode(
     id: string,
     data: WorkItemNodeData,
     position: XYPosition = { x: 0, y: 0 },
+    type: string = "default",
 ): WorkItemNode {
     return {
         id: id,
         data: data,
         position: position,
+        type: type,
     };
 }
 

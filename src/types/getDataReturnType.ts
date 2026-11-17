@@ -1,8 +1,7 @@
-import { type Edge } from "@xyflow/react";
 import type { WorkItemNode } from "@/types/workItemNode";
-import { SettingsObj } from "@/types/schema.ts";
+import type { WorkItemEdge } from "./workItemEdge";
 
 export type GetDataReturnType = {
     nodes: WorkItemNode[];
-    edges: Edge[];
+    edges: WorkItemEdge[];
 };

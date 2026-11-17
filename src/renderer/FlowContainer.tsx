@@ -5,8 +5,6 @@ import { useEffect } from "react";
 
 import { Flow } from "./Flow.tsx";
 import { usePlanningAppStore } from "./store/store.ts";
-import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 
 async function fetchGraphData(graphId: string): Promise<GetDataReturnType> {

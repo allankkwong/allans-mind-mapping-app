@@ -1,11 +1,12 @@
-import { type Edge, Position } from "@xyflow/react";
+import { Position } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 
-import { WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
 import { dagreGraph } from "../Flow.tsx";
+import { type WorkItemEdge } from "@/types/workItemEdge.ts";
 
 /**
  * 1. Set targetPosition and sourcePosition of the nodes' handles according to the current direction.
@@ -24,7 +25,7 @@ import { dagreGraph } from "../Flow.tsx";
  */
 export function configureGraphElements(
     nodes: WorkItemNode[],
-    edges: Edge[],
+    edges: WorkItemEdge[],
     direction: Direction,
     isApplyLayout: boolean,
 ): WorkItemNode[] {
@@ -40,7 +41,7 @@ export function configureGraphElements(
             dagreGraph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
         });
 
-        edges.forEach((edge: Edge) => {
+        edges.forEach((edge: WorkItemEdge) => {
             dagreGraph.setEdge(edge.source, edge.target);
         });
 

@@ -50,41 +50,32 @@ export function LeftSidebar() {
         setEvent(e);
     }
 
-    const handlePressF2Key = useEffectEvent((e: KeyboardEvent) => {
-        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-        if (activeGraph === undefined) {
-            return;
-        }
-
+    function handleKeyDown(e: React.KeyboardEvent) {
         if (e.key === "F2") {
+            e.preventDefault();
+            const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+            if (activeGraph === undefined) {
+                return;
+            }
             setRenamingExistingGraphId(activeGraph.id);
-        }
-    });
+        } else if (e.key === "Delete") {
+            const isEditingExistingGraphTitle = renamingExistingGraphId === activeGraphId;
 
-    const handlePressDeleteKey = useEffectEvent((e: KeyboardEvent) => {
-        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-        if (activeGraph === undefined) {
-            return;
-        }
-
-        const isEditingExistingGraphTitle = renamingExistingGraphId === activeGraphId;
-        if (e.key === "Delete" && !isEditingNewGraphTitle && !isEditingExistingGraphTitle) {
-            // Don't delete graph if user pressed Delete key while editing graph title
+            if (isEditingNewGraphTitle || isEditingExistingGraphTitle) {
+                // Don't delete graph if user pressed Delete key while editing graph title
+                return;
+            }
+            const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+            if (activeGraph === undefined) {
+                return;
+            }
             usePlanningAppStore.getState().deleteGraph(activeGraph.id);
         }
-    });
+    }
 
-    useEffect(() => {
-        const controller = new AbortController();
-        const options = { signal: controller.signal };
-        window.addEventListener("keydown", handlePressF2Key, options);
-        window.addEventListener("keydown", handlePressDeleteKey, options);
-
-        return () => controller.abort();
-    }, []);
     return (
         <>
-            <Sidebar collapsible="offcanvas" className="border-r">
+            <Sidebar collapsible="offcanvas" className="border-r" onKeyDown={handleKeyDown}>
                 {/* Workspace header */}
                 <SidebarHeader>
                     <SidebarMenu>

@@ -5,4 +5,5 @@ export enum Key {
     ArrowRight = "ArrowRight",
     Enter = "Enter",
     F5 = "F5",
+    Escape = "Escape",
 }

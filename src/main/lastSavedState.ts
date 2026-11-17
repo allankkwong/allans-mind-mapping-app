@@ -1,14 +1,13 @@
-import type { Edge } from "@xyflow/react";
-
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { SettingsObj, Setting } from "@/types/schema.ts";
 import { Direction } from "@/types/direction.ts";
 import type { SavedGraphData } from "@/types/savedDataPayload.ts";
+import { WorkItemEdge } from "@/types/workItemEdge";
 
 export type GraphContent = {
     graphName: string;
     nodesMap: Map<string, WorkItemNode>;
-    edgesMap: Map<string, Edge>;
+    edgesMap: Map<string, WorkItemEdge>;
 };
 
 /**
@@ -51,7 +50,7 @@ export function updateLastSavedState(payload: { graphData: SavedGraphData[]; new
                 nodesMap.set(node.id, node);
             }
 
-            const edgesMap = new Map<string, Edge>();
+            const edgesMap = new Map<string, WorkItemEdge>();
             for (const edge of graphData.newEdges) {
                 edgesMap.set(edge.id, edge);
             }
@@ -84,8 +83,8 @@ export type StateChange = {
     addedNodes: WorkItemNode[];
     updatedNodes: WorkItemNode[];
     deletedNodeIds: string[];
-    addedEdges: Edge[];
-    updatedEdges: Edge[];
+    addedEdges: WorkItemEdge[];
+    updatedEdges: WorkItemEdge[];
     deletedEdgeIds: string[];
 };
 
@@ -101,7 +100,7 @@ export function compareOldVsNewGraphState(
     graphId: string,
     newGraphTitle: string,
     newNodes: WorkItemNode[],
-    newEdges: Edge[],
+    newEdges: WorkItemEdge[],
 ): StateChange {
     const changes: StateChange = {
         updatedGraphName: null,
@@ -124,7 +123,7 @@ export function compareOldVsNewGraphState(
     for (const node of newNodes) {
         newNodesMap.set(node.id, node);
     }
-    const newEdgesMap: Map<string, Edge> = new Map<string, Edge>();
+    const newEdgesMap: Map<string, WorkItemEdge> = new Map<string, WorkItemEdge>();
     for (const edge of newEdges) {
         newEdgesMap.set(edge.id, edge);
     }
@@ -164,7 +163,7 @@ export function compareOldVsNewGraphState(
     for (const newEdge of newEdges) {
         if (graph.edgesMap.has(newEdge.id)) {
             // Handle updating existing edges
-            const oldEdge: Edge = graph.edgesMap.get(newEdge.id) as Edge;
+            const oldEdge: WorkItemEdge = graph.edgesMap.get(newEdge.id) as WorkItemEdge;
             if (oldEdge.source !== newEdge.source || oldEdge.target !== newEdge.target) {
                 changes.updatedEdges.push(newEdge);
             }

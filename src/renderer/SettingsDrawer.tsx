@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useState } from "react";
-
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
@@ -43,22 +42,12 @@ export function SettingsDrawer() {
         },
     });
 
-    const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === Key.Enter && isSettingsDrawerOpen) {
+    function handlePressEnterKey(e: React.KeyboardEvent) {
+        if (e.key === Key.Enter) {
             e.preventDefault();
             form.handleSubmit();
         }
-    });
-
-    useEffect(() => {
-        const controller = new AbortController();
-        const options = { signal: controller.signal };
-        window.addEventListener("keydown", handlePressEnterKey, options);
-
-        return () => {
-            controller.abort();
-        };
-    }, []);
+    }
 
     return (
         <Drawer
@@ -74,7 +63,7 @@ export function SettingsDrawer() {
                     </Button>
                 }
             />
-            <DrawerContent>
+            <DrawerContent onKeyDown={handlePressEnterKey}>
                 <form
                     onSubmit={(e) => {
                         // HTML form's onSubmit

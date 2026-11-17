@@ -4,7 +4,7 @@ import {
     ReactFlow,
     ConnectionLineType,
     useReactFlow,
-    useStoreApi,
+    useReactFlowStoreApi,
     NodeOrigin,
     InternalNode,
     Connection,
@@ -33,6 +33,8 @@ import {
 } from "./utils/getUpdatedNodesAfterArrowKeyPress.ts";
 import { handleClearTimer } from "./utils/handleClearTimer.ts";
 import { useSettingsDrawerContext } from "./settingsDrawerContext.ts";
+import { TempNode } from "./TempNode.tsx";
+import { CreateNewNodeContext } from "./createNewNodeContext.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -45,6 +47,10 @@ function selector(state: PlanningAppState) {
 
 export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
+
+const nodeTypes = {
+    tempNode: TempNode,
+};
 
 type FlowProps = {
     graphId: string;
@@ -62,7 +68,7 @@ export function Flow({ graphId }: FlowProps) {
     const paneRef = useRef<HTMLDivElement>(null);
 
     // --------------------------------------------------------------------------------------------------
-    const store = useStoreApi();
+    const store = useReactFlowStoreApi();
 
     // --------------------------------------------------------------------------------------------------
     const { nodes, edges, onNodesChange, onEdgesChange } = usePlanningAppStore(useShallow(selector));
@@ -104,9 +110,8 @@ export function Flow({ graphId }: FlowProps) {
     const handlePressDeleteKey = useEffectEvent((e: KeyboardEvent) => {
         if (e.key === "Delete") {
             const state = usePlanningAppStore.getState();
-            const graph = state.getActiveGraphFromStore();
 
-            const nodes = graph.nodes;
+            const nodes = state.nodes;
             const nodeIdSet = new Set<string>();
             for (const node of nodes) {
                 if (node.selected) {
@@ -165,6 +170,7 @@ export function Flow({ graphId }: FlowProps) {
              */
         }
     });
+
     const pressedArrowKeysRef = useRef(new Set<Key>());
     const timerIdRef = useRef<ReturnType<typeof setTimeout>>(null);
     const SHORTCUT_DELAY = 100;
@@ -187,7 +193,7 @@ export function Flow({ graphId }: FlowProps) {
         const isArrowKey =
             e.key === Key.ArrowUp || e.key === Key.ArrowDown || e.key === Key.ArrowLeft || e.key === Key.ArrowRight;
 
-        if (!isArrowKey) {
+        if (!isArrowKey || e.ctrlKey) {
             return;
         }
         e.preventDefault();
@@ -299,16 +305,6 @@ export function Flow({ graphId }: FlowProps) {
             timerIdRef.current = null;
         }
     });
-    const createNewNode = useEffectEvent((e: KeyboardEvent) => {
-        /**
-         * TODO: create new node with keyboard shortcut
-         * Different modes:
-         * 1. Create parent node
-         * 2. Create child node
-         * 3. Create sibling node
-         * 4. Create isolated node
-         */
-    });
 
     // --------------------------------------------------------------------------------------------------
     /**
@@ -333,9 +329,10 @@ export function Flow({ graphId }: FlowProps) {
             e.preventDefault();
 
             const nodes = usePlanningAppStore.getState().nodes;
+            console.log("nodes:", usePlanningAppStore.getState().nodes);
+
             // 1. get selected node (if more than one selected, then display message that you can only select one)
             const selectedNodes = nodes.filter((node) => node.selected);
-
             if (selectedNodes.length === 0) {
                 return;
             }
@@ -349,14 +346,22 @@ export function Flow({ graphId }: FlowProps) {
                 return;
             }
 
+            const selectedNode = selectedNodes[0];
+            if (selectedNode.type === "tempNode") {
+                return;
+            }
+
             // 2. If only one node selected, then open dialog to allow user to edit the node
-            handleOpenDialog(selectedNodes[0]);
+            handleOpenDialog(selectedNode);
         }
     });
 
     const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
-        const className = (e.target as Element).className;
-        if (!className.includes("react-flow")) {
+        if (!(e.target instanceof Element)) {
+            return;
+        }
+
+        if (!e.target.closest(".react-flow")) {
             usePlanningAppStore.setState({
                 nodes: usePlanningAppStore.getState().nodes.map((node) => ({
                     ...node,
@@ -378,6 +383,7 @@ export function Flow({ graphId }: FlowProps) {
         window.addEventListener("keyup", handleArrowKeyUp, options);
         window.addEventListener("blur", handleWindowBlur, options);
         window.addEventListener("click", handleClickOutsideReactFlow, options);
+        window.addEventListener("keydown", handleCreateNewNode, options);
 
         return () => {
             controller.abort();
@@ -406,9 +412,9 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     const { screenToFlowPosition } = useReactFlow();
-    const connectingNodeId = useRef<string>(null);
-    const isFromTargetHandle = useRef<boolean>(null);
-
+    const connectingNodeIdRef = useRef<string>(null);
+    const isFromTargetHandleRef = useRef<boolean>(null);
+    const connectingToNodePositionRef = useRef<XYPosition>(null);
     /**
      * Calculate the XYPosition of the node we will connect to
      * @param event event object passed from the onConnectEnd event
@@ -420,7 +426,7 @@ export function Flow({ graphId }: FlowProps) {
         connectingFromNode?: InternalNode,
     ): XYPosition {
         // In React Flow, domNode is a reference to the HTML DOM element that serves as the root container of the React Flow instance.
-        const { domNode } = store.getState();
+        const { domNode } = store.optionsStore.getState();
 
         if (
             !domNode ||
@@ -449,22 +455,22 @@ export function Flow({ graphId }: FlowProps) {
         // if connectionStart handle is a target handle (top/left), then point from child to parent
         // else: point from parent to child (current way)
         // remember whether the connection started from a target handle
-        isFromTargetHandle.current = params.handleType === "target";
+        isFromTargetHandleRef.current = params.handleType === "target";
 
         // we need to remember where the connection started so we can add the new node to the correct parent on connect end
-        connectingNodeId.current = params.nodeId;
+        connectingNodeIdRef.current = params.nodeId;
     }
 
     function handleConnectEnd(event: MouseEvent | TouchEvent): void {
-        const { nodeLookup } = store.getState();
+        const { nodeLookup } = store.nodesStore.getState();
         const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
         const node = (event.target as Element).closest(".react-flow__node");
 
         if (node) {
             node.querySelector("input")?.focus({ preventScroll: true });
-        } else if (targetIsPane && connectingNodeId.current) {
+        } else if (targetIsPane && connectingNodeIdRef.current) {
             // the node user started dragging from
-            const connectingFromNode = nodeLookup.get(connectingNodeId.current);
+            const connectingFromNode = nodeLookup.get(connectingNodeIdRef.current);
             if (connectingFromNode) {
                 const connectingToNodePosition = getConnectingToNodePosition(event, connectingFromNode);
 
@@ -474,14 +480,17 @@ export function Flow({ graphId }: FlowProps) {
                     return;
                 }
 
+                connectingToNodePositionRef.current = connectingToNodePosition;
+
                 if (connectingToNodePosition) {
-                    if (isFromTargetHandle.current !== null) {
+                    if (isFromTargetHandleRef.current !== null) {
                         usePlanningAppStore
                             .getState()
-                            .addConnectedToNode(
+                            .createTempNode(
                                 connectingFromNode,
+                                isFromTargetHandleRef.current,
                                 connectingToNodePosition,
-                                isFromTargetHandle.current,
+                                false,
                             );
                     }
                 }
@@ -498,6 +507,87 @@ export function Flow({ graphId }: FlowProps) {
     function handleOnConnect(connection: Connection) {
         usePlanningAppStore.getState().addNewEdge(connection.source, connection.target);
     }
+
+    // --------------------------------------------------------------------------------------------------
+    const handleCreateNewNode = useEffectEvent((e: KeyboardEvent) => {
+        /**
+         * TODO: create new node with keyboard shortcut
+         * Different modes:
+         * 1. Create parent node
+         * 2. Create child node
+         * 3. Create sibling node
+         * 4. Create isolated node
+         */
+        if (e.ctrlKey) {
+            if (e.key === Key.ArrowUp) {
+                e.preventDefault();
+
+                const nodes = usePlanningAppStore.getState().nodes;
+                const selectedNodes = nodes.filter((node) => node.selected);
+
+                if (selectedNodes.length === 0) {
+                    return;
+                }
+
+                if (selectedNodes.length >= 2) {
+                    toast.add({
+                        type: "error",
+                        description: `To create a new node from a selected node, please select only one node`,
+                        priority: "high",
+                    });
+                    return;
+                }
+
+                const selectedNode = selectedNodes[0];
+
+                connectingNodeIdRef.current = selectedNode.id;
+                isFromTargetHandleRef.current = true;
+                connectingToNodePositionRef.current = { x: 0, y: 0 };
+
+                usePlanningAppStore
+                    .getState()
+                    .createTempNode(
+                        selectedNode,
+                        isFromTargetHandleRef.current,
+                        connectingToNodePositionRef.current,
+                        true,
+                    );
+            } else if (e.key === Key.ArrowDown) {
+                e.preventDefault();
+
+                const nodes = usePlanningAppStore.getState().nodes;
+                const selectedNodes = nodes.filter((node) => node.selected);
+
+                if (selectedNodes.length === 0) {
+                    return;
+                }
+
+                if (selectedNodes.length >= 2) {
+                    toast.add({
+                        type: "error",
+                        description: `To create a new node from a selected node, please select only one node`,
+                        priority: "high",
+                    });
+                    return;
+                }
+
+                const selectedNode = selectedNodes[0];
+
+                connectingNodeIdRef.current = selectedNode.id;
+                isFromTargetHandleRef.current = false;
+                connectingToNodePositionRef.current = { x: 0, y: 0 };
+
+                usePlanningAppStore
+                    .getState()
+                    .createTempNode(
+                        selectedNode,
+                        isFromTargetHandleRef.current,
+                        connectingToNodePositionRef.current,
+                        true,
+                    );
+            }
+        }
+    });
 
     // --------------------------------------------------------------------------------------------------
 
@@ -517,12 +607,19 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     return (
-        <>
+        <CreateNewNodeContext.Provider
+            value={{
+                connectingNodeIdRef,
+                isFromTargetHandleRef,
+                connectingToNodePositionRef,
+            }}
+        >
             <div className="h-200">
                 <ReactFlow
                     ref={paneRef}
                     nodes={nodes}
                     edges={edges}
+                    nodeTypes={nodeTypes}
                     deleteKeyCode={[]}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
@@ -534,7 +631,7 @@ export function Flow({ graphId }: FlowProps) {
                     nodeOrigin={NODE_ORIGIN}
                     connectionLineType={ConnectionLineType.SmoothStep}
                     fitView
-                    colorMode="system"
+                    forceColorMode="dark"
                     disableKeyboardA11y={true}
                 >
                     <Background />
@@ -556,6 +653,6 @@ export function Flow({ graphId }: FlowProps) {
                 setDoubleClickedNode={setDoubleClickedNode}
             />
             <AddNodeButton />
-        </>
+        </CreateNewNodeContext.Provider>
     );
 }

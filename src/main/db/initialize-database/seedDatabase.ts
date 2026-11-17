@@ -1,5 +1,4 @@
 import { v7 as uuidv7 } from "uuid";
-import { Edge } from "@xyflow/react";
 
 import { sqlStatements } from "../db.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
@@ -7,7 +6,7 @@ import { SettingsObj, Setting, Graph } from "@/types/schema.ts";
 import { updateLastSavedState } from "@/main/lastSavedState.ts";
 import { Direction } from "@/types/direction.ts";
 import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
-import { createWorkItemEdge } from "@/types/workItemEdge.ts";
+import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
 
 export function seedDatabase() {
     // seed database
@@ -53,7 +52,7 @@ export function seedDatabase() {
         console.error("ERROR: Error happened while seeding. Unable to add work items into database.\n", e);
     }
 
-    const edges: Edge[] = [
+    const edges: WorkItemEdge[] = [
         createWorkItemEdge(uuidv7(), loseWeightId, exerciseId),
         createWorkItemEdge(uuidv7(), loseWeightId, onDietId),
         createWorkItemEdge(uuidv7(), exerciseId, goToGymId),

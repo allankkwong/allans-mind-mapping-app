@@ -1,6 +1,6 @@
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { type Edge } from "@xyflow/react";
 import { SettingsObj } from "./schema";
+import { WorkItemEdge } from "./workItemEdge";
 
 export type SavedDataPayload = {
     graphData: SavedGraphData[];
@@ -11,5 +11,5 @@ export type SavedGraphData = {
     graphId: string;
     newGraphTitle: string;
     newNodes: WorkItemNode[];
-    newEdges: Edge[];
+    newEdges: WorkItemEdge[];
 };
