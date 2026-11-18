@@ -61,7 +61,7 @@ export type PlanningAppState = {
         position: XYPosition,
         isApplyLayout: boolean,
     ) => void;
-    removeTempNodesEdges: (connectingNodeId: string) => void;
+    removeTempNodesEdges: () => void;
     addNode: (newNode: WorkItemNode) => void;
     deleteNode: (nodeId: string) => void;
     deleteNodes: (nodeIds: Set<string>) => void;
@@ -70,6 +70,7 @@ export type PlanningAppState = {
         connectedFromNode: InternalNode | WorkItemNode,
         position: XYPosition,
         isFromTargetHandle: boolean,
+        trimmedNodeLabel: string,
     ) => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
     onEdgesChange: OnEdgesChange;
@@ -418,16 +419,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
             const tempNode = createWorkItemNode(tempNodeId, dataObj, position, "tempNode");
             state.nodes.push(tempNode);
-            let newNodes = state.nodes.map((node) => {
-                if (node.selected) {
-                    return {
-                        ...node,
-                        selected: false,
-                    };
-                } else {
-                    return node;
-                }
-            });
 
             let newEdge: WorkItemEdge;
             const newEdgeId = uuidv7();
@@ -437,7 +428,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 newEdge = createWorkItemEdge(newEdgeId, connectingFromNode.id, tempNode.id, EdgeType.tempEdge);
             }
 
-            newNodes = configureGraphElements(newNodes, state.edges, state.settings.direction, isApplyLayout);
+            let newNodes = configureGraphElements(state.nodes, state.edges, state.settings.direction, isApplyLayout);
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
 
             set((current) => ({
@@ -445,20 +436,9 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 edges: [...current.edges, newEdge],
             }));
         },
-        removeTempNodesEdges(connectingNodeId: string): void {
+        removeTempNodesEdges(): void {
             const state = get();
-            const newNodes = state.nodes
-                .filter((node) => node.type !== "tempNode")
-                .map((node) => {
-                    if (node.id === connectingNodeId) {
-                        return {
-                            ...node,
-                            selected: true, // reselect the original node
-                        };
-                    } else {
-                        return node;
-                    }
-                });
+            const newNodes = state.nodes.filter((node) => node.type !== "tempNode");
             const newEdges = state.edges.filter((edge) => edge.data.tempEdge !== "tempEdge");
 
             set({
@@ -485,8 +465,11 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             connectedFromNode: InternalNode | WorkItemNode,
             position: XYPosition,
             isFromTargetHandle: boolean,
+            trimmedNodeLabel: string,
         ): void {
-            get().executeCommand(new AddConnectedToNodeCommand(connectedFromNode, position, isFromTargetHandle));
+            get().executeCommand(
+                new AddConnectedToNodeCommand(connectedFromNode, position, isFromTargetHandle, trimmedNodeLabel),
+            );
         },
 
         onNodesChange(changes: NodeChangeset<WorkItemNode>[]): void {

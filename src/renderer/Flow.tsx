@@ -326,37 +326,35 @@ export function Flow({ graphId }: FlowProps) {
     }
     const { disableScope } = useHotkeysContext();
 
-    useHotkeys(
-        "enter",
-        () => {
-            const nodes = usePlanningAppStore.getState().nodes;
-            console.log("nodes:", usePlanningAppStore.getState().nodes);
+    function handlePressEnterKey() {
+        const nodes = usePlanningAppStore.getState().nodes;
+        console.log("nodes:", usePlanningAppStore.getState().nodes);
 
-            // 1. get selected node (if more than one selected, then display message that you can only select one)
-            const selectedNodes = nodes.filter((node) => node.selected);
-            if (selectedNodes.length === 0) {
-                return;
-            }
+        // 1. get selected node (if more than one selected, then display message that you can only select one)
+        const selectedNodes = nodes.filter((node) => node.selected);
+        if (selectedNodes.length === 0) {
+            return;
+        }
 
-            if (selectedNodes.length >= 2) {
-                toast.add({
-                    type: "error",
-                    description: `To edit a node, please select only one node`,
-                    priority: "high",
-                });
-                return;
-            }
+        if (selectedNodes.length >= 2) {
+            toast.add({
+                type: "error",
+                description: `To edit a node, please select only one node`,
+                priority: "high",
+            });
+            return;
+        }
 
-            const selectedNode = selectedNodes[0];
-            if (selectedNode.type === "tempNode") {
-                return;
-            }
+        const selectedNode = selectedNodes[0];
+        if (selectedNode.type === "tempNode") {
+            return;
+        }
 
-            // 2. If only one node selected, then open dialog to allow user to edit the node
-            handleOpenDialog(selectedNode);
-        },
-        { scopes: [Scope.Graph] },
-    );
+        // 2. If only one node selected, then open dialog to allow user to edit the node
+        handleOpenDialog(selectedNode);
+    }
+
+    useHotkeys("enter", handlePressEnterKey, { scopes: [Scope.Graph] });
 
     // const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
     //     if (isDialogOpen) {

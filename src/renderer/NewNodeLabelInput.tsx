@@ -4,14 +4,13 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
-import { v7 as uuidv7 } from "uuid";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
-import { createWorkItemNode, createNewDataObj, WorkItemNode } from "@/types/workItemNode.ts";
-import { CurrentStatus } from "@/types/currentStatus.ts";
 import { Key } from "@/types/key.ts";
 import { useCreateNewNodeContext } from "./createNewNodeContext.ts";
+import { Scope } from "@/types/scope.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -67,13 +66,6 @@ export function NewNodeLabelInput() {
                 });
             }
 
-            // add real node
-            const newNode: WorkItemNode = createWorkItemNode(
-                uuidv7(),
-                createNewDataObj(trimmedNodeLabel, "", CurrentStatus.UNRESOLVED),
-            );
-            newNode.selected = true; // FIXME: doesn't work (select the newly created node on graph)
-
             if (connectingNodeIdRef.current === null) {
                 throw new Error("ERROR in NewNodeLabelInput.tsx: connectingNodeIdRef.current === null");
             }
@@ -92,17 +84,17 @@ export function NewNodeLabelInput() {
                     "ERROR in NewNodeLabelInput.tsx: unable to find node with node.id === connectingNodeIdRef.current",
                 );
             }
-            console.log("nodes:", usePlanningAppStore.getState().nodes);
             usePlanningAppStore
                 .getState()
                 .addConnectedToNode(
                     connectingFromNode,
                     connectingToNodePositionRef.current,
                     isFromTargetHandleRef.current,
+                    trimmedNodeLabel,
                 );
 
             // remove temp node
-            usePlanningAppStore.getState().removeTempNodesEdges(connectingNodeIdRef.current);
+            usePlanningAppStore.getState().removeTempNodesEdges();
         },
     });
 
@@ -137,17 +129,23 @@ export function NewNodeLabelInput() {
         inputRef.current.focus();
     });
 
+    const { enableScope, disableScope } = useHotkeysContext();
+
+    useEffect(() => {
+        disableScope(Scope.Graph);
+        return () => {
+            enableScope(Scope.Graph);
+        };
+    }, [enableScope, disableScope]);
+
     function handleKeyDown(e: React.KeyboardEvent) {
-        if (e.key === Key.Enter) {
-            e.preventDefault();
-            form.handleSubmit();
-        } else if (e.key === Key.Escape) {
+        if (e.key === Key.Escape) {
             e.preventDefault();
 
             if (connectingNodeIdRef.current === null) {
                 throw new Error("ERROR in NewNodeLabelInput.tsx: connectingNodeIdRef.current === null");
             }
-            usePlanningAppStore.getState().removeTempNodesEdges(connectingNodeIdRef.current);
+            usePlanningAppStore.getState().removeTempNodesEdges();
         }
     }
 
