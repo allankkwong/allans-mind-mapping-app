@@ -44,7 +44,7 @@ function selector(state: PlanningAppState) {
     };
 }
 
-export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
+// export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
 const nodeTypes = {

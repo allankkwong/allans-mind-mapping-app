@@ -71,6 +71,7 @@ export type PlanningAppState = {
         position: XYPosition,
         isFromTargetHandle: boolean,
         trimmedNodeLabel: string,
+        isCreatedByMouseClick: boolean,
     ) => void;
     onNodesChange: OnNodesChange<WorkItemNode>;
     onEdgesChange: OnEdgesChange;
@@ -301,6 +302,10 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 edges: edges,
                 undoStack: [],
                 redoStack: [],
+                nodeDefaultNameCount: nodes.filter((node) => {
+                    const regexp = /^New work item( \(\d+\))?$/;
+                    return regexp.test(node.data.label);
+                }).length,
             });
         },
 
@@ -424,14 +429,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             } else {
                 newEdge = createWorkItemEdge(newEdgeId, connectingFromNode.id, tempNode.id, EdgeType.tempEdge);
             }
+            const newEdges = [...state.edges, newEdge];
 
-            newNodes = configureGraphElements(newNodes, state.edges, state.settings.direction, isApplyLayout);
+            newNodes = configureGraphElements(newNodes, newEdges, state.settings.direction, isApplyLayout);
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
 
-            set((current) => ({
+            set({
                 nodes: newNodes,
-                edges: [...current.edges, newEdge],
-            }));
+                edges: newEdges,
+            });
         },
         removeTempNodesEdges(): void {
             const state = get();
@@ -463,9 +469,17 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             position: XYPosition,
             isFromTargetHandle: boolean,
             trimmedNodeLabel: string,
+            isCreatedByMouseClick: boolean,
         ): void {
             get().executeCommand(
-                new AddConnectedToNodeCommand(connectedFromNode, position, isFromTargetHandle, trimmedNodeLabel),
+                new AddConnectedToNodeCommand(
+                    connectedFromNode,
+                    position,
+                    isFromTargetHandle,
+                    trimmedNodeLabel,
+                    isCreatedByMouseClick,
+                    get().nodes,
+                ),
             );
         },
 

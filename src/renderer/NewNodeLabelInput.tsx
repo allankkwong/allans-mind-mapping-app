@@ -85,6 +85,13 @@ export function NewNodeLabelInput() {
                     "ERROR in NewNodeLabelInput.tsx: unable to find node with node.id === connectingNodeIdRef.current",
                 );
             }
+
+            if (isCreatedByMouseClickRef.current === null) {
+                throw new Error("ERROR in NewNodeLabelInput.tsx: isCreatedByMouseClickRef.current === null");
+            }
+            // remove temp node
+            usePlanningAppStore.getState().removeTempNodesEdges();
+
             usePlanningAppStore
                 .getState()
                 .addConnectedToNode(
@@ -92,10 +99,8 @@ export function NewNodeLabelInput() {
                     connectingToNodePositionRef.current,
                     isFromTargetHandleRef.current,
                     trimmedNodeLabel,
+                    isCreatedByMouseClickRef.current,
                 );
-
-            // remove temp node
-            usePlanningAppStore.getState().removeTempNodesEdges();
         },
     });
 

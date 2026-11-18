@@ -5,7 +5,6 @@ import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { NODE_WIDTH, NODE_HEIGHT } from "@/renderer/utils/nodeSize.ts";
-import { dagreGraph } from "../Flow.tsx";
 import { type WorkItemEdge } from "@/types/workItemEdge.ts";
 
 /**
@@ -34,6 +33,8 @@ export function configureGraphElements(
     const isHorizontal: boolean = direction === Direction.LR;
 
     if (isApplyLayout) {
+        const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
+
         // Calculates the position of each node and edge according to dagre layout algorithm
         dagreGraph.setGraph({ rankdir: direction });
 
