@@ -28,7 +28,8 @@ function getLabelSuffix(nodeDefaultNameCount: number): string {
 
 export function NewNodeLabelInput() {
     const { nodes, nodeDefaultNameCount } = usePlanningAppStore(useShallow(selector));
-    const { connectingNodeIdRef, isFromTargetHandleRef, connectingToNodePositionRef } = useCreateNewNodeContext();
+    const { connectingNodeIdRef, isFromTargetHandleRef, connectingToNodePositionRef, isCreatedByMouseClickRef } =
+        useCreateNewNodeContext();
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
     const isFirstClick = useRef<boolean>(true);
 
@@ -103,7 +104,11 @@ export function NewNodeLabelInput() {
             return;
         }
 
-        if (isFirstClick.current) {
+        if (isCreatedByMouseClickRef.current === null) {
+            throw new Error("ERROR in NewNodeLabelInput.tsx: isCreatedByMouseClickRef.current === null");
+        }
+
+        if (isFirstClick.current && isCreatedByMouseClickRef.current) {
             isFirstClick.current = false;
             return;
         }

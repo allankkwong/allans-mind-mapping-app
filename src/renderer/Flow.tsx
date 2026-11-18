@@ -441,7 +441,7 @@ export function Flow({ graphId }: FlowProps) {
                 connectingNodeIdRef.current = selectedNode.id;
                 isFromTargetHandleRef.current = true;
                 connectingToNodePositionRef.current = { x: 0, y: 0 };
-
+                isCreatedByMouseClickRef.current = false;
                 usePlanningAppStore
                     .getState()
                     .createTempNode(
@@ -474,6 +474,7 @@ export function Flow({ graphId }: FlowProps) {
                 connectingNodeIdRef.current = selectedNode.id;
                 isFromTargetHandleRef.current = false;
                 connectingToNodePositionRef.current = { x: 0, y: 0 };
+                isCreatedByMouseClickRef.current = false;
 
                 usePlanningAppStore
                     .getState()
@@ -531,6 +532,7 @@ export function Flow({ graphId }: FlowProps) {
     const connectingNodeIdRef = useRef<string>(null);
     const isFromTargetHandleRef = useRef<boolean>(null);
     const connectingToNodePositionRef = useRef<XYPosition>(null);
+    const isCreatedByMouseClickRef = useRef<boolean>(null);
     /**
      * Calculate the XYPosition of the node we will connect to
      * @param event event object passed from the onConnectEnd event
@@ -540,7 +542,7 @@ export function Flow({ graphId }: FlowProps) {
     function getConnectingToNodePosition(
         event: MouseEvent | TouchEvent,
         connectingFromNode?: InternalNode,
-    ): XYPosition {
+    ): XYPosition | null {
         // In React Flow, domNode is a reference to the HTML DOM element that serves as the root container of the React Flow instance.
         const { domNode } = store.optionsStore.getState();
 
@@ -552,7 +554,7 @@ export function Flow({ graphId }: FlowProps) {
             !connectingFromNode?.measured.width ||
             !connectingFromNode?.measured.height
         ) {
-            return;
+            return null;
         }
 
         // we need to remove the wrapper bounds, in order to get the correct mouse position
@@ -587,8 +589,12 @@ export function Flow({ graphId }: FlowProps) {
         } else if (targetIsPane && connectingNodeIdRef.current) {
             // the node user started dragging from
             const connectingFromNode = nodeLookup.get(connectingNodeIdRef.current);
-            if (connectingFromNode) {
+            if (connectingFromNode !== undefined) {
                 const connectingToNodePosition = getConnectingToNodePosition(event, connectingFromNode);
+
+                if (connectingToNodePosition === null) {
+                    return;
+                }
 
                 if (isWithinHandleHitRange()) {
                     // check whether mouse drop position is within the hitting range of a node's handle
@@ -597,18 +603,17 @@ export function Flow({ graphId }: FlowProps) {
                 }
 
                 connectingToNodePositionRef.current = connectingToNodePosition;
+                isCreatedByMouseClickRef.current = true;
 
-                if (connectingToNodePosition) {
-                    if (isFromTargetHandleRef.current !== null) {
-                        usePlanningAppStore
-                            .getState()
-                            .createTempNode(
-                                connectingFromNode,
-                                isFromTargetHandleRef.current,
-                                connectingToNodePosition,
-                                false,
-                            );
-                    }
+                if (isFromTargetHandleRef.current !== null) {
+                    usePlanningAppStore
+                        .getState()
+                        .createTempNode(
+                            connectingFromNode,
+                            isFromTargetHandleRef.current,
+                            connectingToNodePosition,
+                            false,
+                        );
                 }
             }
         }
@@ -647,6 +652,7 @@ export function Flow({ graphId }: FlowProps) {
                 connectingNodeIdRef,
                 isFromTargetHandleRef,
                 connectingToNodePositionRef,
+                isCreatedByMouseClickRef,
             }}
         >
             <div className="h-200">
