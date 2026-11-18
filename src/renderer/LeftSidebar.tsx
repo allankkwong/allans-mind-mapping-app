@@ -17,7 +17,7 @@ import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 
 function selector(state: PlanningAppState) {
     return {
@@ -34,6 +34,7 @@ export function LeftSidebar() {
     const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);
     const [event, setEvent] = useState<React.MouseEvent | null>(null);
     const [renamingExistingGraphId, setRenamingExistingGraphId] = useState<string | null>(null);
+    const isCreatedByMouseClickRef = useRef<boolean>(null);
 
     const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
 
@@ -59,6 +60,7 @@ export function LeftSidebar() {
                 return;
             }
             setRenamingExistingGraphId(activeGraph.id);
+            isCreatedByMouseClickRef.current = false;
         } else if (e.key === "Delete") {
             const isEditingExistingGraphTitle = renamingExistingGraphId === activeGraphId;
 
@@ -120,6 +122,7 @@ export function LeftSidebar() {
                                             <GraphRenameInput
                                                 renamingExistingGraphId={renamingExistingGraphId}
                                                 setRenamingExistingGraphId={setRenamingExistingGraphId}
+                                                isCreatedByMouseClickRef={isCreatedByMouseClickRef}
                                             />
                                         ) : (
                                             <SidebarMenuButton
@@ -148,6 +151,7 @@ export function LeftSidebar() {
                 setRightClickedGraphId={setRightClickedGraphId}
                 setEvent={setEvent}
                 setRenamingExistingGraphId={setRenamingExistingGraphId}
+                isCreatedByMouseClickRef={isCreatedByMouseClickRef}
             />
         </>
     );

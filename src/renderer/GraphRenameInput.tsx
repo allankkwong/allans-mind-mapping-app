@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { z } from "zod";
@@ -18,9 +18,14 @@ function selector(state: PlanningAppState) {
 type GraphRenameInputProps = {
     renamingExistingGraphId: string;
     setRenamingExistingGraphId: (value: React.SetStateAction<string | null>) => void;
+    isCreatedByMouseClickRef: RefObject<boolean | null>;
 };
 
-export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingGraphId }: GraphRenameInputProps) {
+export function GraphRenameInput({
+    renamingExistingGraphId,
+    setRenamingExistingGraphId,
+    isCreatedByMouseClickRef,
+}: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
     console.log("graphs:", graphs);
 
@@ -64,7 +69,11 @@ export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingG
             return;
         }
 
-        if (isFirstClick.current) {
+        if (isCreatedByMouseClickRef.current === null) {
+            throw new Error("ERROR in GraphRenameInput.tsx: isCreatedByMouseClickRef.current === null");
+        }
+
+        if (isFirstClick.current && isCreatedByMouseClickRef.current) {
             isFirstClick.current = false;
             return;
         }

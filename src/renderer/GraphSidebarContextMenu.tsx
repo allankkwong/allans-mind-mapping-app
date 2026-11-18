@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { RefObject, useState } from "react";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -18,6 +18,7 @@ type GraphSidebarContextMenuProps = {
     setRightClickedGraphId: (value: React.SetStateAction<string | null>) => void;
     setRenamingExistingGraphId: (value: React.SetStateAction<string | null>) => void;
     setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
+    isCreatedByMouseClickRef: RefObject<boolean | null>;
 };
 
 export function GraphSidebarContextMenu({
@@ -28,6 +29,7 @@ export function GraphSidebarContextMenu({
     setRightClickedGraphId,
     setRenamingExistingGraphId,
     setEvent,
+    isCreatedByMouseClickRef,
 }: GraphSidebarContextMenuProps) {
     const [top, setTop] = useState<number | null>(null);
     const [left, setLeft] = useState<number | null>(null);
@@ -84,7 +86,12 @@ export function GraphSidebarContextMenu({
                 }}
             >
                 <ContextMenuGroup>
-                    <ContextMenuItem onClick={() => setRenamingExistingGraphId(rightClickedGraphId)}>
+                    <ContextMenuItem
+                        onClick={() => {
+                            setRenamingExistingGraphId(rightClickedGraphId);
+                            isCreatedByMouseClickRef.current = true;
+                        }}
+                    >
                         Rename
                         <ContextMenuShortcut>F2</ContextMenuShortcut>
                     </ContextMenuItem>
