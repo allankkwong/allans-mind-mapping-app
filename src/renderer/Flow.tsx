@@ -353,42 +353,6 @@ export function Flow({ graphId }: FlowProps) {
 
     useHotkeys(Key.Enter, handlePressEnterKey, { scopes: [Scope.Graph] });
 
-    // const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
-    //     if (isDialogOpen) {
-    //         // Add any other conditions that which requires us press Enter
-    //         return;
-    //     }
-    //     if (e.key === Key.Enter) {
-    //         e.preventDefault();
-
-    //         const nodes = usePlanningAppStore.getState().nodes;
-    //         console.log("nodes:", usePlanningAppStore.getState().nodes);
-
-    //         // 1. get selected node (if more than one selected, then display message that you can only select one)
-    //         const selectedNodes = nodes.filter((node) => node.selected);
-    //         if (selectedNodes.length === 0) {
-    //             return;
-    //         }
-
-    //         if (selectedNodes.length >= 2) {
-    //             toast.add({
-    //                 type: "error",
-    //                 description: `To edit a node, please select only one node`,
-    //                 priority: "high",
-    //             });
-    //             return;
-    //         }
-
-    //         const selectedNode = selectedNodes[0];
-    //         if (selectedNode.type === "tempNode") {
-    //             return;
-    //         }
-
-    //         // 2. If only one node selected, then open dialog to allow user to edit the node
-    //         handleOpenDialog(selectedNode);
-    //     }
-    // });
-
     const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
         if (!(e.target instanceof Element)) {
             return;
@@ -439,6 +403,7 @@ export function Flow({ graphId }: FlowProps) {
                 isFromTargetHandleRef.current = true;
                 connectingToNodePositionRef.current = { x: 0, y: 0 };
                 isCreatedByMouseClickRef.current = false;
+
                 usePlanningAppStore
                     .getState()
                     .createTempNode(
@@ -492,7 +457,6 @@ export function Flow({ graphId }: FlowProps) {
         window.addEventListener("keydown", handlePressDeleteKey, options);
         window.addEventListener("keydown", handleUndoRedo, options);
         window.addEventListener("keydown", handlePressF5Key, options);
-        // window.addEventListener("keydown", handlePressEnterKey, options);
         window.addEventListener("keydown", handleArrowKeyDown, options);
         window.addEventListener("keyup", handleArrowKeyUp, options);
         window.addEventListener("blur", handleWindowBlur, options);

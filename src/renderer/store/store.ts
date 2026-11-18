@@ -398,13 +398,10 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
 
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
 
-            set((current) => ({
+            set({
                 nodes: newNodes,
                 edges: state.edges,
-                undoStack: state.undoStack,
-                redoStack: state.redoStack,
-                settings: current.settings,
-            }));
+            });
         },
 
         createTempNode(
@@ -418,7 +415,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const tempNodeId = uuidv7();
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
             const tempNode = createWorkItemNode(tempNodeId, dataObj, position, "tempNode");
-            state.nodes.push(tempNode);
+            let newNodes = [...state.nodes, tempNode];
 
             let newEdge: WorkItemEdge;
             const newEdgeId = uuidv7();
@@ -428,7 +425,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 newEdge = createWorkItemEdge(newEdgeId, connectingFromNode.id, tempNode.id, EdgeType.tempEdge);
             }
 
-            let newNodes = configureGraphElements(state.nodes, state.edges, state.settings.direction, isApplyLayout);
+            newNodes = configureGraphElements(newNodes, state.edges, state.settings.direction, isApplyLayout);
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
 
             set((current) => ({
@@ -439,7 +436,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         removeTempNodesEdges(): void {
             const state = get();
             const newNodes = state.nodes.filter((node) => node.type !== "tempNode");
-            const newEdges = state.edges.filter((edge) => edge.data.tempEdge !== "tempEdge");
+            const newEdges = state.edges.filter((edge) => edge.data.type !== "tempEdge");
 
             set({
                 nodes: newNodes,
