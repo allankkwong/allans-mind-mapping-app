@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
@@ -16,10 +16,12 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { Direction } from "@/types/direction.ts";
 import { Key } from "@/types/key.ts";
+import { Scope } from "@/types/scope.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -42,17 +44,25 @@ export function SettingsDrawer() {
         },
     });
 
-    function handlePressEnterKey(e: React.KeyboardEvent) {
-        if (e.key === Key.Enter) {
-            e.preventDefault();
-            form.handleSubmit();
-        }
+    function handlePressEnterKey() {
+        form.handleSubmit();
     }
+    useHotkeys(Key.Enter, handlePressEnterKey, { scopes: [Scope.SettingsDrawer] });
+    const { enableScope, disableScope } = useHotkeysContext();
 
     return (
         <Drawer
             open={isSettingsDrawerOpen}
-            onOpenChange={setSettingsDrawerOpen}
+            onOpenChange={(open) => {
+                setSettingsDrawerOpen(open);
+                if (open) {
+                    enableScope(Scope.SettingsDrawer);
+                    disableScope(Scope.Graph);
+                } else {
+                    enableScope(Scope.Graph);
+                    disableScope(Scope.SettingsDrawer);
+                }
+            }}
             showSwipeHandle={isMobile}
             swipeDirection={isMobile ? "down" : "right"}
         >
@@ -63,7 +73,7 @@ export function SettingsDrawer() {
                     </Button>
                 }
             />
-            <DrawerContent onKeyDown={handlePressEnterKey}>
+            <DrawerContent>
                 <form
                     onSubmit={(e) => {
                         // HTML form's onSubmit

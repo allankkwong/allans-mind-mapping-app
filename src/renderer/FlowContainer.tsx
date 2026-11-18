@@ -54,11 +54,9 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
     }
 
     return (
-        <HotkeysProvider initiallyActiveScopes={[Scope.Graph]}>
-            <ReactFlowProvider>
-                <Flow graphId={graphId} />
-                <Toaster />
-            </ReactFlowProvider>
-        </HotkeysProvider>
+        <ReactFlowProvider>
+            <Flow graphId={graphId} />
+            <Toaster />
+        </ReactFlowProvider>
     );
 }

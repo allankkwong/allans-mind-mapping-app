@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeysContext } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";

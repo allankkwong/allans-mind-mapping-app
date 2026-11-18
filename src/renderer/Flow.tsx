@@ -351,7 +351,7 @@ export function Flow({ graphId }: FlowProps) {
         handleOpenDialog(selectedNode);
     }
 
-    useHotkeys("enter", handlePressEnterKey, { scopes: [Scope.Graph] });
+    useHotkeys(Key.Enter, handlePressEnterKey, { scopes: [Scope.Graph] });
 
     // const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
     //     if (isDialogOpen) {
