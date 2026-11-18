@@ -3,7 +3,7 @@ export enum Key {
     ArrowDown = "ArrowDown",
     ArrowLeft = "ArrowLeft",
     ArrowRight = "ArrowRight",
-    Enter = "Enter",
+    Enter = "enter",
     F5 = "F5",
     Escape = "Escape",
 }

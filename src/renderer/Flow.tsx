@@ -14,6 +14,7 @@ import {
 import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "@/components/ui/toast";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
@@ -35,6 +36,7 @@ import { handleClearTimer } from "./utils/handleClearTimer.ts";
 import { useSettingsDrawerContext } from "./settingsDrawerContext.ts";
 import { TempNode } from "./TempNode.tsx";
 import { CreateNewNodeContext } from "./createNewNodeContext.ts";
+import { Scope } from "@/types/scope.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -316,18 +318,17 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     function handleOpenDialog(node: WorkItemNode) {
+        // disable Graph scope to avoid triggering event listener of Flow.tsx when hitting Enter key
+        disableScope(Scope.Graph); // TODO: consider disabling all activeScopes, notjust Graph
+
         setDoubleClickedNode(node);
         setDialogOpen(true);
     }
+    const { disableScope } = useHotkeysContext();
 
-    const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
-        if (isDialogOpen) {
-            // Add any other conditions that which requires us press Enter
-            return;
-        }
-        if (e.key === Key.Enter) {
-            e.preventDefault();
-
+    useHotkeys(
+        "enter",
+        () => {
             const nodes = usePlanningAppStore.getState().nodes;
             console.log("nodes:", usePlanningAppStore.getState().nodes);
 
@@ -353,8 +354,45 @@ export function Flow({ graphId }: FlowProps) {
 
             // 2. If only one node selected, then open dialog to allow user to edit the node
             handleOpenDialog(selectedNode);
-        }
-    });
+        },
+        { scopes: [Scope.Graph] },
+    );
+
+    // const handlePressEnterKey = useEffectEvent((e: KeyboardEvent) => {
+    //     if (isDialogOpen) {
+    //         // Add any other conditions that which requires us press Enter
+    //         return;
+    //     }
+    //     if (e.key === Key.Enter) {
+    //         e.preventDefault();
+
+    //         const nodes = usePlanningAppStore.getState().nodes;
+    //         console.log("nodes:", usePlanningAppStore.getState().nodes);
+
+    //         // 1. get selected node (if more than one selected, then display message that you can only select one)
+    //         const selectedNodes = nodes.filter((node) => node.selected);
+    //         if (selectedNodes.length === 0) {
+    //             return;
+    //         }
+
+    //         if (selectedNodes.length >= 2) {
+    //             toast.add({
+    //                 type: "error",
+    //                 description: `To edit a node, please select only one node`,
+    //                 priority: "high",
+    //             });
+    //             return;
+    //         }
+
+    //         const selectedNode = selectedNodes[0];
+    //         if (selectedNode.type === "tempNode") {
+    //             return;
+    //         }
+
+    //         // 2. If only one node selected, then open dialog to allow user to edit the node
+    //         handleOpenDialog(selectedNode);
+    //     }
+    // });
 
     const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
         if (!(e.target instanceof Element)) {
@@ -371,6 +409,86 @@ export function Flow({ graphId }: FlowProps) {
         }
     });
 
+    // --------------------------------------------------------------------------------------------------
+    const handleCreateNewNode = useEffectEvent((e: KeyboardEvent) => {
+        /**
+         * TODO: create new node with keyboard shortcut
+         * Different modes:
+         * 1. Create parent node
+         * 2. Create child node
+         * 3. Create sibling node
+         * 4. Create isolated node
+         */
+        if (e.ctrlKey) {
+            if (e.key === Key.ArrowUp) {
+                e.preventDefault();
+                const nodes = usePlanningAppStore.getState().nodes;
+                const selectedNodes = nodes.filter((node) => node.selected);
+
+                if (selectedNodes.length === 0) {
+                    return;
+                }
+
+                if (selectedNodes.length >= 2) {
+                    toast.add({
+                        type: "error",
+                        description: `To create a new node from a selected node, please select only one node`,
+                        priority: "high",
+                    });
+                    return;
+                }
+
+                const selectedNode = selectedNodes[0];
+
+                connectingNodeIdRef.current = selectedNode.id;
+                isFromTargetHandleRef.current = true;
+                connectingToNodePositionRef.current = { x: 0, y: 0 };
+
+                usePlanningAppStore
+                    .getState()
+                    .createTempNode(
+                        selectedNode,
+                        isFromTargetHandleRef.current,
+                        connectingToNodePositionRef.current,
+                        true,
+                    );
+            } else if (e.key === Key.ArrowDown) {
+                e.preventDefault();
+
+                const nodes = usePlanningAppStore.getState().nodes;
+                const selectedNodes = nodes.filter((node) => node.selected);
+
+                if (selectedNodes.length === 0) {
+                    return;
+                }
+
+                if (selectedNodes.length >= 2) {
+                    toast.add({
+                        type: "error",
+                        description: `To create a new node from a selected node, please select only one node`,
+                        priority: "high",
+                    });
+                    return;
+                }
+
+                const selectedNode = selectedNodes[0];
+
+                connectingNodeIdRef.current = selectedNode.id;
+                isFromTargetHandleRef.current = false;
+                connectingToNodePositionRef.current = { x: 0, y: 0 };
+
+                usePlanningAppStore
+                    .getState()
+                    .createTempNode(
+                        selectedNode,
+                        isFromTargetHandleRef.current,
+                        connectingToNodePositionRef.current,
+                        true,
+                    );
+            }
+        }
+    });
+
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
@@ -378,7 +496,7 @@ export function Flow({ graphId }: FlowProps) {
         window.addEventListener("keydown", handlePressDeleteKey, options);
         window.addEventListener("keydown", handleUndoRedo, options);
         window.addEventListener("keydown", handlePressF5Key, options);
-        window.addEventListener("keydown", handlePressEnterKey, options);
+        // window.addEventListener("keydown", handlePressEnterKey, options);
         window.addEventListener("keydown", handleArrowKeyDown, options);
         window.addEventListener("keyup", handleArrowKeyUp, options);
         window.addEventListener("blur", handleWindowBlur, options);
@@ -507,87 +625,6 @@ export function Flow({ graphId }: FlowProps) {
     function handleOnConnect(connection: Connection) {
         usePlanningAppStore.getState().addNewEdge(connection.source, connection.target);
     }
-
-    // --------------------------------------------------------------------------------------------------
-    const handleCreateNewNode = useEffectEvent((e: KeyboardEvent) => {
-        /**
-         * TODO: create new node with keyboard shortcut
-         * Different modes:
-         * 1. Create parent node
-         * 2. Create child node
-         * 3. Create sibling node
-         * 4. Create isolated node
-         */
-        if (e.ctrlKey) {
-            if (e.key === Key.ArrowUp) {
-                e.preventDefault();
-
-                const nodes = usePlanningAppStore.getState().nodes;
-                const selectedNodes = nodes.filter((node) => node.selected);
-
-                if (selectedNodes.length === 0) {
-                    return;
-                }
-
-                if (selectedNodes.length >= 2) {
-                    toast.add({
-                        type: "error",
-                        description: `To create a new node from a selected node, please select only one node`,
-                        priority: "high",
-                    });
-                    return;
-                }
-
-                const selectedNode = selectedNodes[0];
-
-                connectingNodeIdRef.current = selectedNode.id;
-                isFromTargetHandleRef.current = true;
-                connectingToNodePositionRef.current = { x: 0, y: 0 };
-
-                usePlanningAppStore
-                    .getState()
-                    .createTempNode(
-                        selectedNode,
-                        isFromTargetHandleRef.current,
-                        connectingToNodePositionRef.current,
-                        true,
-                    );
-            } else if (e.key === Key.ArrowDown) {
-                e.preventDefault();
-
-                const nodes = usePlanningAppStore.getState().nodes;
-                const selectedNodes = nodes.filter((node) => node.selected);
-
-                if (selectedNodes.length === 0) {
-                    return;
-                }
-
-                if (selectedNodes.length >= 2) {
-                    toast.add({
-                        type: "error",
-                        description: `To create a new node from a selected node, please select only one node`,
-                        priority: "high",
-                    });
-                    return;
-                }
-
-                const selectedNode = selectedNodes[0];
-
-                connectingNodeIdRef.current = selectedNode.id;
-                isFromTargetHandleRef.current = false;
-                connectingToNodePositionRef.current = { x: 0, y: 0 };
-
-                usePlanningAppStore
-                    .getState()
-                    .createTempNode(
-                        selectedNode,
-                        isFromTargetHandleRef.current,
-                        connectingToNodePositionRef.current,
-                        true,
-                    );
-            }
-        }
-    });
 
     // --------------------------------------------------------------------------------------------------
 

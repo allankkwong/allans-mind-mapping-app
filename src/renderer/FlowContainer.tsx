@@ -1,11 +1,13 @@
+import { useEffect } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Toaster } from "@/components/ui/toast";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { HotkeysProvider } from "react-hotkeys-hook";
 
 import { Flow } from "./Flow.tsx";
 import { usePlanningAppStore } from "./store/store.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
+import { Scope } from "@/types/scope.ts";
 
 async function fetchGraphData(graphId: string): Promise<GetDataReturnType> {
     // TODO: add error handling
@@ -52,9 +54,11 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
     }
 
     return (
-        <ReactFlowProvider>
-            <Flow graphId={graphId} />
-            <Toaster />
-        </ReactFlowProvider>
+        <HotkeysProvider initiallyActiveScopes={[Scope.Graph]}>
+            <ReactFlowProvider>
+                <Flow graphId={graphId} />
+                <Toaster />
+            </ReactFlowProvider>
+        </HotkeysProvider>
     );
 }

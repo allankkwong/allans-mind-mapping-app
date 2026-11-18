@@ -7,11 +7,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
+import { useHotkeysContext } from "react-hotkeys-hook";
 
 import { isLeafNode } from "./utils/isLeafNode.ts";
 import { usePlanningAppStore } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { Scope } from "@/types/scope.ts";
 
 const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, CurrentStatus.LATER];
 
@@ -28,6 +30,9 @@ export function WorkItemDialog({
     onOpenChange,
     setDoubleClickedNode,
 }: WorkItemDialogProps) {
+    const { enableScope } = useHotkeysContext();
+
+    // set up form
     const formSchema = z.object({
         label: z.string().nonempty("Work item label cannot be empty."),
         notes: z.string(),
@@ -80,6 +85,7 @@ export function WorkItemDialog({
                 onOpenChange(open);
                 if (!open) {
                     setDoubleClickedNode(null);
+                    enableScope(Scope.Graph);
                 }
             }}
         >

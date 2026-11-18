@@ -10,27 +10,53 @@ import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 export class AddConnectedToNodeCommand implements Command {
     #newConnectedToNode: WorkItemNode;
     #newEdge: WorkItemEdge;
+    #connectedFromNode: InternalNode | WorkItemNode;
 
-    constructor(connectedFromNode: InternalNode | WorkItemNode, position: XYPosition, isFromTargetHandle: boolean) {
+    constructor(
+        connectedFromNode: InternalNode | WorkItemNode,
+        position: XYPosition,
+        isFromTargetHandle: boolean,
+        trimmedNodeLabel: string,
+    ) {
         this.#newConnectedToNode = createWorkItemNode(
             uuidv7(),
-            createNewDataObj("New work item", "", CurrentStatus.UNRESOLVED),
+            createNewDataObj(trimmedNodeLabel, "", CurrentStatus.UNRESOLVED),
             position,
         );
+        this.#newConnectedToNode.selected = true;
+
         if (isFromTargetHandle) {
             this.#newEdge = createWorkItemEdge(uuidv7(), this.#newConnectedToNode.id, connectedFromNode.id);
         } else {
             this.#newEdge = createWorkItemEdge(uuidv7(), connectedFromNode.id, this.#newConnectedToNode.id);
         }
+
+        this.#connectedFromNode = connectedFromNode;
     }
 
     doIt(state: PlanningAppState): void {
-        state.nodes = [...state.nodes, this.#newConnectedToNode];
+        const newNodes: WorkItemNode[] = state.nodes.map((node) => ({
+            ...node,
+            selected: false,
+        }));
+        newNodes.push(this.#newConnectedToNode);
+        state.nodes = newNodes;
+
         state.edges = [...state.edges, this.#newEdge];
     }
 
     undo(state: PlanningAppState): void {
-        state.nodes = state.nodes.filter((node) => node.id !== this.#newConnectedToNode.id);
+        const newNodes: WorkItemNode[] = [];
+        for (const node of newNodes) {
+            if (node.id === this.#connectedFromNode.id) {
+                node.selected = true;
+            }
+            if (node.id !== this.#newConnectedToNode.id) {
+                newNodes.push(node);
+            }
+        }
+        state.nodes = newNodes;
+
         state.edges = state.edges.filter((edge) => edge.id !== this.#newEdge.id);
     }
 }
