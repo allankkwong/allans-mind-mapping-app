@@ -70,7 +70,11 @@ export function GraphRenameInput({ renamingExistingGraphId, setRenamingExistingG
         }
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current)) {
-            form.handleSubmit();
+            if (form.getFieldValue("title").length === 0) {
+                setRenamingExistingGraphId(null);
+            } else {
+                form.handleSubmit();
+            }
         }
     });
 

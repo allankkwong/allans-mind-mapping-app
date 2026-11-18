@@ -16,11 +16,11 @@ function selector(state: PlanningAppState) {
 }
 
 type GraphRenameInputProps = {
-    setNamingNewGraph: (value: React.SetStateAction<boolean>) => void;
+    setEditingNewGraphTitle: (value: React.SetStateAction<boolean>) => void;
     addGraphButtonRef: React.RefObject<HTMLButtonElement | null>;
 };
 
-export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: GraphRenameInputProps) {
+export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
     const clickTargetRef = useRef<HTMLDivElement>(null);
 
@@ -54,7 +54,7 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
             // - else:
             // 	- check whether two graphs have the same name. If so, tell user to rename again
             usePlanningAppStore.getState().createNewGraph(value.title.trim());
-            setNamingNewGraph(false);
+            setEditingNewGraphTitle(false);
         },
     });
 
@@ -64,7 +64,11 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
         }
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current, addGraphButtonRef.current)) {
-            form.handleSubmit();
+            if (form.getFieldValue("title").length === 0) {
+                setEditingNewGraphTitle(false);
+            } else {
+                form.handleSubmit();
+            }
         }
     });
 
@@ -79,7 +83,7 @@ export function NewGraphNameInput({ setNamingNewGraph, addGraphButtonRef }: Grap
     function handleKeyDown(e: React.KeyboardEvent) {
         if (e.key === Key.Escape) {
             e.preventDefault();
-            setNamingNewGraph(false);
+            setEditingNewGraphTitle(false);
         }
     }
 

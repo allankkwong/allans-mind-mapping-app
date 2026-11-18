@@ -17,6 +17,7 @@ import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 function selector(state: PlanningAppState) {
     return {
@@ -73,6 +74,8 @@ export function LeftSidebar() {
         }
     }
 
+    useHotkeys("ctrl+n", () => setEditingNewGraphTitle(true));
+
     return (
         <>
             <Sidebar collapsible="offcanvas" className="border-r" onKeyDown={handleKeyDown}>
@@ -106,7 +109,7 @@ export function LeftSidebar() {
                         <SidebarMenu>
                             {isEditingNewGraphTitle && (
                                 <NewGraphNameInput
-                                    setNamingNewGraph={setEditingNewGraphTitle}
+                                    setEditingNewGraphTitle={setEditingNewGraphTitle}
                                     addGraphButtonRef={addGraphButtonRef}
                                 />
                             )}

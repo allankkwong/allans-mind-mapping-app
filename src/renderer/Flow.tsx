@@ -22,8 +22,6 @@ import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { useSaveDataContext } from "./saveDataContext.ts";
-import { addAdjacentNodesToDataObj } from "./utils/addAdjacentNodesToDataObj.ts";
-import { safeStringify } from "./utils/safeStringify.ts";
 import { Key } from "@/types/key.ts";
 import { minBy } from "./utils/minBy.ts";
 import { maxBy } from "./utils/maxBy.ts";
@@ -33,7 +31,6 @@ import {
     getUpdatedNodesAfterArrowKeyPressLeftRight,
 } from "./utils/getUpdatedNodesAfterArrowKeyPress.ts";
 import { handleClearTimer } from "./utils/handleClearTimer.ts";
-import { useSettingsDrawerContext } from "./settingsDrawerContext.ts";
 import { TempNode } from "./TempNode.tsx";
 import { CreateNewNodeContext } from "./createNewNodeContext.ts";
 import { Scope } from "@/types/scope.ts";
