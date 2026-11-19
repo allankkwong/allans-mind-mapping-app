@@ -157,9 +157,9 @@ export function Flow({ graphId }: FlowProps) {
 
     const pressedArrowKeysRef = useRef(new Set<Key>());
     const timerIdRef = useRef<ReturnType<typeof setTimeout>>(null);
-    const SHORTCUT_DELAY = 100;
+    const SHORTCUT_DELAY = 25;
 
-    const handleArrowKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    function handleArrowKeyDown(e: KeyboardEvent) {
         /**
          * Different modes:
          * 1. Move to parents:
@@ -180,7 +180,6 @@ export function Flow({ graphId }: FlowProps) {
         if (!isArrowKey || e.ctrlKey) {
             return;
         }
-        e.preventDefault();
         pressedArrowKeysRef.current.add(e.key);
 
         if (pressedArrowKeysRef.current.has(Key.ArrowUp) && pressedArrowKeysRef.current.has(Key.ArrowLeft)) {
@@ -204,18 +203,6 @@ export function Flow({ graphId }: FlowProps) {
             usePlanningAppStore.setState({
                 nodes: newNodes,
             });
-        } else if (e.key === Key.ArrowUp && !e.repeat) {
-            timerIdRef.current = setTimeout(() => {
-                // // Perform action
-                const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(medianBy, Key.ArrowUp);
-                if (newNodes === null) {
-                    return;
-                }
-                usePlanningAppStore.setState({
-                    nodes: newNodes,
-                });
-                timerIdRef.current = null;
-            }, SHORTCUT_DELAY);
         } else if (pressedArrowKeysRef.current.has(Key.ArrowDown) && pressedArrowKeysRef.current.has(Key.ArrowLeft)) {
             handleClearTimer(timerIdRef, Key.ArrowDown, Key.ArrowLeft);
 
@@ -237,9 +224,21 @@ export function Flow({ graphId }: FlowProps) {
             usePlanningAppStore.setState({
                 nodes: newNodes,
             });
+        } else if (e.key === Key.ArrowUp && !e.repeat) {
+            timerIdRef.current = setTimeout(() => {
+                // Perform action
+                const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(medianBy, Key.ArrowUp);
+                if (newNodes === null) {
+                    return;
+                }
+                usePlanningAppStore.setState({
+                    nodes: newNodes,
+                });
+                timerIdRef.current = null;
+            }, SHORTCUT_DELAY);
         } else if (e.key === Key.ArrowDown && !e.repeat) {
             timerIdRef.current = setTimeout(() => {
-                // // Perform action
+                // Perform action
                 const newNodes = getUpdatedNodesAfterArrowKeyPressUpDown(medianBy, Key.ArrowDown);
                 if (newNodes === null) {
                     return;
@@ -274,12 +273,22 @@ export function Flow({ graphId }: FlowProps) {
                 timerIdRef.current = null;
             }, SHORTCUT_DELAY);
         }
+    }
+
+    const arrowKeys: string = [Key.ArrowUp, Key.ArrowDown, Key.ArrowLeft, Key.ArrowRight].join(", ");
+    useHotkeys(arrowKeys, handleArrowKeyDown, {
+        scopes: Scope.Graph,
     });
 
-    const handleArrowKeyUp = useEffectEvent((e: KeyboardEvent) => {
+    function handleArrowKeyUp(e: KeyboardEvent) {
         if (e.key === Key.ArrowUp || e.key === Key.ArrowDown || e.key === Key.ArrowLeft || e.key === Key.ArrowRight) {
             pressedArrowKeysRef.current.delete(e.key);
         }
+    }
+    useHotkeys(arrowKeys, handleArrowKeyUp, {
+        scopes: Scope.Graph,
+        keyup: true,
+        keydown: false,
     });
 
     const handleWindowBlur = useEffectEvent(() => {
@@ -369,7 +378,6 @@ export function Flow({ graphId }: FlowProps) {
             .getState()
             .createTempNode(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
     }
-
     useHotkeys(`ctrl+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
 
     function handlePressCtrlArrowDown() {
@@ -402,8 +410,6 @@ export function Flow({ graphId }: FlowProps) {
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
-        window.addEventListener("keydown", handleArrowKeyDown, options);
-        window.addEventListener("keyup", handleArrowKeyUp, options);
         window.addEventListener("blur", handleWindowBlur, options);
         window.addEventListener("click", handleClickOutsideReactFlow, options);
 

@@ -12,19 +12,19 @@ export function getUpdatedNodesAfterArrowKeyPressUpDown(
     const currentNodes = usePlanningAppStore.getState().nodes;
     const currentEdges = usePlanningAppStore.getState().edges;
 
+    // get the currently selected node
     const selectedNodes = currentNodes.filter((node) => node.selected);
-    console.log("selectedNodes:", selectedNodes);
     if (selectedNodes.length !== 1) {
         return null;
     }
 
-    const newNodes = addAdjacentNodesToDataObj(currentNodes, currentEdges);
-    const currentSelectedNode = newNodes.find((node) => node.selected);
-
+    const currentSelectedNode = currentNodes.find((node) => node.selected);
     if (currentSelectedNode === undefined) {
         throw new Error("Cannot find selectedNode");
     }
 
+    // get neighbor nodes (parents or children)
+    addAdjacentNodesToDataObj(currentNodes, currentEdges); // add parents and children arrays to each node's data object
     let neighborNodes: WorkItemNode[];
     if (verticalArrowDirection === Key.ArrowUp) {
         neighborNodes = currentSelectedNode.data.parents;
@@ -36,43 +36,37 @@ export function getUpdatedNodesAfterArrowKeyPressUpDown(
         return null;
     }
 
-    console.log("newNodes (before):", newNodes);
+    // calculate the maximum/minimum/median of the neighbors
+    const neighborToSelect = cb(neighborNodes, (neighbor) => neighbor.position.x);
 
+    // update the selected node
+    neighborToSelect.selected = true;
     currentSelectedNode.selected = false;
 
-    // calculate the median of the parents
-    const neighborToSelect = cb(neighborNodes, (neighbor) => neighbor.position.x);
-    neighborToSelect.selected = true;
-    console.log("newNodes (after):", newNodes);
-    return structuredClone(newNodes);
+    return structuredClone(currentNodes);
 }
 
 type HorizontalArrowDirection = Extract<Key, Key.ArrowLeft | Key.ArrowRight>;
 
 export function getUpdatedNodesAfterArrowKeyPressLeftRight(horizontalArrowDirection: HorizontalArrowDirection) {
-    // // Perform action
     const currentNodes = usePlanningAppStore.getState().nodes;
     const currentEdges = usePlanningAppStore.getState().edges;
 
+    // get the currently selected node
     const selectedNodes = currentNodes.filter((node) => node.selected);
-    console.log("selectedNodes:", selectedNodes);
-
     if (selectedNodes.length !== 1) {
         return null;
     }
 
-    const newNodes = addAdjacentNodesToDataObj(currentNodes, currentEdges);
-    const currentSelectedNode = newNodes.find((node) => node.selected);
-    console.log("currentSelectedNode:", currentSelectedNode);
+    const currentSelectedNode = currentNodes.find((node) => node.selected);
     if (currentSelectedNode === undefined) {
         throw new Error("Cannot find selectedNode");
     }
 
-    console.log("newNodes (before):", newNodes);
-
-    currentSelectedNode.selected = false;
-
     // calculate the median of the parents
+    // get neighbor nodes (parents or children)
+    addAdjacentNodesToDataObj(currentNodes, currentEdges); // add parents and children arrays to each node's data object
+
     const siblingsSet = new Set<WorkItemNode>();
     const visitedNodesSet = new Set<WorkItemNode>();
 
@@ -114,14 +108,16 @@ export function getUpdatedNodesAfterArrowKeyPressLeftRight(horizontalArrowDirect
     });
 
     const sortedSiblings: WorkItemNode[] = Array.from(siblingsSet).toSorted((a, b) => a.position.x - b.position.x);
-    console.log("siblings:", sortedSiblings);
 
     let siblingToSelect: WorkItemNode | null = null;
 
     if (horizontalArrowDirection === Key.ArrowLeft) {
         if (currentSelectedNode.id === sortedSiblings[0].id) {
+            // if the current selected node is at the leftmost among all siblings, then do nothing
             return null;
         }
+
+        // otherwise, select the sibling one position left of the currently selected node
         for (let i = 1; i < sortedSiblings.length; i++) {
             if (sortedSiblings[i].id === currentSelectedNode.id) {
                 siblingToSelect = sortedSiblings[i - 1];
@@ -130,8 +126,11 @@ export function getUpdatedNodesAfterArrowKeyPressLeftRight(horizontalArrowDirect
         }
     } else {
         if (currentSelectedNode.id === sortedSiblings[sortedSiblings.length - 1].id) {
+            // if the current selected node is at the rightmost among all siblings, then do nothing
             return null;
         }
+
+        // otherwise, select the sibling one position right of the currently selected node
         for (let i = 0; i < sortedSiblings.length - 1; i++) {
             if (sortedSiblings[i].id === currentSelectedNode.id) {
                 siblingToSelect = sortedSiblings[i + 1];
@@ -145,6 +144,7 @@ export function getUpdatedNodesAfterArrowKeyPressLeftRight(horizontalArrowDirect
     }
 
     siblingToSelect.selected = true;
-    console.log("newNodes (after):", newNodes);
-    return structuredClone(newNodes);
+    currentSelectedNode.selected = false;
+
+    return structuredClone(currentNodes);
 }

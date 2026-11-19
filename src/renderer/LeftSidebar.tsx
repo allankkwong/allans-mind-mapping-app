@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useEffectEvent } from "react";
+import { useState, useRef } from "react";
 import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,

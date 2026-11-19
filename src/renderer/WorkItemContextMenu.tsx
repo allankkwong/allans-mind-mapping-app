@@ -137,11 +137,11 @@ export function WorkItemContextMenu({
 
         const currentNodes = usePlanningAppStore.getState().nodes;
         const currentEdges = usePlanningAppStore.getState().edges;
-        let newNodes = addAdjacentNodesToDataObj(currentNodes, currentEdges);
-        showOwnSubtreeOnly(rightClickedNode, newNodes, !isHidden);
+        addAdjacentNodesToDataObj(currentNodes, currentEdges);
+        showOwnSubtreeOnly(rightClickedNode, currentNodes, !isHidden);
 
         const state = usePlanningAppStore.getState();
-        newNodes = configureGraphElements(newNodes, state.edges, state.settings.direction, true);
+        let newNodes = configureGraphElements(currentNodes, state.edges, state.settings.direction, true);
         newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
 
         usePlanningAppStore.setState({

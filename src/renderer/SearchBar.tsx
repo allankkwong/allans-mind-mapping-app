@@ -5,6 +5,8 @@ import { usePlanningAppStore } from "./store/store.ts";
 import { WorkItemNode } from "@/types/workItemNode";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { Scope } from "@/types/scope.ts";
 
 type SearchBarProps = {
     setSearching: (value: React.SetStateAction<boolean>) => void;
@@ -25,6 +27,7 @@ export function SearchBar({ setSearching }: SearchBarProps) {
             .nodes.filter((node) => node.data.label.includes(sanitizedKeyword));
         setMatchingNodes(matchingNodes); // display matching nodes in a menu
     }
+
     function handleSelectSearchResult(nodeId: string): void {
         // that node gets "selected" state. All other nodes lose selected state
 
@@ -41,11 +44,22 @@ export function SearchBar({ setSearching }: SearchBarProps) {
         setSearching(false);
     }
 
-    const handlePressEscapeKey = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === Key.Escape) {
-            setSearching(false);
-        }
-    });
+    const { enableScope, disableScope } = useHotkeysContext();
+
+    useEffect(() => {
+        enableScope(Scope.SearchBar);
+        disableScope(Scope.Graph);
+        return () => {
+            enableScope(Scope.Graph);
+            disableScope(Scope.SearchBar);
+        };
+    }, [enableScope, disableScope]);
+
+    function handlePressEscapeKey() {
+        setSearching(false);
+    }
+    useHotkeys(Key.Escape, handlePressEscapeKey, { scopes: Scope.SearchBar });
+
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {
             return;
@@ -59,7 +73,6 @@ export function SearchBar({ setSearching }: SearchBarProps) {
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
-        window.addEventListener("keydown", handlePressEscapeKey, options);
         document.addEventListener("click", handleClicksOutsideComponent, options);
 
         return () => controller.abort();

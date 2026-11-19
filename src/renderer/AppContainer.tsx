@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { cn } from "cn";
@@ -12,6 +12,8 @@ import { AppQuitAlertDialog } from "./AppQuitAlertDialog.tsx";
 import { SaveDataContext } from "./saveDataContext.ts";
 import { GraphMetadata } from "@/types/schema.ts";
 import { TopRightNavBar } from "./TopRightNavBar.tsx";
+import { useHotkeys } from "react-hotkeys-hook";
+import { Scope } from "@/types/scope.ts";
 
 async function fetchAppLevelData(): Promise<AppLevelData> {
     // TODO: add error handling
@@ -82,38 +84,29 @@ export function AppContainer() {
         return cleanupFunction;
     }, []);
 
-    const handleGlobalSearch = useEffectEvent((e: KeyboardEvent) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
-            /**
-             * TODO: implement GLOBAL search nodes functionality
-             *
-             * TODO: (might need to refine this below, depending on capablities of sql search)
-             * 1. user presses Ctrl + F
-             *      - gets into searching mode:
-             *          - display matching nodes in a menu
-             *          - highlight matching nodes on screen (grey out other nodes)
-             * 2. user press up/down arrow to select
-             * 3. When user focuses on a node: highlight that node in more "catching" colour
-             * 4. User hits enter:
-             *      - that node gets "selected" state. All other nodes lose selected state
-             *      - Quit searching mode:
-             *          - remove menu which displays matching nodes on screen
-             *          - stop highlight matching nodes on screen (grey out other nodes)
-             */
-            setSearching(true);
-        }
-    });
-
-    useEffect(() => {
-        const controller = new AbortController();
-        const options = { signal: controller.signal };
-        window.addEventListener("keydown", handleGlobalSearch, options);
-
-        return () => controller.abort();
-    }, []);
+    function handleGlobalSearch() {
+        /**
+         * TODO: implement GLOBAL search nodes functionality
+         *
+         * TODO: (might need to refine this below, depending on capablities of sql search)
+         * 1. user presses Ctrl + F
+         *      - gets into searching mode:
+         *          - display matching nodes in a menu
+         *          - highlight matching nodes on screen (grey out other nodes)
+         * 2. user press up/down arrow to select
+         * 3. When user focuses on a node: highlight that node in more "catching" colour
+         * 4. User hits enter:
+         *      - that node gets "selected" state. All other nodes lose selected state
+         *      - Quit searching mode:
+         *          - remove menu which displays matching nodes on screen
+         *          - stop highlight matching nodes on screen (grey out other nodes)
+         */
+        setSearching(true);
+    }
+    useHotkeys("ctrl+f", handleGlobalSearch, { scopes: Scope.Graph });
 
     if (isPending) {
-        return <span>Loading graph titles...</span>;
+        return <span className="flex items-center justify-center">Loading graph titles...</span>;
     }
 
     if (isError) {
