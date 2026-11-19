@@ -43,13 +43,14 @@ export function SettingsDrawer() {
         },
     });
 
+    useHotkeys("ctrl+Comma", () => handleOpenChange(!isSettingsDrawerOpen));
+
     useHotkeys(Key.Enter, form.handleSubmit, {
         scopes: Scope.SettingsDrawer,
         enableOnFormTags: ["radio"],
     });
 
     const { enableScope, disableScope } = useHotkeysContext();
-
     function handleOpenChange(open: boolean) {
         setSettingsDrawerOpen(open);
 
