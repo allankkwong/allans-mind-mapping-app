@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
@@ -38,31 +38,34 @@ export function SettingsDrawer() {
     const form = useForm({
         defaultValues: settings,
         onSubmit: ({ value }) => {
-            // TanStack Form's onSubmit
             usePlanningAppStore.getState().setSettings(value);
-            setSettingsDrawerOpen(false);
+            handleOpenChange(false);
         },
     });
 
-    function handlePressEnterKey() {
-        form.handleSubmit();
-    }
-    useHotkeys(Key.Enter, handlePressEnterKey, { scopes: [Scope.SettingsDrawer] });
+    useHotkeys(Key.Enter, form.handleSubmit, {
+        scopes: Scope.SettingsDrawer,
+        enableOnFormTags: ["radio"],
+    });
+
     const { enableScope, disableScope } = useHotkeysContext();
+
+    function handleOpenChange(open: boolean) {
+        setSettingsDrawerOpen(open);
+
+        if (open) {
+            enableScope(Scope.SettingsDrawer);
+            disableScope(Scope.Graph);
+        } else {
+            enableScope(Scope.Graph);
+            disableScope(Scope.SettingsDrawer);
+        }
+    }
 
     return (
         <Drawer
             open={isSettingsDrawerOpen}
-            onOpenChange={(open) => {
-                setSettingsDrawerOpen(open);
-                if (open) {
-                    enableScope(Scope.SettingsDrawer);
-                    disableScope(Scope.Graph);
-                } else {
-                    enableScope(Scope.Graph);
-                    disableScope(Scope.SettingsDrawer);
-                }
-            }}
+            onOpenChange={handleOpenChange}
             showSwipeHandle={isMobile}
             swipeDirection={isMobile ? "down" : "right"}
         >

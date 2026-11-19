@@ -6,4 +6,5 @@ export enum Key {
     Enter = "enter",
     F5 = "F5",
     Escape = "Escape",
+    Delete = "Delete",
 }

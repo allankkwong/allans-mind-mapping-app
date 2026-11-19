@@ -76,77 +76,62 @@ export function Flow({ graphId }: FlowProps) {
     // Save current nodes and edges state to database
     const mutateAsync = useSaveDataContext();
 
-    const handlePressCtrlS = useEffectEvent(async (e: KeyboardEvent) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-            // Prevent the browser's default "Save Page" dialog from opening
-            e.preventDefault();
+    async function handlePressCtrlS() {
+        // Prevent the browser's default "Save Page" dialog from opening
+        // e.preventDefault();
 
-            const state = usePlanningAppStore.getState();
-            const graphTitle = state.getGraphTitleById(graphId);
+        const state = usePlanningAppStore.getState();
+        const graphTitle = state.getGraphTitleById(graphId);
 
-            // send the current state to the main process for saving to the database
-            try {
-                await mutateAsync({
-                    graphData: [{ graphId: graphId, newGraphTitle: graphTitle, newNodes: nodes, newEdges: edges }],
-                    newSettingsObj: state.settings,
-                });
-                state.setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse();
-                toast.add({
-                    description: `All changes to ${graphTitle} are successfully saved.`,
-                });
-            } catch (e) {
-                console.error(e);
-                toast.add({
-                    type: "error",
-                    description: `${e.name}: ${e.message}`,
-                    priority: "high",
-                });
-            }
+        // send the current state to the main process for saving to the database
+        try {
+            await mutateAsync({
+                graphData: [{ graphId: graphId, newGraphTitle: graphTitle, newNodes: nodes, newEdges: edges }],
+                newSettingsObj: state.settings,
+            });
+            state.setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse();
+            toast.add({
+                description: `All changes to ${graphTitle} are successfully saved.`,
+            });
+        } catch (e) {
+            console.error(e);
+            toast.add({
+                type: "error",
+                description: `${e.name}: ${e.message}`,
+                priority: "high",
+            });
         }
-    });
+    }
+    useHotkeys("ctrl+s", handlePressCtrlS, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
-    const handlePressDeleteKey = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === "Delete") {
-            const state = usePlanningAppStore.getState();
+    function handlePressDeleteKey() {
+        const state = usePlanningAppStore.getState();
 
-            const nodes = state.nodes;
-            const nodeIdSet = new Set<string>();
-            for (const node of nodes) {
-                if (node.selected) {
-                    nodeIdSet.add(node.id);
-                }
+        const nodes = state.nodes;
+        const nodeIdSet = new Set<string>();
+        for (const node of nodes) {
+            if (node.selected) {
+                nodeIdSet.add(node.id);
             }
-
-            if (nodeIdSet.size === 0) {
-                return;
-            }
-            state.deleteNodes(nodeIdSet);
         }
-    });
+
+        if (nodeIdSet.size === 0) {
+            return;
+        }
+        state.deleteNodes(nodeIdSet);
+    }
+    useHotkeys(Key.Delete, handlePressDeleteKey, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
-    const handleUndoRedo = useEffectEvent((e: KeyboardEvent) => {
-        if (e.ctrlKey || e.metaKey) {
-            if (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z")) {
-                // User presses "Ctrl + Y" or "Ctrl + Shift + Z"
-                e.preventDefault();
-                usePlanningAppStore.getState().redo();
-            } else if (e.key.toLowerCase() === "z") {
-                // User presses "Ctrl + Z"
-                e.preventDefault();
-                usePlanningAppStore.getState().undo();
-            }
-        }
-    });
+    useHotkeys("ctrl+y, ctrl+shift+z", usePlanningAppStore.getState().redo, { scopes: Scope.Graph });
+    useHotkeys("ctrl+z", usePlanningAppStore.getState().undo, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
-    const handlePressF5Key = useEffectEvent((e: KeyboardEvent) => {
-        if (e.key === Key.F5) {
-            e.preventDefault();
-            usePlanningAppStore.getState().updateLayout();
-        }
-    });
+    function handlePressF5Key() {
+        usePlanningAppStore.getState().updateLayout();
+    }
+    useHotkeys(Key.F5, handlePressF5Key, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
     const handleLocalSearch = useEffectEvent((e: KeyboardEvent) => {
@@ -321,6 +306,7 @@ export function Flow({ graphId }: FlowProps) {
         setDoubleClickedNode(node);
         setDialogOpen(true);
     }
+
     const { disableScope } = useHotkeysContext();
 
     function handlePressEnterKey() {
@@ -338,9 +324,9 @@ export function Flow({ graphId }: FlowProps) {
         // 2. If only one node selected, then open dialog to allow user to edit the node
         handleOpenDialog(selectedNode);
     }
-
     useHotkeys(Key.Enter, handlePressEnterKey, { scopes: Scope.Graph });
 
+    // --------------------------------------------------------------------------------------------------
     const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
         if (!(e.target instanceof Element)) {
             return;
@@ -415,10 +401,6 @@ export function Flow({ graphId }: FlowProps) {
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
-        window.addEventListener("keydown", handlePressCtrlS, options);
-        window.addEventListener("keydown", handlePressDeleteKey, options);
-        window.addEventListener("keydown", handleUndoRedo, options);
-        window.addEventListener("keydown", handlePressF5Key, options);
         window.addEventListener("keydown", handleArrowKeyDown, options);
         window.addEventListener("keyup", handleArrowKeyUp, options);
         window.addEventListener("blur", handleWindowBlur, options);
