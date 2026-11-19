@@ -14,6 +14,7 @@ import { GraphMetadata } from "@/types/schema.ts";
 import { TopRightNavBar } from "./TopRightNavBar.tsx";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
+import { TopLeftNavBar } from "./TopLeftNavBar.tsx";
 
 async function fetchAppLevelData(): Promise<AppLevelData> {
     // TODO: add error handling
@@ -113,19 +114,28 @@ export function AppContainer() {
         return <span>Error: {error.message}</span>;
     }
 
+    function getStyles() {
+        if (activeGraphId === null) {
+            return {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                height: "100dvh",
+            };
+        } else {
+            return {};
+        }
+    }
+
     return (
         <SaveDataContext.Provider value={mutateAsync}>
-            <div className="flex">
-                <div className="flex-none">
-                    <LeftSidebarProvider />
-                </div>
-                <div className={cn("flex-1", activeGraphId === null && "flex items-center justify-center")}>
-                    {activeGraphId === null ? (
-                        <p>Select which graph to open on the left sidebar.</p>
-                    ) : (
-                        <FlowContainer graphId={activeGraphId} />
-                    )}
-                </div>
+            <TopLeftNavBar />
+            <div style={getStyles()}>
+                {activeGraphId === null ? (
+                    <p>Select which graph to open on the left sidebar.</p>
+                ) : (
+                    <FlowContainer graphId={activeGraphId} />
+                )}
             </div>
             <TopRightNavBar isSearching={isSearching} setSearching={setSearching} />
             <AppQuitAlertDialog

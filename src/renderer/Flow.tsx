@@ -566,7 +566,7 @@ export function Flow({ graphId }: FlowProps) {
                 isCreatedByMouseClickRef,
             }}
         >
-            <div className="h-200">
+            <div className="h-dvh w-dvw">
                 <ReactFlow
                     ref={paneRef}
                     nodes={nodes}
