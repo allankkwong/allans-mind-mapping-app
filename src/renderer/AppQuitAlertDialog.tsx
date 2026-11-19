@@ -15,10 +15,10 @@ import { useSaveDataContext } from "./saveDataContext.ts";
 
 type AppQuitAlertDialogProps = {
     isOpen: boolean;
-    onOpenChange: (open: boolean) => void;
+    setAppQuitAlertDialogOpen: (open: boolean) => void;
 };
 
-export function AppQuitAlertDialog({ isOpen, onOpenChange }: AppQuitAlertDialogProps) {
+export function AppQuitAlertDialog({ isOpen, setAppQuitAlertDialogOpen }: AppQuitAlertDialogProps) {
     const mutateAsync = useSaveDataContext();
 
     async function handleClickSaveBtn() {
@@ -57,8 +57,8 @@ export function AppQuitAlertDialog({ isOpen, onOpenChange }: AppQuitAlertDialogP
         window.electronAPI.quitApp();
     }
     return (
-        <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
+        <AlertDialog open={isOpen} onOpenChange={setAppQuitAlertDialogOpen}>
+            <AlertDialogContent initialFocus={false}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Save changes to ALL your graphs before closing?</AlertDialogTitle>
                     <AlertDialogDescription>

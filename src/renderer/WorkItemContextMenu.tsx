@@ -19,7 +19,7 @@ type ContextMenuProps = {
     rightClickedNode: WorkItemNode | null;
     event: React.MouseEvent | null;
     paneRef: React.RefObject<HTMLDivElement | null>;
-    onOpenChange: (open: boolean) => void;
+    setNodeContextMenuOpen: (open: boolean) => void;
     setRightClickedNode: (value: React.SetStateAction<WorkItemNode | null>) => void;
     setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
 };
@@ -29,7 +29,7 @@ export function WorkItemContextMenu({
     rightClickedNode,
     event,
     paneRef,
-    onOpenChange,
+    setNodeContextMenuOpen,
     setRightClickedNode,
     setEvent,
 }: ContextMenuProps) {
@@ -151,19 +151,18 @@ export function WorkItemContextMenu({
         setHidden((value) => !value);
     }
 
+    function handleOpenChange(open: boolean) {
+        setNodeContextMenuOpen(open);
+        if (!open) {
+            setRightClickedNode(null);
+            setEvent(null);
+            setTop(null);
+            setLeft(null);
+        }
+    }
+
     return (
-        <ContextMenu
-            open={isNodeContextMenuOpen}
-            onOpenChange={(open) => {
-                onOpenChange(open);
-                if (!open) {
-                    setRightClickedNode(null);
-                    setEvent(null);
-                    setTop(null);
-                    setLeft(null);
-                }
-            }}
-        >
+        <ContextMenu open={isNodeContextMenuOpen} onOpenChange={handleOpenChange}>
             <ContextMenuContent
                 ref={handleRef}
                 className="fixed w-max max-w-screen"

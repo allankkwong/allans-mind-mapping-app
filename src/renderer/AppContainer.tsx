@@ -135,7 +135,10 @@ export function AppContainer() {
                 </div>
             </div>
             <TopRightNavBar isSearching={isSearching} setSearching={setSearching} />
-            <AppQuitAlertDialog isOpen={isAppQuitAlertDialogOpen} onOpenChange={setAppQuitAlertDialogOpen} />
+            <AppQuitAlertDialog
+                isOpen={isAppQuitAlertDialogOpen}
+                setAppQuitAlertDialogOpen={setAppQuitAlertDialogOpen}
+            />
         </SaveDataContext.Provider>
     );
 }

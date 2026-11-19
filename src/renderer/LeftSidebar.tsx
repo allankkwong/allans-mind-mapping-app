@@ -147,7 +147,7 @@ export function LeftSidebar() {
                 isContextMenuOpen={isContextMenuOpen}
                 rightClickedGraphId={rightClickedGraphId}
                 event={event}
-                onOpenChange={setContextMenuOpen}
+                setContextMenuOpen={setContextMenuOpen}
                 setRightClickedGraphId={setRightClickedGraphId}
                 setEvent={setEvent}
                 setRenamingExistingGraphId={setRenamingExistingGraphId}

@@ -14,7 +14,7 @@ type GraphSidebarContextMenuProps = {
     isContextMenuOpen: boolean;
     rightClickedGraphId: string | null;
     event: React.MouseEvent | null;
-    onOpenChange: (open: boolean) => void;
+    setContextMenuOpen: (open: boolean) => void;
     setRightClickedGraphId: (value: React.SetStateAction<string | null>) => void;
     setRenamingExistingGraphId: (value: React.SetStateAction<string | null>) => void;
     setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
@@ -25,7 +25,7 @@ export function GraphSidebarContextMenu({
     isContextMenuOpen,
     rightClickedGraphId,
     event,
-    onOpenChange,
+    setContextMenuOpen,
     setRightClickedGraphId,
     setRenamingExistingGraphId,
     setEvent,
@@ -64,19 +64,18 @@ export function GraphSidebarContextMenu({
         usePlanningAppStore.getState().deleteGraph(rightClickedGraphId);
     }
 
+    function handleOpenChange(open: boolean) {
+        setContextMenuOpen(open);
+        if (!open) {
+            setRightClickedGraphId(null);
+            setEvent(null);
+            setTop(null);
+            setLeft(null);
+        }
+    }
+
     return (
-        <ContextMenu
-            open={isContextMenuOpen}
-            onOpenChange={(open) => {
-                onOpenChange(open);
-                if (!open) {
-                    setRightClickedGraphId(null);
-                    setEvent(null);
-                    setTop(null);
-                    setLeft(null);
-                }
-            }}
-        >
+        <ContextMenu open={isContextMenuOpen} onOpenChange={handleOpenChange}>
             <ContextMenuContent
                 ref={handleRef}
                 className="fixed w-max max-w-screen"

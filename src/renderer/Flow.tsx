@@ -588,7 +588,7 @@ export function Flow({ graphId }: FlowProps) {
                 rightClickedNode={rightClickedNode}
                 event={event}
                 paneRef={paneRef}
-                onOpenChange={setNodeContextMenuOpen}
+                setNodeContextMenuOpen={setNodeContextMenuOpen}
                 setRightClickedNode={setRightClickedNode}
                 setEvent={setEvent}
             />
