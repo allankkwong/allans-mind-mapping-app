@@ -11,7 +11,6 @@ import {
     type OnConnectStartParams,
     XYPosition,
 } from "@xyflow/react";
-import dagre from "@dagrejs/dagre";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "@/components/ui/toast";
 import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
@@ -34,6 +33,7 @@ import { handleClearTimer } from "./utils/handleClearTimer.ts";
 import { TempNode } from "./TempNode.tsx";
 import { CreateNewNodeContext } from "./createNewNodeContext.ts";
 import { Scope } from "@/types/scope.ts";
+import { getSelectedNode } from "./utils/getSelectedNode.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -325,24 +325,12 @@ export function Flow({ graphId }: FlowProps) {
 
     function handlePressEnterKey() {
         const nodes = usePlanningAppStore.getState().nodes;
-        console.log("nodes:", usePlanningAppStore.getState().nodes);
+        const selectedNode = getSelectedNode(nodes, "edit a node");
 
-        // 1. get selected node (if more than one selected, then display message that you can only select one)
-        const selectedNodes = nodes.filter((node) => node.selected);
-        if (selectedNodes.length === 0) {
+        if (selectedNode === null) {
             return;
         }
 
-        if (selectedNodes.length >= 2) {
-            toast.add({
-                type: "error",
-                description: `To edit a node, please select only one node`,
-                priority: "high",
-            });
-            return;
-        }
-
-        const selectedNode = selectedNodes[0];
         if (selectedNode.type === "tempNode") {
             return;
         }
@@ -351,7 +339,7 @@ export function Flow({ graphId }: FlowProps) {
         handleOpenDialog(selectedNode);
     }
 
-    useHotkeys(Key.Enter, handlePressEnterKey, { scopes: [Scope.Graph] });
+    useHotkeys(Key.Enter, handlePressEnterKey, { scopes: Scope.Graph });
 
     const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
         if (!(e.target instanceof Element)) {
@@ -369,7 +357,7 @@ export function Flow({ graphId }: FlowProps) {
     });
 
     // --------------------------------------------------------------------------------------------------
-    const handleCreateNewNode = useEffectEvent((e: KeyboardEvent) => {
+    function handlePressCtrlArrowUp() {
         /**
          * TODO: create new node with keyboard shortcut
          * Different modes:
@@ -378,77 +366,51 @@ export function Flow({ graphId }: FlowProps) {
          * 3. Create sibling node
          * 4. Create isolated node
          */
-        if (e.ctrlKey) {
-            if (e.key === Key.ArrowUp) {
-                e.preventDefault();
-                const nodes = usePlanningAppStore.getState().nodes;
-                const selectedNodes = nodes.filter((node) => node.selected);
 
-                if (selectedNodes.length === 0) {
-                    return;
-                }
-
-                if (selectedNodes.length >= 2) {
-                    toast.add({
-                        type: "error",
-                        description: `To create a new node from a selected node, please select only one node`,
-                        priority: "high",
-                    });
-                    return;
-                }
-
-                const selectedNode = selectedNodes[0];
-
-                connectingNodeIdRef.current = selectedNode.id;
-                isFromTargetHandleRef.current = true;
-                connectingToNodePositionRef.current = { x: 0, y: 0 };
-                isCreatedByMouseClickRef.current = false;
-
-                usePlanningAppStore
-                    .getState()
-                    .createTempNode(
-                        selectedNode,
-                        isFromTargetHandleRef.current,
-                        connectingToNodePositionRef.current,
-                        true,
-                    );
-            } else if (e.key === Key.ArrowDown) {
-                e.preventDefault();
-
-                const nodes = usePlanningAppStore.getState().nodes;
-                const selectedNodes = nodes.filter((node) => node.selected);
-
-                if (selectedNodes.length === 0) {
-                    return;
-                }
-
-                if (selectedNodes.length >= 2) {
-                    toast.add({
-                        type: "error",
-                        description: `To create a new node from a selected node, please select only one node`,
-                        priority: "high",
-                    });
-                    return;
-                }
-
-                const selectedNode = selectedNodes[0];
-
-                connectingNodeIdRef.current = selectedNode.id;
-                isFromTargetHandleRef.current = false;
-                connectingToNodePositionRef.current = { x: 0, y: 0 };
-                isCreatedByMouseClickRef.current = false;
-
-                usePlanningAppStore
-                    .getState()
-                    .createTempNode(
-                        selectedNode,
-                        isFromTargetHandleRef.current,
-                        connectingToNodePositionRef.current,
-                        true,
-                    );
-            }
+        const nodes = usePlanningAppStore.getState().nodes;
+        const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
+        if (selectedNode === null) {
+            return;
         }
-    });
+
+        connectingNodeIdRef.current = selectedNode.id;
+        isFromTargetHandleRef.current = true;
+        connectingToNodePositionRef.current = { x: 0, y: 0 };
+        isCreatedByMouseClickRef.current = false;
+
+        usePlanningAppStore
+            .getState()
+            .createTempNode(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
+    }
+
+    useHotkeys(`ctrl+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
+
+    function handlePressCtrlArrowDown() {
+        /**
+         * TODO: create new node with keyboard shortcut
+         * Different modes:
+         * 1. Create parent node
+         * 2. Create child node
+         * 3. Create sibling node
+         * 4. Create isolated node
+         */
+
+        const nodes = usePlanningAppStore.getState().nodes;
+        const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
+        if (selectedNode === null) {
+            return;
+        }
+
+        connectingNodeIdRef.current = selectedNode.id;
+        isFromTargetHandleRef.current = false;
+        connectingToNodePositionRef.current = { x: 0, y: 0 };
+        isCreatedByMouseClickRef.current = false;
+
+        usePlanningAppStore
+            .getState()
+            .createTempNode(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
+    }
+    useHotkeys(`ctrl+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
 
     useEffect(() => {
         const controller = new AbortController();
@@ -461,7 +423,6 @@ export function Flow({ graphId }: FlowProps) {
         window.addEventListener("keyup", handleArrowKeyUp, options);
         window.addEventListener("blur", handleWindowBlur, options);
         window.addEventListener("click", handleClickOutsideReactFlow, options);
-        window.addEventListener("keydown", handleCreateNewNode, options);
 
         return () => {
             controller.abort();
