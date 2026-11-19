@@ -5,12 +5,15 @@ import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { v7 as uuidv7 } from "uuid";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
 import { useCreateNewNodeContext } from "./createNewNodeContext.ts";
 import { Scope } from "@/types/scope.ts";
+import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
+import { CurrentStatus } from "@/types/currentStatus.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -28,8 +31,14 @@ function getLabelSuffix(nodeDefaultNameCount: number): string {
 
 export function NewNodeLabelInput() {
     const { nodes, nodeDefaultNameCount } = usePlanningAppStore(useShallow(selector));
-    const { connectingNodeIdRef, isFromTargetHandleRef, connectingToNodePositionRef, isCreatedByMouseClickRef } =
-        useCreateNewNodeContext();
+    const {
+        connectingNodeIdRef,
+        isFromTargetHandleRef,
+        connectingToNodePositionRef,
+        isCreatedByMouseClickRef,
+        isIsolatedNodeRef,
+        selectedNodesIdRef,
+    } = useCreateNewNodeContext();
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
     const isFirstClick = useRef<boolean>(true);
 
@@ -67,40 +76,62 @@ export function NewNodeLabelInput() {
                 });
             }
 
-            if (connectingNodeIdRef.current === null) {
-                throw new Error("ERROR in NewNodeLabelInput.tsx: connectingNodeIdRef.current === null");
+            if (isIsolatedNodeRef.current === null) {
+                throw new Error("ERROR in NewNodeLabelInput.tsx: isIsolatedNodeRef.current === null");
             }
-            if (connectingToNodePositionRef.current === null) {
-                throw new Error("ERROR in NewNodeLabelInput.tsx: connectingToNodePositionRef.current === null");
-            }
-            if (isFromTargetHandleRef.current === null) {
-                throw new Error("ERROR in NewNodeLabelInput.tsx: isFromTargetHandleRef.current === null");
-            }
-
-            const connectingFromNode = usePlanningAppStore
-                .getState()
-                .nodes.find((node) => node.id === connectingNodeIdRef.current);
-            if (connectingFromNode === undefined) {
-                throw new Error(
-                    "ERROR in NewNodeLabelInput.tsx: unable to find node with node.id === connectingNodeIdRef.current",
-                );
-            }
-
             if (isCreatedByMouseClickRef.current === null) {
                 throw new Error("ERROR in NewNodeLabelInput.tsx: isCreatedByMouseClickRef.current === null");
             }
-            // remove temp node
-            usePlanningAppStore.getState().removeTempNodesEdges();
 
-            usePlanningAppStore
-                .getState()
-                .addConnectedToNode(
-                    connectingFromNode,
-                    connectingToNodePositionRef.current,
-                    isFromTargetHandleRef.current,
-                    trimmedNodeLabel,
-                    isCreatedByMouseClickRef.current,
+            if (isIsolatedNodeRef.current) {
+                if (selectedNodesIdRef.current === null) {
+                    throw new Error("ERROR in NewNodeLabelInput.tsx: selectedNodesIdRef.current === null");
+                }
+
+                // remove temp node
+                usePlanningAppStore.getState().removeTempNode();
+
+                // create real node
+                const newNode: WorkItemNode = createWorkItemNode(
+                    uuidv7(),
+                    createNewDataObj(trimmedNodeLabel, "", CurrentStatus.UNRESOLVED),
                 );
+                newNode.selected = true;
+                usePlanningAppStore.getState().addNode(newNode, selectedNodesIdRef.current);
+            } else {
+                if (connectingNodeIdRef.current === null) {
+                    throw new Error("ERROR in NewNodeLabelInput.tsx: connectingNodeIdRef.current === null");
+                }
+                if (connectingToNodePositionRef.current === null) {
+                    throw new Error("ERROR in NewNodeLabelInput.tsx: connectingToNodePositionRef.current === null");
+                }
+                if (isFromTargetHandleRef.current === null) {
+                    throw new Error("ERROR in NewNodeLabelInput.tsx: isFromTargetHandleRef.current === null");
+                }
+
+                const connectingFromNode = usePlanningAppStore
+                    .getState()
+                    .nodes.find((node) => node.id === connectingNodeIdRef.current);
+                if (connectingFromNode === undefined) {
+                    throw new Error(
+                        "ERROR in NewNodeLabelInput.tsx: unable to find node with node.id === connectingNodeIdRef.current",
+                    );
+                }
+
+                // remove temp node
+                usePlanningAppStore.getState().removeTempNodeEdge();
+
+                // create real node
+                usePlanningAppStore
+                    .getState()
+                    .addConnectedToNode(
+                        connectingFromNode,
+                        connectingToNodePositionRef.current,
+                        isFromTargetHandleRef.current,
+                        trimmedNodeLabel,
+                        isCreatedByMouseClickRef.current,
+                    );
+            }
         },
     });
 
@@ -154,7 +185,7 @@ export function NewNodeLabelInput() {
         if (connectingNodeIdRef.current === null) {
             throw new Error("ERROR in NewNodeLabelInput.tsx: connectingNodeIdRef.current === null");
         }
-        usePlanningAppStore.getState().removeTempNodesEdges();
+        usePlanningAppStore.getState().removeTempNodeEdge();
     }
 
     useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.NewNodeLabelInput, enableOnFormTags: ["input"] });

@@ -6,6 +6,8 @@ type CreateNewNodeContextValue = {
     isFromTargetHandleRef: RefObject<boolean | null>;
     connectingToNodePositionRef: RefObject<XYPosition | null>;
     isCreatedByMouseClickRef: RefObject<boolean | null>;
+    isIsolatedNodeRef: RefObject<boolean | null>;
+    selectedNodesIdRef: RefObject<Set<string> | null>;
 };
 
 export const CreateNewNodeContext = createContext<CreateNewNodeContextValue | null>(null);

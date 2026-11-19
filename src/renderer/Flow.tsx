@@ -376,7 +376,7 @@ export function Flow({ graphId }: FlowProps) {
 
         usePlanningAppStore
             .getState()
-            .createTempNode(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
+            .createTempNodeEdge(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
     }
     useHotkeys(`ctrl+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
 
@@ -400,10 +400,11 @@ export function Flow({ graphId }: FlowProps) {
         isFromTargetHandleRef.current = false;
         connectingToNodePositionRef.current = { x: 0, y: 0 };
         isCreatedByMouseClickRef.current = false;
+        isIsolatedNodeRef.current = false;
 
         usePlanningAppStore
             .getState()
-            .createTempNode(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
+            .createTempNodeEdge(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
     }
     useHotkeys(`ctrl+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
 
@@ -444,6 +445,7 @@ export function Flow({ graphId }: FlowProps) {
     const isFromTargetHandleRef = useRef<boolean>(null);
     const connectingToNodePositionRef = useRef<XYPosition>(null);
     const isCreatedByMouseClickRef = useRef<boolean>(null);
+    const isIsolatedNodeRef = useRef<boolean>(null);
     /**
      * Calculate the XYPosition of the node we will connect to
      * @param event event object passed from the onConnectEnd event
@@ -515,11 +517,12 @@ export function Flow({ graphId }: FlowProps) {
 
                 connectingToNodePositionRef.current = connectingToNodePosition;
                 isCreatedByMouseClickRef.current = true;
+                isIsolatedNodeRef.current = false;
 
                 if (isFromTargetHandleRef.current !== null) {
                     usePlanningAppStore
                         .getState()
-                        .createTempNode(
+                        .createTempNodeEdge(
                             connectingFromNode,
                             isFromTargetHandleRef.current,
                             connectingToNodePosition,
@@ -557,6 +560,25 @@ export function Flow({ graphId }: FlowProps) {
         setEvent(e);
     }
 
+    const selectedNodesIdRef = useRef<Set<string>>(null);
+
+    function handleAddIsolatedNode(isCreatedByMouseClick: boolean) {
+        isIsolatedNodeRef.current = true;
+        isCreatedByMouseClickRef.current = isCreatedByMouseClick;
+
+        const nodes = usePlanningAppStore.getState().nodes;
+        const selectedNodesSet = new Set<string>();
+        for (const node of nodes) {
+            if (node.selected) {
+                selectedNodesSet.add(node.id);
+            }
+        }
+        selectedNodesIdRef.current = selectedNodesSet;
+
+        usePlanningAppStore.getState().createTempNode();
+    }
+    useHotkeys("ctrl+i", () => handleAddIsolatedNode(false), { scopes: Scope.Graph });
+
     return (
         <CreateNewNodeContext.Provider
             value={{
@@ -564,6 +586,8 @@ export function Flow({ graphId }: FlowProps) {
                 isFromTargetHandleRef,
                 connectingToNodePositionRef,
                 isCreatedByMouseClickRef,
+                isIsolatedNodeRef,
+                selectedNodesIdRef,
             }}
         >
             <div className="h-dvh w-dvw">
@@ -604,7 +628,7 @@ export function Flow({ graphId }: FlowProps) {
                 setDialogOpen={setDialogOpen}
                 setDoubleClickedNode={setDoubleClickedNode}
             />
-            <AddNodeButton />
+            <AddNodeButton handleAddIsolatedNode={() => handleAddIsolatedNode(true)} />
         </CreateNewNodeContext.Provider>
     );
 }
