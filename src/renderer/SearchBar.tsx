@@ -58,7 +58,7 @@ export function SearchBar({ setSearching }: SearchBarProps) {
     function handlePressEscapeKey() {
         setSearching(false);
     }
-    useHotkeys(Key.Escape, handlePressEscapeKey, { scopes: Scope.SearchBar });
+    useHotkeys(Key.Escape, handlePressEscapeKey, { scopes: Scope.SearchBar, enableOnFormTags: ["input"] });
 
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {

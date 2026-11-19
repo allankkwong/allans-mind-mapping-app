@@ -18,6 +18,8 @@ import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
 import { useHotkeys } from "react-hotkeys-hook";
+import { Key } from "@/types/key.ts";
+import { Scope } from "@/types/scope.ts";
 
 function selector(state: PlanningAppState) {
     return {
