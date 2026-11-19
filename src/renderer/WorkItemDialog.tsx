@@ -20,14 +20,14 @@ const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, Curr
 type WorkItemDialogProps = {
     isDialogOpen: boolean;
     doubleClickedNode: WorkItemNode | null;
-    onOpenChange: (open: boolean) => void;
+    setDialogOpen: (open: boolean) => void;
     setDoubleClickedNode: (value: React.SetStateAction<WorkItemNode | null>) => void;
 };
 
 export function WorkItemDialog({
     isDialogOpen,
     doubleClickedNode,
-    onOpenChange,
+    setDialogOpen,
     setDoubleClickedNode,
 }: WorkItemDialogProps) {
     const { enableScope } = useHotkeysContext();
@@ -60,7 +60,7 @@ export function WorkItemDialog({
                 usePlanningAppStore
                     .getState()
                     .updateNodeContent(doubleClickedNode, value.label, value.notes, value.currentStatus);
-                onOpenChange(false);
+                handleOpenChange(false);
             }
         },
     });
@@ -78,17 +78,16 @@ export function WorkItemDialog({
         }
     }, [doubleClickedNode, form]);
 
+    function handleOpenChange(open: boolean) {
+        setDialogOpen(open);
+        if (!open) {
+            setDoubleClickedNode(null);
+            enableScope(Scope.Graph);
+        }
+    }
+
     return (
-        <Dialog
-            open={isDialogOpen}
-            onOpenChange={(open) => {
-                onOpenChange(open);
-                if (!open) {
-                    setDoubleClickedNode(null);
-                    enableScope(Scope.Graph);
-                }
-            }}
-        >
+        <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-sm">
                 <form
                     onSubmit={(e) => {

@@ -307,7 +307,8 @@ export function Flow({ graphId }: FlowProps) {
         setDialogOpen(true);
     }
 
-    const { disableScope } = useHotkeysContext();
+    const { disableScope, activeScopes } = useHotkeysContext();
+    console.log("activeScopes:", activeScopes);
 
     function handlePressEnterKey() {
         const nodes = usePlanningAppStore.getState().nodes;
@@ -594,7 +595,7 @@ export function Flow({ graphId }: FlowProps) {
             <WorkItemDialog
                 isDialogOpen={isDialogOpen}
                 doubleClickedNode={doubleClickedNode}
-                onOpenChange={setDialogOpen}
+                setDialogOpen={setDialogOpen}
                 setDoubleClickedNode={setDoubleClickedNode}
             />
             <AddNodeButton />
