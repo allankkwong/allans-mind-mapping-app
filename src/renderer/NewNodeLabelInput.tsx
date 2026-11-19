@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
-import { useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
@@ -142,22 +142,22 @@ export function NewNodeLabelInput() {
     const { enableScope, disableScope } = useHotkeysContext();
 
     useEffect(() => {
+        enableScope(Scope.NewNodeLabelInput);
         disableScope(Scope.Graph);
         return () => {
             enableScope(Scope.Graph);
+            disableScope(Scope.NewNodeLabelInput);
         };
     }, [enableScope, disableScope]);
 
-    function handleKeyDown(e: React.KeyboardEvent) {
-        if (e.key === Key.Escape) {
-            e.preventDefault();
-
-            if (connectingNodeIdRef.current === null) {
-                throw new Error("ERROR in NewNodeLabelInput.tsx: connectingNodeIdRef.current === null");
-            }
-            usePlanningAppStore.getState().removeTempNodesEdges();
+    function handlePressEscKey() {
+        if (connectingNodeIdRef.current === null) {
+            throw new Error("ERROR in NewNodeLabelInput.tsx: connectingNodeIdRef.current === null");
         }
+        usePlanningAppStore.getState().removeTempNodesEdges();
     }
+
+    useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.NewNodeLabelInput });
 
     return (
         <form
@@ -171,7 +171,7 @@ export function NewNodeLabelInput() {
                 {(field) => {
                     const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                     return (
-                        <Field ref={clickTargetRef} onKeyDown={handleKeyDown}>
+                        <Field ref={clickTargetRef}>
                             <Input
                                 ref={inputRef}
                                 id={field.name}
