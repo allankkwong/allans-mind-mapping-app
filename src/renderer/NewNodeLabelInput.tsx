@@ -157,7 +157,7 @@ export function NewNodeLabelInput() {
         usePlanningAppStore.getState().removeTempNodesEdges();
     }
 
-    useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.NewNodeLabelInput });
+    useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.NewNodeLabelInput, enableOnFormTags: ["input"] });
 
     return (
         <form
