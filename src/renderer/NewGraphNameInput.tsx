@@ -4,10 +4,12 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
+import { Scope } from "@/types/scope.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -80,12 +82,21 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
         return () => controller.abort();
     }, []);
 
-    function handleKeyDown(e: React.KeyboardEvent) {
-        if (e.key === Key.Escape) {
-            e.preventDefault();
-            setEditingNewGraphTitle(false);
-        }
-    }
+    const { enableScope, disableScope } = useHotkeysContext();
+
+    useEffect(() => {
+        enableScope(Scope.NewGraphNameInput);
+        disableScope(Scope.Graph);
+        return () => {
+            enableScope(Scope.Graph);
+            disableScope(Scope.NewGraphNameInput);
+        };
+    }, [enableScope, disableScope]);
+
+    useHotkeys(Key.Escape, () => setEditingNewGraphTitle(false), {
+        scopes: Scope.NewGraphNameInput,
+        enableOnFormTags: ["input"],
+    });
 
     return (
         <form
@@ -99,7 +110,7 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
                 {(field) => {
                     const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                     return (
-                        <Field ref={clickTargetRef} onKeyDown={handleKeyDown}>
+                        <Field ref={clickTargetRef}>
                             <Input
                                 id={field.name}
                                 name={field.name}

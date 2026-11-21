@@ -117,7 +117,6 @@ export function NewConnectedNodeLabelInput() {
             throw new Error("ERROR in NewNodeLabelInput.tsx: isCreatedByMouseClickRef.current === null");
         }
 
-        // FIXME: user might click multiple times
         if (isFirstClick.current && isCreatedByMouseClickRef.current) {
             isFirstClick.current = false;
             return;
@@ -155,11 +154,7 @@ export function NewConnectedNodeLabelInput() {
         };
     }, [enableScope, disableScope]);
 
-    function handlePressEscKey() {
-        usePlanningAppStore.getState().removeTempNodeEdge();
-    }
-
-    useHotkeys(Key.Escape, handlePressEscKey, {
+    useHotkeys(Key.Escape, usePlanningAppStore.getState().removeTempNodeEdge, {
         scopes: Scope.NewConnectedNodeLabelInput,
         enableOnFormTags: ["input"],
     });
