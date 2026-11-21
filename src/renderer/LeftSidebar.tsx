@@ -10,6 +10,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from "@/components/ui/sidebar";
 import { useShallow } from "zustand/react/shallow";
 
@@ -77,8 +78,14 @@ export function LeftSidebar() {
             usePlanningAppStore.getState().deleteGraph(activeGraph.id);
         }
     }
+    // --------------------------------------------------------------------------------------------------
+    const { setOpen } = useSidebar();
 
-    useHotkeys("ctrl+n", () => setEditingNewGraphTitle(true));
+    function handlePressCtrlN() {
+        setOpen(true); // if user pressed Ctrl + N while LeftSidebar is collapsed, open LeftSidebar to allow user create the graph title
+        setEditingNewGraphTitle(true);
+    }
+    useHotkeys("ctrl+n", handlePressCtrlN);
 
     return (
         <>
