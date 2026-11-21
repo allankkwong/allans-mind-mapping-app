@@ -2,6 +2,7 @@ export enum Scope {
     Graph = "Graph",
     LeftSidebar = "LeftSidebar",
     SettingsDrawer = "SettingsDrawer",
-    NewNodeLabelInput = "NewNodeLabelInput",
+    NewConnectedNodeLabelInput = "NewConnectedNodeLabelInput",
+    NewIsolatedNodeLabelInput = "NewIsolatedNodeLabelInput",
     SearchBar = "SearchBar",
 }

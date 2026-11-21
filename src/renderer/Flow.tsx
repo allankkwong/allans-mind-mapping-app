@@ -30,10 +30,12 @@ import {
     getUpdatedNodesAfterArrowKeyPressLeftRight,
 } from "./utils/getUpdatedNodesAfterArrowKeyPress.ts";
 import { handleClearTimer } from "./utils/handleClearTimer.ts";
-import { TempNode } from "./TempNode.tsx";
-import { CreateNewNodeContext } from "./createNewNodeContext.ts";
+import { TempConnectedNode } from "./TempConnectedNode.tsx";
+import { CreateNewConnectedNodeContext } from "./createNewConnectedNodeContext.ts";
 import { Scope } from "@/types/scope.ts";
 import { getSelectedNode } from "./utils/getSelectedNode.ts";
+import { CreateNewIsolatedNodeContext } from "./createNewIsolatedNodeContext.ts";
+import { TempIsolatedNode } from "./TempIsolatedNode.tsx";
 
 function selector(state: PlanningAppState) {
     return {
@@ -48,8 +50,9 @@ function selector(state: PlanningAppState) {
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
 const nodeTypes = {
-    tempNode: TempNode,
-};
+    tempNode: TempConnectedNode,
+    tempIsolatedNode: TempIsolatedNode,
+} as const;
 
 type FlowProps = {
     graphId: string;
@@ -400,7 +403,6 @@ export function Flow({ graphId }: FlowProps) {
         isFromTargetHandleRef.current = false;
         connectingToNodePositionRef.current = { x: 0, y: 0 };
         isCreatedByMouseClickRef.current = false;
-        isIsolatedNodeRef.current = false;
 
         usePlanningAppStore
             .getState()
@@ -445,7 +447,6 @@ export function Flow({ graphId }: FlowProps) {
     const isFromTargetHandleRef = useRef<boolean>(null);
     const connectingToNodePositionRef = useRef<XYPosition>(null);
     const isCreatedByMouseClickRef = useRef<boolean>(null);
-    const isIsolatedNodeRef = useRef<boolean>(null);
     /**
      * Calculate the XYPosition of the node we will connect to
      * @param event event object passed from the onConnectEnd event
@@ -517,7 +518,6 @@ export function Flow({ graphId }: FlowProps) {
 
                 connectingToNodePositionRef.current = connectingToNodePosition;
                 isCreatedByMouseClickRef.current = true;
-                isIsolatedNodeRef.current = false;
 
                 if (isFromTargetHandleRef.current !== null) {
                     usePlanningAppStore
@@ -563,7 +563,6 @@ export function Flow({ graphId }: FlowProps) {
     const selectedNodesIdRef = useRef<Set<string>>(null);
 
     function handleAddIsolatedNode(isCreatedByMouseClick: boolean) {
-        isIsolatedNodeRef.current = true;
         isCreatedByMouseClickRef.current = isCreatedByMouseClick;
 
         const nodes = usePlanningAppStore.getState().nodes;
@@ -580,55 +579,55 @@ export function Flow({ graphId }: FlowProps) {
     useHotkeys("ctrl+i", () => handleAddIsolatedNode(false), { scopes: Scope.Graph });
 
     return (
-        <CreateNewNodeContext.Provider
-            value={{
-                connectingNodeIdRef,
-                isFromTargetHandleRef,
-                connectingToNodePositionRef,
-                isCreatedByMouseClickRef,
-                isIsolatedNodeRef,
-                selectedNodesIdRef,
-            }}
-        >
-            <div className="h-dvh w-dvw">
-                <ReactFlow
-                    ref={paneRef}
-                    nodes={nodes}
-                    edges={edges}
-                    nodeTypes={nodeTypes}
-                    deleteKeyCode={[]}
-                    onNodesChange={onNodesChange}
-                    onEdgesChange={onEdgesChange}
-                    onNodeDoubleClick={handleNodeDoubleClick}
-                    onConnectStart={handleConnectStart}
-                    onConnectEnd={handleConnectEnd}
-                    onConnect={handleOnConnect}
-                    onNodeContextMenu={handleOnNodeContextMenu}
-                    nodeOrigin={NODE_ORIGIN}
-                    connectionLineType={ConnectionLineType.SmoothStep}
-                    fitView
-                    forceColorMode="dark"
-                    disableKeyboardA11y={true}
-                >
-                    <Background />
-                </ReactFlow>
-            </div>
-            <WorkItemContextMenu
-                isNodeContextMenuOpen={isNodeContextMenuOpen}
-                rightClickedNode={rightClickedNode}
-                event={event}
-                paneRef={paneRef}
-                setNodeContextMenuOpen={setNodeContextMenuOpen}
-                setRightClickedNode={setRightClickedNode}
-                setEvent={setEvent}
-            />
-            <WorkItemDialog
-                isDialogOpen={isDialogOpen}
-                doubleClickedNode={doubleClickedNode}
-                setDialogOpen={setDialogOpen}
-                setDoubleClickedNode={setDoubleClickedNode}
-            />
-            <AddNodeButton handleAddIsolatedNode={() => handleAddIsolatedNode(true)} />
-        </CreateNewNodeContext.Provider>
+        <CreateNewIsolatedNodeContext.Provider value={{ isCreatedByMouseClickRef, selectedNodesIdRef }}>
+            <CreateNewConnectedNodeContext.Provider
+                value={{
+                    connectingNodeIdRef,
+                    isFromTargetHandleRef,
+                    connectingToNodePositionRef,
+                    isCreatedByMouseClickRef,
+                }}
+            >
+                <div className="h-dvh w-dvw">
+                    <ReactFlow
+                        ref={paneRef}
+                        nodes={nodes}
+                        edges={edges}
+                        nodeTypes={nodeTypes}
+                        deleteKeyCode={[]}
+                        onNodesChange={onNodesChange}
+                        onEdgesChange={onEdgesChange}
+                        onNodeDoubleClick={handleNodeDoubleClick}
+                        onConnectStart={handleConnectStart}
+                        onConnectEnd={handleConnectEnd}
+                        onConnect={handleOnConnect}
+                        onNodeContextMenu={handleOnNodeContextMenu}
+                        nodeOrigin={NODE_ORIGIN}
+                        connectionLineType={ConnectionLineType.SmoothStep}
+                        fitView
+                        forceColorMode="dark"
+                        disableKeyboardA11y={true}
+                    >
+                        <Background />
+                    </ReactFlow>
+                </div>
+                <WorkItemContextMenu
+                    isNodeContextMenuOpen={isNodeContextMenuOpen}
+                    rightClickedNode={rightClickedNode}
+                    event={event}
+                    paneRef={paneRef}
+                    setNodeContextMenuOpen={setNodeContextMenuOpen}
+                    setRightClickedNode={setRightClickedNode}
+                    setEvent={setEvent}
+                />
+                <WorkItemDialog
+                    isDialogOpen={isDialogOpen}
+                    doubleClickedNode={doubleClickedNode}
+                    setDialogOpen={setDialogOpen}
+                    setDoubleClickedNode={setDoubleClickedNode}
+                />
+                <AddNodeButton handleAddIsolatedNode={() => handleAddIsolatedNode(true)} />
+            </CreateNewConnectedNodeContext.Provider>
+        </CreateNewIsolatedNodeContext.Provider>
     );
 }

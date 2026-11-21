@@ -17,6 +17,7 @@ import { SettingsObj } from "@/types/schema.ts";
 import { GraphMetadata } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
 import { createWorkItemEdge, EdgeType, type WorkItemEdge } from "@/types/workItemEdge.ts";
+import { nodeType } from "@/types/nodeType.ts";
 
 export type PlanningAppState = {
     hasUnsavedAppLevelChanges: boolean;
@@ -415,7 +416,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
 
             const tempNodeId = uuidv7();
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
-            const tempNode = createWorkItemNode(tempNodeId, dataObj, undefined, "tempNode");
+            const tempNode = createWorkItemNode(tempNodeId, dataObj, undefined, nodeType.tempIsolatedNode);
 
             set({
                 nodes: [...state.nodes, tempNode],
@@ -423,7 +424,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         removeTempNode(): void {
             const state = get();
-            const newNodes = state.nodes.filter((node) => node.type !== "tempNode");
+            const newNodes = state.nodes.filter((node) => node.type !== nodeType.tempIsolatedNode);
 
             set({
                 nodes: newNodes,
@@ -439,7 +440,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
 
             const tempNodeId = uuidv7();
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
-            const tempNode = createWorkItemNode(tempNodeId, dataObj, position, "tempNode");
+            const tempNode = createWorkItemNode(tempNodeId, dataObj, position, nodeType.tempNode);
             state.nodes.push(tempNode);
 
             let newEdge: WorkItemEdge;
@@ -461,8 +462,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         removeTempNodeEdge(): void {
             const state = get();
-            const newNodes = state.nodes.filter((node) => node.type !== "tempNode");
-            const newEdges = state.edges.filter((edge) => edge.data.type !== "tempEdge");
+            const newNodes = state.nodes.filter((node) => node.type !== nodeType.tempNode);
+            const newEdges = state.edges.filter((edge) => edge.data.type !== EdgeType.tempEdge);
 
             set({
                 nodes: newNodes,
