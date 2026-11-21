@@ -60,6 +60,7 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
         },
     });
 
+    // --------------------------------------------------------------------------------------------------
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null || addGraphButtonRef.current === null) {
             return;
@@ -82,6 +83,7 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
         return () => controller.abort();
     }, []);
 
+    // --------------------------------------------------------------------------------------------------
     const { enableScope, disableScope } = useHotkeysContext();
 
     useEffect(() => {

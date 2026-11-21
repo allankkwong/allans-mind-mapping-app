@@ -4,10 +4,12 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
+import { Scope } from "@/types/scope.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -27,8 +29,6 @@ export function GraphRenameInput({
     isCreatedByMouseClickRef,
 }: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
-    console.log("graphs:", graphs);
-
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
     const isFirstClick = useRef<boolean>(true);
 
@@ -64,6 +64,7 @@ export function GraphRenameInput({
         },
     });
 
+    // --------------------------------------------------------------------------------------------------
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {
             return;
@@ -95,12 +96,22 @@ export function GraphRenameInput({
         return () => controller.abort();
     }, []);
 
-    function handleKeyDown(e: React.KeyboardEvent) {
-        if (e.key === Key.Escape) {
-            e.preventDefault();
-            setRenamingExistingGraphId(null);
-        }
-    }
+    // --------------------------------------------------------------------------------------------------
+    const { enableScope, disableScope } = useHotkeysContext();
+
+    useEffect(() => {
+        enableScope(Scope.GraphRenameInput);
+        disableScope(Scope.Graph);
+        return () => {
+            enableScope(Scope.Graph);
+            disableScope(Scope.GraphRenameInput);
+        };
+    }, [enableScope, disableScope]);
+
+    useHotkeys(Key.Escape, () => setRenamingExistingGraphId(null), {
+        scopes: Scope.GraphRenameInput,
+        enableOnFormTags: ["input"],
+    });
 
     return (
         <form
@@ -114,7 +125,7 @@ export function GraphRenameInput({
                 {(field) => {
                     const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                     return (
-                        <Field ref={clickTargetRef} onKeyDown={handleKeyDown}>
+                        <Field ref={clickTargetRef}>
                             <Input
                                 id={field.name}
                                 name={field.name}
