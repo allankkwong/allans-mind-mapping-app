@@ -14,6 +14,7 @@ import { useCreateNewIsolatedNodeContext } from "./createNewIsolatedNodeContext.
 import { Scope } from "@/types/scope.ts";
 import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
+import { createNewWorkItemRegex } from "./utils/createNewWorkItemRegex.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -62,7 +63,7 @@ export function NewIsolatedNodeLabelInput() {
         },
         onSubmit: ({ value }) => {
             const trimmedNodeLabel = value.label.trim();
-            const regexp = /^New work item( \(\d+\))?$/;
+            const regexp = createNewWorkItemRegex();
             if (regexp.test(trimmedNodeLabel)) {
                 usePlanningAppStore.setState({
                     nodeDefaultNameCount: nodeDefaultNameCount + 1,

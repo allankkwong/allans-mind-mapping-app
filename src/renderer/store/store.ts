@@ -18,6 +18,7 @@ import { GraphMetadata } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
 import { createWorkItemEdge, EdgeType, type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { nodeType } from "@/types/nodeType.ts";
+import { createNewWorkItemRegex } from "../utils/createNewWorkItemRegex.ts";
 
 export type PlanningAppState = {
     hasUnsavedAppLevelChanges: boolean;
@@ -306,7 +307,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 undoStack: [],
                 redoStack: [],
                 nodeDefaultNameCount: nodes.filter((node) => {
-                    const regexp = /^New work item( \(\d+\))?$/;
+                    const regexp = createNewWorkItemRegex();
                     return regexp.test(node.data.label);
                 }).length,
             });

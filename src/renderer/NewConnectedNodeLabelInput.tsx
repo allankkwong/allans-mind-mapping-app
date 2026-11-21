@@ -11,6 +11,7 @@ import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMEle
 import { Key } from "@/types/key.ts";
 import { useCreateNewConnectedNodeContext } from "./createNewConnectedNodeContext.ts";
 import { Scope } from "@/types/scope.ts";
+import { createNewWorkItemRegex } from "./utils/createNewWorkItemRegex.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -61,7 +62,7 @@ export function NewConnectedNodeLabelInput() {
         },
         onSubmit: ({ value }) => {
             const trimmedNodeLabel = value.label.trim();
-            const regexp = /^New work item( \(\d+\))?$/;
+            const regexp = createNewWorkItemRegex();
             if (regexp.test(trimmedNodeLabel)) {
                 usePlanningAppStore.setState({
                     nodeDefaultNameCount: nodeDefaultNameCount + 1,
