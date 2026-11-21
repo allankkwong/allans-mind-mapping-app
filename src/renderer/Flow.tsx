@@ -314,7 +314,7 @@ export function Flow({ graphId }: FlowProps) {
 
     function handleOpenDialog(node: WorkItemNode) {
         // disable Graph scope to avoid triggering event listener of Flow.tsx when hitting Enter key
-        disableScope(Scope.Graph); // TODO: consider disabling all activeScopes, notjust Graph
+        disableScope(Scope.Graph);
 
         setDoubleClickedNode(node);
         setDialogOpen(true);

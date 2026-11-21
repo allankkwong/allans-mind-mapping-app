@@ -88,9 +88,9 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
 
     useEffect(() => {
         enableScope(Scope.NewGraphNameInput);
-        disableScope(Scope.Graph);
+        disableScope(Scope.LeftSidebar);
         return () => {
-            enableScope(Scope.Graph);
+            enableScope(Scope.LeftSidebar);
             disableScope(Scope.NewGraphNameInput);
         };
     }, [enableScope, disableScope]);

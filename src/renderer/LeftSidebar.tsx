@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
@@ -18,7 +18,7 @@ import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 import { Key } from "@/types/key.ts";
 import { Scope } from "@/types/scope.ts";
 
@@ -55,32 +55,42 @@ export function LeftSidebar() {
         setEvent(e);
     }
 
-    function handleKeyDown(e: React.KeyboardEvent) {
-        if (e.key === "F2") {
-            e.preventDefault();
-            const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-            if (activeGraph === undefined) {
-                return;
-            }
-            setRenamingExistingGraphId(activeGraph.id);
-            isCreatedByMouseClickRef.current = false;
-        } else if (e.key === "Delete") {
-            const isEditingExistingGraphTitle = renamingExistingGraphId === activeGraphId;
-
-            if (isEditingNewGraphTitle || isEditingExistingGraphTitle) {
-                // Don't delete graph if user pressed Delete key while editing graph title
-                return;
-            }
-            const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-            if (activeGraph === undefined) {
-                return;
-            }
-            usePlanningAppStore.getState().deleteGraph(activeGraph.id);
-        }
-    }
     // --------------------------------------------------------------------------------------------------
-    const { setOpen } = useSidebar();
+    function handlePressF2() {
+        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+        if (activeGraph === undefined) {
+            throw new Error("ERROR in LeftSidebar.tsx: activeGraph === undefined when handlePressF2() is called.");
+        }
+        setRenamingExistingGraphId(activeGraph.id);
+        isCreatedByMouseClickRef.current = false;
+    }
+    useHotkeys(Key.F2, handlePressF2, { scopes: Scope.LeftSidebar });
 
+    // --------------------------------------------------------------------------------------------------
+    function handlePressDelete() {
+        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
+        if (activeGraph === undefined) {
+            throw new Error("ERROR in LeftSidebar.tsx: activeGraph === undefined when handlePressDelete() is called.");
+        }
+        usePlanningAppStore.getState().deleteGraph(activeGraph.id);
+    }
+    useHotkeys(Key.Delete, handlePressDelete, { scopes: Scope.LeftSidebar });
+
+    // --------------------------------------------------------------------------------------------------
+    const { open, setOpen } = useSidebar();
+    const { enableScope, disableScope } = useHotkeysContext();
+
+    useEffect(() => {
+        if (open) {
+            enableScope(Scope.LeftSidebar);
+            disableScope(Scope.Graph);
+        } else {
+            enableScope(Scope.Graph);
+            disableScope(Scope.LeftSidebar);
+        }
+    }, [open, disableScope, enableScope]);
+
+    // --------------------------------------------------------------------------------------------------
     function handlePressCtrlN() {
         setOpen(true); // if user pressed Ctrl + N while LeftSidebar is collapsed, open LeftSidebar to allow user create the graph title
         setEditingNewGraphTitle(true);
@@ -89,7 +99,7 @@ export function LeftSidebar() {
 
     return (
         <>
-            <Sidebar collapsible="offcanvas" className="border-r" onKeyDown={handleKeyDown}>
+            <Sidebar collapsible="offcanvas" className="border-r">
                 {/* Workspace header */}
                 <SidebarHeader>
                     <SidebarMenu>

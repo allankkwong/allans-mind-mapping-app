@@ -101,9 +101,9 @@ export function GraphRenameInput({
 
     useEffect(() => {
         enableScope(Scope.GraphRenameInput);
-        disableScope(Scope.Graph);
+        disableScope(Scope.LeftSidebar);
         return () => {
-            enableScope(Scope.Graph);
+            enableScope(Scope.LeftSidebar);
             disableScope(Scope.GraphRenameInput);
         };
     }, [enableScope, disableScope]);

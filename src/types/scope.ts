@@ -1,15 +1,13 @@
 export enum Scope {
     Graph = "Graph",
-
-    LeftSidebar = "LeftSidebar",
-
-    SettingsDrawer = "SettingsDrawer",
-
     NewConnectedNodeLabelInput = "NewConnectedNodeLabelInput",
     NewIsolatedNodeLabelInput = "NewIsolatedNodeLabelInput",
 
+    LeftSidebar = "LeftSidebar",
     NewGraphNameInput = "NewGraphNameInput",
     GraphRenameInput = "GraphRenameInput",
+
+    SettingsDrawer = "SettingsDrawer",
 
     SearchBar = "SearchBar",
 }
