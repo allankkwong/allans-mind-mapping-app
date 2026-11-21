@@ -104,11 +104,6 @@ export function LeftSidebar() {
     useHotkeys("ctrl+n", handlePressCtrlN);
 
     // --------------------------------------------------------------------------------------------------
-    // const initMap: GraphOnSidebar[] = graphs.map((graph) => ({
-    //     id: graph.id,
-    //     title: graph.title,
-    //     isFocused: false,
-    // }));
     const initMap = new Map<string, GraphOnSidebar>();
     for (const graph of graphs) {
         initMap.set(graph.id, {
@@ -119,46 +114,41 @@ export function LeftSidebar() {
     }
 
     const [graphsOnSidebarMap, setGraphsOnSidebarMap] = useState<Map<string, GraphOnSidebar>>(initMap);
-    // function handlePressArrowKeys() {
-    //     graphs;
-    // }
-    // useHotkeys(Key.ArrowUp);
 
-    function handlePressArrowDown() {
-        const graphOnFocus = graphsOnSidebarMap.values().find((graph) => graph.isFocused);
-        if (graphOnFocus === undefined) {
-            // set the first graph on the sidebar's list to isFocused
-            const oldFirstGraph = graphsOnSidebarMap.get(graphs[0].id) as GraphOnSidebar;
-            const newFirstGraph: GraphOnSidebar = {
-                ...oldFirstGraph,
-                isFocused: true,
-            };
-
-            const newMap = new Map<string, GraphOnSidebar>(graphsOnSidebarMap);
-            newMap.set(graphs[0].id, newFirstGraph);
-            setGraphsOnSidebarMap(newMap);
+    const indexRef = useRef<number>(-1);
+    function handlePressArrowKeys(e: KeyboardEvent) {
+        if (e.key === Key.ArrowUp) {
+            if (indexRef.current === 0) {
+                return;
+            }
+            indexRef.current--;
+        } else if (e.key === Key.ArrowDown) {
+            if (indexRef.current === graphs.length - 1) {
+                return;
+            }
+            indexRef.current++;
         }
+
+        const newMap = new Map<string, GraphOnSidebar>();
+        for (const graph of graphs) {
+            newMap.set(graph.id, {
+                id: graph.id,
+                title: graph.title,
+                isFocused: false,
+            });
+        }
+
+        const oldGraph = graphsOnSidebarMap.get(graphs[indexRef.current].id) as GraphOnSidebar;
+        const newGraph: GraphOnSidebar = {
+            ...oldGraph,
+            isFocused: true,
+        };
+
+        newMap.set(graphs[indexRef.current].id, newGraph);
+        setGraphsOnSidebarMap(newMap);
     }
-    useHotkeys(Key.ArrowDown, handlePressArrowDown, { scopes: Scope.LeftSidebar });
+    useHotkeys([Key.ArrowUp, Key.ArrowDown].join(", "), handlePressArrowKeys, { scopes: Scope.LeftSidebar });
 
-    // function handleRef(buttonElement: HTMLButtonElement | null) {
-    //     if (buttonElement === null) {
-    //         return;
-    //     }
-    //     const graph = graphId;
-    //     // if graph.isFocused: set data-focused to true
-    //     // else: false
-    // }
-    // function getStyle(graphId: string) {
-    //     const graph = graphsOnSidebarMap.get(graphId);
-    //     if (graph === undefined) {
-    //         return;
-    //     }
-
-    //     if (graph.isFocused) {
-    //         return "data-focused"
-    //     }
-    // }
     return (
         <>
             <Sidebar collapsible="offcanvas" className="border-r">
@@ -223,8 +213,9 @@ export function LeftSidebar() {
                                                     if (graphOnMap === undefined) {
                                                         return;
                                                     }
-
-                                                    buttonElement.dataset.focused = String(graphOnMap.isFocused);
+                                                    console.log("graphOnMap:", graphOnMap);
+                                                    console.log("isFocused:", graphOnMap.isFocused);
+                                                    buttonElement.toggleAttribute("data-active", graphOnMap.isFocused);
                                                 }}
                                             >
                                                 <span>{graph.title}</span>

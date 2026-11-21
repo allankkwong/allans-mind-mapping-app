@@ -57,6 +57,8 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
             // 	- check whether two graphs have the same name. If so, tell user to rename again
             usePlanningAppStore.getState().createNewGraph(value.title.trim());
             setEditingNewGraphTitle(false);
+
+            // FIXME: adding new graph then quit app doesn't prompt the app to ask user if he wants to save or not
         },
     });
 
