@@ -29,6 +29,12 @@ function selector(state: PlanningAppState) {
     };
 }
 
+type GraphOnSidebar = {
+    id: string;
+    title: string;
+    isFocused: boolean;
+};
+
 export function LeftSidebar() {
     const [isEditingNewGraphTitle, setEditingNewGraphTitle] = useState<boolean>(false);
     const addGraphButtonRef = useRef<HTMLButtonElement>(null);
@@ -97,6 +103,62 @@ export function LeftSidebar() {
     }
     useHotkeys("ctrl+n", handlePressCtrlN);
 
+    // --------------------------------------------------------------------------------------------------
+    // const initMap: GraphOnSidebar[] = graphs.map((graph) => ({
+    //     id: graph.id,
+    //     title: graph.title,
+    //     isFocused: false,
+    // }));
+    const initMap = new Map<string, GraphOnSidebar>();
+    for (const graph of graphs) {
+        initMap.set(graph.id, {
+            id: graph.id,
+            title: graph.title,
+            isFocused: false,
+        });
+    }
+
+    const [graphsOnSidebarMap, setGraphsOnSidebarMap] = useState<Map<string, GraphOnSidebar>>(initMap);
+    // function handlePressArrowKeys() {
+    //     graphs;
+    // }
+    // useHotkeys(Key.ArrowUp);
+
+    function handlePressArrowDown() {
+        const graphOnFocus = graphsOnSidebarMap.values().find((graph) => graph.isFocused);
+        if (graphOnFocus === undefined) {
+            // set the first graph on the sidebar's list to isFocused
+            const oldFirstGraph = graphsOnSidebarMap.get(graphs[0].id) as GraphOnSidebar;
+            const newFirstGraph: GraphOnSidebar = {
+                ...oldFirstGraph,
+                isFocused: true,
+            };
+
+            const newMap = new Map<string, GraphOnSidebar>(graphsOnSidebarMap);
+            newMap.set(graphs[0].id, newFirstGraph);
+            setGraphsOnSidebarMap(newMap);
+        }
+    }
+    useHotkeys(Key.ArrowDown, handlePressArrowDown, { scopes: Scope.LeftSidebar });
+
+    // function handleRef(buttonElement: HTMLButtonElement | null) {
+    //     if (buttonElement === null) {
+    //         return;
+    //     }
+    //     const graph = graphId;
+    //     // if graph.isFocused: set data-focused to true
+    //     // else: false
+    // }
+    // function getStyle(graphId: string) {
+    //     const graph = graphsOnSidebarMap.get(graphId);
+    //     if (graph === undefined) {
+    //         return;
+    //     }
+
+    //     if (graph.isFocused) {
+    //         return "data-focused"
+    //     }
+    // }
     return (
         <>
             <Sidebar collapsible="offcanvas" className="border-r">
@@ -135,6 +197,7 @@ export function LeftSidebar() {
                                 />
                             )}
                             {graphs.map((graph) => {
+                                // TODO: add functionality to allow user navigate through the list of tasks by arrow keys
                                 return (
                                     <SidebarMenuItem key={graph.id}>
                                         {renamingExistingGraphId === graph.id ? (
@@ -151,6 +214,18 @@ export function LeftSidebar() {
                                                 }
                                                 type="button"
                                                 isActive={graph.id === activeGraphId}
+                                                className="data-focused:bg-sidebar-accent data-focused:font-medium data-focused:text-sidebar-accent-foreground"
+                                                ref={(buttonElement: HTMLButtonElement | null) => {
+                                                    if (buttonElement === null) {
+                                                        return;
+                                                    }
+                                                    const graphOnMap = graphsOnSidebarMap.get(graph.id);
+                                                    if (graphOnMap === undefined) {
+                                                        return;
+                                                    }
+
+                                                    buttonElement.dataset.focused = String(graphOnMap.isFocused);
+                                                }}
                                             >
                                                 <span>{graph.title}</span>
                                             </SidebarMenuButton>
