@@ -128,7 +128,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const state = get();
             console.log("state.hasUnsavedAppLevelChanges:", state.hasUnsavedAppLevelChanges);
             console.log("state.graphs:", state.graphs);
-            return state.hasUnsavedAppLevelChanges || state.graphs.every((graph) => graph.hasUnsavedChanges);
+            return state.hasUnsavedAppLevelChanges || state.graphs.some((graph) => graph.hasUnsavedChanges);
         },
 
         /**
@@ -181,8 +181,11 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         createNewGraph(title: string): void {
             const graphId = uuidv7();
+
+            // set hasUnsavedChanges to true so that when user created a new empty graph and then quit app without adding anything to it,
+            // the app is able to ask whether user wants to save
             set((state) => ({
-                graphs: [...state.graphs, { id: graphId, title: title, hasUnsavedChanges: false }],
+                graphs: [...state.graphs, { id: graphId, title: title, hasUnsavedChanges: true }],
                 graphCache: new Map(state.graphCache).set(graphId, {
                     nodes: [],
                     edges: [],

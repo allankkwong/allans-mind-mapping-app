@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
-import { cn } from "cn";
 
-import { LeftSidebarProvider } from "./LeftSidebarProvider.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { AppLevelData } from "@/types/appLevelData.ts";
 import { FlowContainer } from "./FlowContainer.tsx";
