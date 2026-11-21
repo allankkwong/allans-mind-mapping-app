@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { v7 as uuidv7 } from "uuid";
 
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
-import { createNewDataObj, createWorkItemNode, type WorkItemNode } from "@/types/workItemNode.ts";
+import { createNewDataObj, createWorkItemNode, NodeType, type WorkItemNode } from "@/types/workItemNode.ts";
 import { Direction } from "@/types/direction.ts";
 import { Command } from "./Command.ts";
 import { AddNodeCommand } from "./AddNodeCommand.ts";
@@ -17,7 +17,6 @@ import { SettingsObj } from "@/types/schema.ts";
 import { GraphMetadata } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
 import { createWorkItemEdge, EdgeType, type WorkItemEdge } from "@/types/workItemEdge.ts";
-import { nodeType } from "@/types/nodeType.ts";
 import { createNewWorkItemRegex } from "../utils/createNewWorkItemRegex.ts";
 
 export type PlanningAppState = {
@@ -417,7 +416,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
 
             const tempNodeId = uuidv7();
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
-            const tempNode = createWorkItemNode(tempNodeId, dataObj, undefined, nodeType.tempIsolatedNode);
+            const tempNode = createWorkItemNode(tempNodeId, dataObj, undefined, NodeType.tempIsolatedNode);
 
             set({
                 nodes: [...state.nodes, tempNode],
@@ -425,7 +424,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         removeTempNode(): void {
             const state = get();
-            const newNodes = state.nodes.filter((node) => node.type !== nodeType.tempIsolatedNode);
+            const newNodes = state.nodes.filter((node) => node.type !== NodeType.tempIsolatedNode);
 
             set({
                 nodes: newNodes,
@@ -441,7 +440,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
 
             const tempNodeId = uuidv7();
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
-            const tempNode = createWorkItemNode(tempNodeId, dataObj, position, nodeType.tempNode);
+            const tempNode = createWorkItemNode(tempNodeId, dataObj, position, NodeType.tempNode);
             state.nodes.push(tempNode);
 
             let newEdge: WorkItemEdge;
@@ -463,7 +462,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         removeTempNodeEdge(): void {
             const state = get();
-            const newNodes = state.nodes.filter((node) => node.type !== nodeType.tempNode);
+            const newNodes = state.nodes.filter((node) => node.type !== NodeType.tempNode);
             const newEdges = state.edges.filter((edge) => edge.data.type !== EdgeType.tempEdge);
 
             set({

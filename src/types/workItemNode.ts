@@ -14,19 +14,25 @@ export type WorkItemNodeData = {
 
 export type WorkItemNode = Node<WorkItemNodeData>;
 
+export enum NodeType {
+    default = "default",
+    tempNode = "tempNode",
+    tempIsolatedNode = "tempIsolatedNode",
+}
+
 /**
  * Creates a new WorkItemNode object.
  * @param id node.id
  * @param data node.data
- * @param position defaults to { x: 0, y: 0 }.
- * @param type defaults to "default".
+ * @param position defaults to { x: 0, y: 0 }
+ * @param type defaults to NodeType.default
  * @returns
  */
 export function createWorkItemNode(
     id: string,
     data: WorkItemNodeData,
     position: XYPosition = { x: 0, y: 0 },
-    type: string = "default",
+    type: NodeType = NodeType.default,
 ): WorkItemNode {
     return {
         id: id,

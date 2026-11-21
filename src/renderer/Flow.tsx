@@ -6,6 +6,7 @@ import {
     useReactFlow,
     useReactFlowStoreApi,
     NodeOrigin,
+    NodeProps,
     InternalNode,
     Connection,
     type OnConnectStartParams,
@@ -19,7 +20,7 @@ import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeButton } from "./AddNodeButton.tsx";
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemNode, NodeType } from "@/types/workItemNode.ts";
 import { useSaveDataContext } from "./saveDataContext.ts";
 import { Key } from "@/types/key.ts";
 import { minBy } from "./utils/minBy.ts";
@@ -49,7 +50,7 @@ function selector(state: PlanningAppState) {
 // export const dagreGraph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
-const nodeTypes = {
+const nodeTypes: Record<Exclude<NodeType, NodeType.default>, (nodeProps: NodeProps) => React.JSX.Element> = {
     tempNode: TempConnectedNode,
     tempIsolatedNode: TempIsolatedNode,
 } as const;
