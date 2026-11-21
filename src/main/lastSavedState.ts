@@ -29,11 +29,7 @@ export let lastSavedSettingsObj: SettingsObj = {
 
 /**
  * This function updates lastSavedGraphsMap
- * @param graphId
- * @param newGraphTitle
- * @param newNodes
- * @param newEdges
- * @param newSettingsObj
+ * @param payload payload object received from renderer process
  */
 export function updateLastSavedState(payload: { graphData: SavedGraphData[]; newSettingsObj?: SettingsObj }): void {
     for (const graphData of payload.graphData) {
@@ -44,7 +40,6 @@ export function updateLastSavedState(payload: { graphData: SavedGraphData[]; new
             // Examples:
             // - seedDatabase(): always cannot be found because we are starting from clean slate
             // - getData(): cannot be found unless we deleted the database before starting the app (seedDatabase() already created the graph)
-            // - saveData(): cannot be found if user created a new graph then saved
             const nodesMap = new Map<string, WorkItemNode>();
             for (const node of graphData.newNodes) {
                 nodesMap.set(node.id, node);
@@ -111,7 +106,21 @@ export function compareOldVsNewGraphState(
         updatedEdges: [],
         deletedEdgeIds: [],
     };
+
+    if (!lastSavedGraphsMap.has(graphId)) {
+        // If graphId cannot be found in lastSavedGraphsMap, that means we have a newly created graph
+        // that does not exist in the previous save
+        // We first create a new empty GraphContent object and add it to lastSavedGraphsMap,
+        // so that we can compare old vs. new graph state later
+        lastSavedGraphsMap.set(graphId, {
+            graphName: newGraphTitle,
+            nodesMap: new Map<string, WorkItemNode>(),
+            edgesMap: new Map<string, WorkItemEdge>(),
+        });
+    }
+
     const graph = lastSavedGraphsMap.get(graphId) as GraphContent;
+
     // Handle change of graph name
     if (graph.graphName !== newGraphTitle) {
         changes.updatedGraphName = newGraphTitle;
@@ -119,11 +128,11 @@ export function compareOldVsNewGraphState(
 
     // --------------------------------------------------------------------------------------------------
     // Convert newNodes and newEdges to Maps for O(1) retrival and deletion
-    const newNodesMap: Map<string, WorkItemNode> = new Map<string, WorkItemNode>();
+    const newNodesMap = new Map<string, WorkItemNode>();
     for (const node of newNodes) {
         newNodesMap.set(node.id, node);
     }
-    const newEdgesMap: Map<string, WorkItemEdge> = new Map<string, WorkItemEdge>();
+    const newEdgesMap = new Map<string, WorkItemEdge>();
     for (const edge of newEdges) {
         newEdgesMap.set(edge.id, edge);
     }

@@ -20,16 +20,15 @@ import { executeSql } from "./executeSql.ts";
  * 4. If the SQL tranasction was successful, update the in-memory state of LastSavedState for the next save
  * 5. Inform the user whether the save was succcessful or not by returning a boolean
  * @param _event event object
- * @param graphId id of the graph that was updated by the user
- * @param newNodes nodes received from renderer process after user saved their progress
- * @param newEdges edges received from renderer process after user saved their progress
- * @param newSettingsObj user settings received from renderer process after user saved their progress
+ * @param payload payload object received from renderer process
  * @returns true if the SQL transaction is successful, false otherwise
  */
 export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPayload): Promise<boolean> {
+    const { graphData, newSettingsObj } = payload;
+
     // TODO: validate data from renderer process
-    for (const graph of payload.graphData) {
-        // If the graph is newly created (does not exist in the previous save), add it to graphsMap
+
+    for (const graph of graphData) {
         const isNewGraph: boolean = !lastSavedGraphsMap.has(graph.graphId);
 
         // compare old vs. new
@@ -115,7 +114,7 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
 
     // Handle settingsObj
     // compare old vs. new
-    const updatedSettings: Setting[] = compareOldVsNewAppState(payload.newSettingsObj);
+    const updatedSettings: Setting[] = compareOldVsNewAppState(newSettingsObj);
     try {
         for (const setting of updatedSettings) {
             sqlStatements.upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
