@@ -117,6 +117,7 @@ export function NewConnectedNodeLabelInput() {
             throw new Error("ERROR in NewNodeLabelInput.tsx: isCreatedByMouseClickRef.current === null");
         }
 
+        // FIXME: user might click multiple times
         if (isFirstClick.current && isCreatedByMouseClickRef.current) {
             isFirstClick.current = false;
             return;

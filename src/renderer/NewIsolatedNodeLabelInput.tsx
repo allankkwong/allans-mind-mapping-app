@@ -32,9 +32,8 @@ function getLabelSuffix(nodeDefaultNameCount: number): string {
 
 export function NewIsolatedNodeLabelInput() {
     const { nodes, nodeDefaultNameCount } = usePlanningAppStore(useShallow(selector));
-    const { isCreatedByMouseClickRef, selectedNodesIdRef } = useCreateNewIsolatedNodeContext();
+    const { isCreatedByMouseClickRef, selectedNodesIdRef, addNodeButtonRef } = useCreateNewIsolatedNodeContext();
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
-    const isFirstClick = useRef<boolean>(true);
 
     const formSchema = z.object({
         label: z
@@ -93,20 +92,14 @@ export function NewIsolatedNodeLabelInput() {
 
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {
-            return;
+            throw new Error("ERROR in NewNodeLabelInput.tsx: clickTargetRef.current === null");
         }
 
-        if (isCreatedByMouseClickRef.current === null) {
-            throw new Error("ERROR in NewNodeLabelInput.tsx: isCreatedByMouseClickRef.current === null");
+        if (addNodeButtonRef.current === null) {
+            throw new Error("ERROR in NewNodeLabelInput.tsx: addNodeButtonRef.current === null");
         }
 
-        // FIXME: user might click multiple times
-        if (isFirstClick.current && isCreatedByMouseClickRef.current) {
-            isFirstClick.current = false;
-            return;
-        }
-
-        if (clickedOutsideDOMElements(e, clickTargetRef.current)) {
+        if (clickedOutsideDOMElements(e, clickTargetRef.current, addNodeButtonRef.current)) {
             form.handleSubmit();
         }
     });

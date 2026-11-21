@@ -560,6 +560,7 @@ export function Flow({ graphId }: FlowProps) {
         setEvent(e);
     }
 
+    const addNodeButtonRef = useRef<HTMLButtonElement>(null);
     const selectedNodesIdRef = useRef<Set<string>>(null);
 
     function handleAddIsolatedNode(isCreatedByMouseClick: boolean) {
@@ -579,7 +580,9 @@ export function Flow({ graphId }: FlowProps) {
     useHotkeys("ctrl+i", () => handleAddIsolatedNode(false), { scopes: Scope.Graph });
 
     return (
-        <CreateNewIsolatedNodeContext.Provider value={{ isCreatedByMouseClickRef, selectedNodesIdRef }}>
+        <CreateNewIsolatedNodeContext.Provider
+            value={{ isCreatedByMouseClickRef, selectedNodesIdRef, addNodeButtonRef }}
+        >
             <CreateNewConnectedNodeContext.Provider
                 value={{
                     connectingNodeIdRef,
@@ -626,7 +629,10 @@ export function Flow({ graphId }: FlowProps) {
                     setDialogOpen={setDialogOpen}
                     setDoubleClickedNode={setDoubleClickedNode}
                 />
-                <AddNodeButton handleAddIsolatedNode={() => handleAddIsolatedNode(true)} />
+                <AddNodeButton
+                    handleAddIsolatedNode={() => handleAddIsolatedNode(true)}
+                    addNodeButtonRef={addNodeButtonRef}
+                />
             </CreateNewConnectedNodeContext.Provider>
         </CreateNewIsolatedNodeContext.Provider>
     );
