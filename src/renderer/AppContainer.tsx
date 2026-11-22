@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 
@@ -13,6 +13,7 @@ import { TopRightNavBar } from "./TopRightNavBar.tsx";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
 import { TopLeftNavBar } from "./TopLeftNavBar.tsx";
+import { useAppScopeManager } from "./utils/useAppScopeManager.ts";
 
 async function fetchAppLevelData(): Promise<AppLevelData> {
     // TODO: add error handling
@@ -27,10 +28,6 @@ function selector(state: PlanningAppState) {
 
 export function AppContainer() {
     // State for controlling the Alert Dialog's open or close state
-    const [isAppQuitAlertDialogOpen, setAppQuitAlertDialogOpen] = useState<boolean>(false);
-
-    const [isSearching, setSearching] = useState<boolean>(false);
-
     const { activeGraphId } = usePlanningAppStore(useShallow(selector));
 
     const { isPending, isError, data, error } = useQuery({
@@ -76,7 +73,10 @@ export function AppContainer() {
                 window.electronAPI.quitApp();
                 return;
             }
-            setAppQuitAlertDialogOpen(true);
+            usePlanningAppStore.setState({
+                isAppQuitAlertDialogOpen: true,
+            });
+            // setAppQuitAlertDialogOpen(true);
         }
         const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);
 
@@ -100,9 +100,13 @@ export function AppContainer() {
          *          - remove menu which displays matching nodes on screen
          *          - stop highlight matching nodes on screen (grey out other nodes)
          */
-        setSearching(true);
+        usePlanningAppStore.setState({
+            isSearching: true,
+        });
     }
     useHotkeys("ctrl+f", handleGlobalSearch, { scopes: Scope.Graph });
+
+    useAppScopeManager();
 
     if (isPending) {
         return <span className="flex items-center justify-center">Loading graph titles...</span>;
@@ -135,11 +139,8 @@ export function AppContainer() {
                     <FlowContainer graphId={activeGraphId} />
                 )}
             </div>
-            <TopRightNavBar isSearching={isSearching} setSearching={setSearching} />
-            <AppQuitAlertDialog
-                isOpen={isAppQuitAlertDialogOpen}
-                setAppQuitAlertDialogOpen={setAppQuitAlertDialogOpen}
-            />
+            <TopRightNavBar />
+            <AppQuitAlertDialog />
         </SaveDataContext.Provider>
     );
 }

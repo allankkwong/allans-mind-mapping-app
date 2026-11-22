@@ -16,7 +16,6 @@ type GraphSidebarContextMenuProps = {
     event: React.MouseEvent | null;
     setContextMenuOpen: (open: boolean) => void;
     setRightClickedGraphId: (value: React.SetStateAction<string | null>) => void;
-    setRenamingExistingGraphId: (value: React.SetStateAction<string | null>) => void;
     setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
     isCreatedByMouseClickRef: RefObject<boolean | null>;
 };
@@ -27,7 +26,6 @@ export function GraphSidebarContextMenu({
     event,
     setContextMenuOpen,
     setRightClickedGraphId,
-    setRenamingExistingGraphId,
     setEvent,
     isCreatedByMouseClickRef,
 }: GraphSidebarContextMenuProps) {
@@ -87,7 +85,9 @@ export function GraphSidebarContextMenu({
                 <ContextMenuGroup>
                     <ContextMenuItem
                         onClick={() => {
-                            setRenamingExistingGraphId(rightClickedGraphId);
+                            usePlanningAppStore.setState({
+                                renamingExistingGraphId: rightClickedGraphId,
+                            });
                             isCreatedByMouseClickRef.current = true;
                         }}
                     >

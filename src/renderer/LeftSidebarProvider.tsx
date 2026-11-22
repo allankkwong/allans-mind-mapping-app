@@ -1,40 +1,30 @@
+import { useRef } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 
 import { LeftSidebar } from "./LeftSidebar";
-import { useHotkeysContext } from "react-hotkeys-hook";
-import { Scope } from "@/types/scope";
+import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/store.ts";
+
+function selector(state: PlanningAppState) {
+    return {
+        isLeftSidebarOpen: state.isLeftSidebarOpen,
+    };
+}
 
 export function LeftSidebarProvider() {
     const sidebarTriggerButtonRef = useRef<HTMLButtonElement>(null);
-
-    const [isSidebarOpen, setSidebarOpen] = useState<boolean>(false);
-    const { activeScopes, enableScope, disableScope } = useHotkeysContext();
-    const activeScopesRef = useRef(activeScopes);
-
-    useLayoutEffect(() => {
-        activeScopesRef.current = activeScopes;
-    }, [activeScopes]);
+    const { isLeftSidebarOpen } = usePlanningAppStore(useShallow(selector));
 
     function handleSidebarOpen(open: boolean): void {
-        setSidebarOpen(open);
-        if (open) {
-            enableScope(Scope.LeftSidebar);
-            disableScope(Scope.Graph);
-        } else {
-            disableScope(Scope.LeftSidebar);
-            setTimeout(() => {
-                if (activeScopesRef.current.length === 0) {
-                    enableScope(Scope.Graph);
-                }
-            }, 0);
-        }
+        usePlanningAppStore.setState({
+            isLeftSidebarOpen: open,
+        });
     }
 
     return (
         <div className="dark">
             <SidebarProvider
-                open={isSidebarOpen}
+                open={isLeftSidebarOpen}
                 onOpenChange={handleSidebarOpen}
                 defaultOpen={false}
                 style={

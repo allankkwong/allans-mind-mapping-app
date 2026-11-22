@@ -19,15 +19,10 @@ function selector(state: PlanningAppState) {
 
 type GraphRenameInputProps = {
     renamingExistingGraphId: string;
-    setRenamingExistingGraphId: (value: React.SetStateAction<string | null>) => void;
     isCreatedByMouseClickRef: RefObject<boolean | null>;
 };
 
-export function GraphRenameInput({
-    renamingExistingGraphId,
-    setRenamingExistingGraphId,
-    isCreatedByMouseClickRef,
-}: GraphRenameInputProps) {
+export function GraphRenameInput({ renamingExistingGraphId, isCreatedByMouseClickRef }: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
     const isFirstClick = useRef<boolean>(true);
@@ -60,7 +55,9 @@ export function GraphRenameInput({
         },
         onSubmit: ({ value }) => {
             usePlanningAppStore.getState().renameGraph(renamingExistingGraphId, value.title.trim());
-            setRenamingExistingGraphId(null);
+            usePlanningAppStore.setState({
+                renamingExistingGraphId: null,
+            });
         },
     });
 
@@ -81,7 +78,9 @@ export function GraphRenameInput({
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current)) {
             if (form.getFieldValue("title").length === 0) {
-                setRenamingExistingGraphId(null);
+                usePlanningAppStore.setState({
+                    renamingExistingGraphId: null,
+                });
             } else {
                 form.handleSubmit();
             }
@@ -108,10 +107,17 @@ export function GraphRenameInput({
         };
     }, [enableScope, disableScope]);
 
-    useHotkeys(Key.Escape, () => setRenamingExistingGraphId(null), {
-        scopes: Scope.GraphRenameInput,
-        enableOnFormTags: ["input"],
-    });
+    useHotkeys(
+        Key.Escape,
+        () =>
+            usePlanningAppStore.setState({
+                renamingExistingGraphId: null,
+            }),
+        {
+            scopes: Scope.GraphRenameInput,
+            enableOnFormTags: ["input"],
+        },
+    );
 
     return (
         <form

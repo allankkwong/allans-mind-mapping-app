@@ -12,7 +12,7 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useShallow } from "zustand/react/shallow";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
@@ -26,6 +26,8 @@ function selector(state: PlanningAppState) {
     return {
         activeGraphId: state.activeGraphId,
         graphs: state.graphs,
+        isEditingNewGraphTitle: state.isEditingNewGraphTitle,
+        renamingExistingGraphId: state.renamingExistingGraphId,
     };
 }
 
@@ -43,16 +45,16 @@ type LeftSidebarProps = {
 export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: LeftSidebarProps) {
     const clickTargetRef = useRef<HTMLDivElement>(null);
 
-    const [isEditingNewGraphTitle, setEditingNewGraphTitle] = useState<boolean>(false);
     const addGraphButtonRef = useRef<HTMLButtonElement>(null);
 
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
     const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);
     const [event, setEvent] = useState<React.MouseEvent | null>(null);
-    const [renamingExistingGraphId, setRenamingExistingGraphId] = useState<string | null>(null);
     const isCreatedByMouseClickRef = useRef<boolean>(null);
 
-    const { activeGraphId, graphs } = usePlanningAppStore(useShallow(selector));
+    const { activeGraphId, graphs, isEditingNewGraphTitle, renamingExistingGraphId } = usePlanningAppStore(
+        useShallow(selector),
+    );
 
     function handleClickSwitchGraph(graphId: string): void {
         usePlanningAppStore.getState().switchGraph(graphId);
@@ -69,32 +71,13 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
     }
 
     // --------------------------------------------------------------------------------------------------
-
-    // useEffect(() => {
-    //     // FIXME: This is problematic!!!!
-    //     // 1. User might want to work on graph when LeftSidebar is still ON. Colliding keys: Enter, Delete
-    //     // 2. When LeftSidebar is still ON and user created new node by mouse clicks,
-    //     // it enters Scope.NewConnectedNodeLabelInput and Scope.NewIsolatedNodeLabelInput,
-    //     // then when user hits Enter, Scope.NewXXXNodeLabelInput becomes Scope.Graph
-
-    //     if (open) {
-    //         enableScope(Scope.LeftSidebar);
-    //         disableScope(Scope.Graph);
-    //     } else {
-    //         // FIXME: handle case where user's click on outside components should enter another Scope instead
-    //         // The scope you enable should depend on what your actions lead to
-    //         // FIXME: do the same for other components with similar mechanism (has a handleClicksOutsideComponent function)
-    //         enableScope(Scope.Graph);
-    //         disableScope(Scope.LeftSidebar);
-    //     }
-    // }, [open, disableScope, enableScope]);
-
-    // --------------------------------------------------------------------------------------------------
     function handlePressCtrlN() {
         // if user pressed Ctrl + N while LeftSidebar is collapsed, open LeftSidebar to allow user create the graph title
         handleSidebarOpen(true);
 
-        setEditingNewGraphTitle(true);
+        usePlanningAppStore.setState({
+            isEditingNewGraphTitle: true,
+        });
     }
     useHotkeys("ctrl+n", handlePressCtrlN);
 
@@ -156,7 +139,9 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                 "ERROR in LeftSidebar.tsx: currentlyFocusedGraph === undefined when handlePressF2() is called.",
             );
         }
-        setRenamingExistingGraphId(currentlyFocusedGraph.id);
+        usePlanningAppStore.setState({
+            renamingExistingGraphId: currentlyFocusedGraph.id,
+        });
         isCreatedByMouseClickRef.current = false;
     }
     useHotkeys(Key.F2, handlePressF2, { scopes: Scope.LeftSidebar });
@@ -235,16 +220,18 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                 <SidebarContent>
                     <SidebarGroup>
                         <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
-                        <SidebarGroupAction ref={addGraphButtonRef} onClick={() => setEditingNewGraphTitle(true)}>
+                        <SidebarGroupAction
+                            ref={addGraphButtonRef}
+                            onClick={() =>
+                                usePlanningAppStore.setState({
+                                    isEditingNewGraphTitle: true,
+                                })
+                            }
+                        >
                             <Plus /> <span className="sr-only">Add Project</span>
                         </SidebarGroupAction>
                         <SidebarMenu>
-                            {isEditingNewGraphTitle && (
-                                <NewGraphNameInput
-                                    setEditingNewGraphTitle={setEditingNewGraphTitle}
-                                    addGraphButtonRef={addGraphButtonRef}
-                                />
-                            )}
+                            {isEditingNewGraphTitle && <NewGraphNameInput addGraphButtonRef={addGraphButtonRef} />}
                             {graphs.map((graph) => {
                                 // TODO: add functionality to allow user navigate through the list of tasks by arrow keys
                                 return (
@@ -252,7 +239,6 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                                         {renamingExistingGraphId === graph.id ? (
                                             <GraphRenameInput
                                                 renamingExistingGraphId={renamingExistingGraphId}
-                                                setRenamingExistingGraphId={setRenamingExistingGraphId}
                                                 isCreatedByMouseClickRef={isCreatedByMouseClickRef}
                                             />
                                         ) : (
@@ -292,7 +278,6 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                 setContextMenuOpen={setContextMenuOpen}
                 setRightClickedGraphId={setRightClickedGraphId}
                 setEvent={setEvent}
-                setRenamingExistingGraphId={setRenamingExistingGraphId}
                 isCreatedByMouseClickRef={isCreatedByMouseClickRef}
             />
         </>

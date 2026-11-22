@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 import { v7 as uuidv7 } from "uuid";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
@@ -119,32 +119,6 @@ export function NewIsolatedNodeLabelInput() {
         }
         inputRef.current.focus();
     });
-
-    const { activeScopes, enableScope, disableScope } = useHotkeysContext();
-    const activeScopesRef = useRef(activeScopes);
-
-    useLayoutEffect(() => {
-        activeScopesRef.current = activeScopes;
-    }, [activeScopes]);
-    useEffect(() => {
-        enableScope(Scope.NewIsolatedNodeLabelInput);
-        disableScope(Scope.Graph);
-        return () => {
-            disableScope(Scope.NewIsolatedNodeLabelInput);
-
-            // enableScope(Scope.Graph);
-            console.log("activeScopesRef.current in NewIsolatedNodeLabelInput:", activeScopesRef.current);
-            setTimeout(() => {
-                console.log(
-                    "activeScopesRef.current in NewIsolatedNodeLabelInput setTimeout:",
-                    activeScopesRef.current,
-                );
-                if (activeScopesRef.current.length === 0) {
-                    enableScope(Scope.Graph);
-                }
-            }, 0);
-        };
-    }, [enableScope, disableScope]);
 
     function handlePressEscKey() {
         usePlanningAppStore.getState().removeTempNodeEdge();

@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
@@ -142,17 +142,6 @@ export function NewConnectedNodeLabelInput() {
         }
         inputRef.current.focus();
     });
-
-    const { enableScope, disableScope } = useHotkeysContext();
-
-    useEffect(() => {
-        enableScope(Scope.NewConnectedNodeLabelInput);
-        disableScope(Scope.Graph);
-        return () => {
-            enableScope(Scope.Graph);
-            disableScope(Scope.NewConnectedNodeLabelInput);
-        };
-    }, [enableScope, disableScope]);
 
     useHotkeys(Key.Escape, usePlanningAppStore.getState().removeTempNodeEdge, {
         scopes: Scope.NewConnectedNodeLabelInput,

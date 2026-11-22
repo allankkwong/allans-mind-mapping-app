@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
@@ -18,11 +18,10 @@ function selector(state: PlanningAppState) {
 }
 
 type GraphRenameInputProps = {
-    setEditingNewGraphTitle: (value: React.SetStateAction<boolean>) => void;
     addGraphButtonRef: React.RefObject<HTMLButtonElement | null>;
 };
 
-export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }: GraphRenameInputProps) {
+export function NewGraphNameInput({ addGraphButtonRef }: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
     const clickTargetRef = useRef<HTMLDivElement>(null);
 
@@ -56,7 +55,9 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
             // - else:
             // 	- check whether two graphs have the same name. If so, tell user to rename again
             usePlanningAppStore.getState().createNewGraph(value.title.trim());
-            setEditingNewGraphTitle(false);
+            usePlanningAppStore.setState({
+                isEditingNewGraphTitle: false,
+            });
         },
     });
 
@@ -68,7 +69,9 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current, addGraphButtonRef.current)) {
             if (form.getFieldValue("title").length === 0) {
-                setEditingNewGraphTitle(false);
+                usePlanningAppStore.setState({
+                    isEditingNewGraphTitle: false,
+                });
             } else {
                 form.handleSubmit();
             }
@@ -84,21 +87,17 @@ export function NewGraphNameInput({ setEditingNewGraphTitle, addGraphButtonRef }
     }, []);
 
     // --------------------------------------------------------------------------------------------------
-    const { enableScope, disableScope } = useHotkeysContext();
-
-    useEffect(() => {
-        enableScope(Scope.NewGraphNameInput);
-        disableScope(Scope.LeftSidebar);
-        return () => {
-            enableScope(Scope.LeftSidebar);
-            disableScope(Scope.NewGraphNameInput);
-        };
-    }, [enableScope, disableScope]);
-
-    useHotkeys(Key.Escape, () => setEditingNewGraphTitle(false), {
-        scopes: Scope.NewGraphNameInput,
-        enableOnFormTags: ["input"],
-    });
+    useHotkeys(
+        Key.Escape,
+        () =>
+            usePlanningAppStore.setState({
+                isEditingNewGraphTitle: true,
+            }),
+        {
+            scopes: Scope.NewGraphNameInput,
+            enableOnFormTags: ["input"],
+        },
+    );
 
     return (
         <form

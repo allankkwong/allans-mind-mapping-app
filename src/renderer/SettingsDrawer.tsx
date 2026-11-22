@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
@@ -16,7 +15,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { Direction } from "@/types/direction.ts";
@@ -26,14 +25,14 @@ import { Scope } from "@/types/scope.ts";
 function selector(state: PlanningAppState) {
     return {
         settings: state.settings,
+        isSettingsDrawerOpen: state.isSettingsDrawerOpen,
     };
 }
 
 export function SettingsDrawer() {
-    const [isSettingsDrawerOpen, setSettingsDrawerOpen] = useState<boolean>(false);
     const isMobile = useIsMobile();
 
-    const { settings } = usePlanningAppStore(useShallow(selector));
+    const { settings, isSettingsDrawerOpen } = usePlanningAppStore(useShallow(selector));
 
     const form = useForm({
         defaultValues: settings,
@@ -50,20 +49,13 @@ export function SettingsDrawer() {
         enableOnFormTags: ["radio"],
     });
 
-    const { enableScope, disableScope } = useHotkeysContext();
     function handleOpenChange(open: boolean) {
         // FIXME: when button is on focus and user hits Enter key to open SearchBar, if exactly one node is SELECTED,
         // then that node's WorkItemDialog will open as well
 
-        setSettingsDrawerOpen(open);
-
-        if (open) {
-            enableScope(Scope.SettingsDrawer);
-            disableScope(Scope.Graph);
-        } else {
-            enableScope(Scope.Graph);
-            disableScope(Scope.SettingsDrawer);
-        }
+        usePlanningAppStore.setState({
+            isSettingsDrawerOpen: open,
+        });
     }
 
     return (

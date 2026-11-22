@@ -8,20 +8,24 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useShallow } from "zustand/react/shallow";
 
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { SavedGraphData } from "@/types/savedDataPayload.ts";
-import { usePlanningAppStore } from "./store/store.ts";
 import { useSaveDataContext } from "./saveDataContext.ts";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
 
-type AppQuitAlertDialogProps = {
-    isOpen: boolean;
-    setAppQuitAlertDialogOpen: (open: boolean) => void;
-};
+function selector(state: PlanningAppState) {
+    return {
+        isAppQuitAlertDialogOpen: state.isAppQuitAlertDialogOpen,
+    };
+}
 
-export function AppQuitAlertDialog({ isOpen, setAppQuitAlertDialogOpen }: AppQuitAlertDialogProps) {
+export function AppQuitAlertDialog() {
     const mutateAsync = useSaveDataContext();
+
+    const { isAppQuitAlertDialogOpen } = usePlanningAppStore(useShallow(selector));
 
     async function handleClickSaveBtn() {
         // user saves changes of ALL graphs opened in app
@@ -74,7 +78,7 @@ export function AppQuitAlertDialog({ isOpen, setAppQuitAlertDialogOpen }: AppQui
     // FIXME: keyboard shortcuts don't work!!!
     useHotkeys("s", handleClickSaveBtn, { scopes: Scope.AppQuitAlertDialog });
 
-    useHotkeys("c", () => setAppQuitAlertDialogOpen(false), { scopes: Scope.AppQuitAlertDialog });
+    useHotkeys("c", () => handleOpenChange(false), { scopes: Scope.AppQuitAlertDialog });
 
     function handleDontSaveBtn() {
         window.electronAPI.quitApp();
@@ -82,22 +86,15 @@ export function AppQuitAlertDialog({ isOpen, setAppQuitAlertDialogOpen }: AppQui
     useHotkeys("d", handleDontSaveBtn, { scopes: Scope.AppQuitAlertDialog });
 
     // --------------------------------------------------------------------------------------------------
-    const { disableScope, enableScope } = useHotkeysContext();
     function handleOpenChange(open: boolean) {
-        setAppQuitAlertDialogOpen(open);
-        if (open) {
-            // FIXME: Not sure which to disable: LeftSidebar vs. Graph.
-            disableScope(Scope.LeftSidebar);
-            enableScope(Scope.AppQuitAlertDialog);
-        } else {
-            disableScope(Scope.AppQuitAlertDialog);
-            enableScope(Scope.LeftSidebar);
-        }
+        usePlanningAppStore.setState({
+            isAppQuitAlertDialogOpen: open,
+        });
     }
 
     // FIXME: There is a space after underline span. WHY???
     return (
-        <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
+        <AlertDialog open={isAppQuitAlertDialogOpen} onOpenChange={handleOpenChange}>
             <AlertDialogContent initialFocus={false}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Save changes to ALL your graphs before closing?</AlertDialogTitle>

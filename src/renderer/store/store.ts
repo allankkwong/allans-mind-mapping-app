@@ -33,6 +33,13 @@ export type PlanningAppState = {
     redoStack: Command[];
     nodeDefaultNameCount: number;
 
+    isAppQuitAlertDialogOpen: boolean;
+    isLeftSidebarOpen: boolean;
+    isEditingNewGraphTitle: boolean;
+    renamingExistingGraphId: string | null;
+    isSettingsDrawerOpen: boolean;
+    isSearching: boolean;
+
     getNodeById: (nodeId: string) => WorkItemNode;
     setSettings: (settings: SettingsObj) => void;
 
@@ -98,6 +105,14 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             isAutoLayout: false,
             direction: Direction.TB,
         },
+
+        isAppQuitAlertDialogOpen: false,
+        isLeftSidebarOpen: false,
+        isEditingNewGraphTitle: false,
+        renamingExistingGraphId: null,
+        isSettingsDrawerOpen: false,
+        isSearching: false,
+
         getNodeById(nodeId: string): WorkItemNode {
             const node = get().nodes.find((node) => node.id === nodeId);
             if (node === undefined) {

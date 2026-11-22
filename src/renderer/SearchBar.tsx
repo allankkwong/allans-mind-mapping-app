@@ -8,11 +8,12 @@ import { Key } from "@/types/key.ts";
 import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
 
-type SearchBarProps = {
-    setSearching: (value: React.SetStateAction<boolean>) => void;
-};
+// type SearchBarProps = {
+//     setSearching: (value: React.SetStateAction<boolean>) => void;
+// };
 
-export function SearchBar({ setSearching }: SearchBarProps) {
+// export function SearchBar({ setSearching }: SearchBarProps) {
+export function SearchBar() {
     const clickTargetRef = useRef<HTMLDivElement>(null);
 
     const [keyword, setKeyword] = useState<string>("");
@@ -41,21 +42,32 @@ export function SearchBar({ setSearching }: SearchBarProps) {
                 };
             }),
         });
-        setSearching(false);
+        // setSearching(false);
+        usePlanningAppStore.setState({
+            isSearching: false,
+        });
     }
 
-    const { enableScope, disableScope } = useHotkeysContext();
+    // const { enableScope, disableScope } = useHotkeysContext();
 
-    useEffect(() => {
-        enableScope(Scope.SearchBar);
-        disableScope(Scope.Graph);
-        return () => {
-            enableScope(Scope.Graph);
-            disableScope(Scope.SearchBar);
-        };
-    }, [enableScope, disableScope]);
+    // useEffect(() => {
+    //     enableScope(Scope.SearchBar);
+    //     disableScope(Scope.Graph);
+    //     return () => {
+    //         enableScope(Scope.Graph);
+    //         disableScope(Scope.SearchBar);
+    //     };
+    // }, [enableScope, disableScope]);
 
-    useHotkeys(Key.Escape, () => setSearching(false), { scopes: Scope.SearchBar, enableOnFormTags: ["input"] });
+    // useHotkeys(Key.Escape, () => setSearching(false), { scopes: Scope.SearchBar, enableOnFormTags: ["input"] });
+    useHotkeys(
+        Key.Escape,
+        () =>
+            usePlanningAppStore.setState({
+                isSearching: false,
+            }),
+        { scopes: Scope.SearchBar, enableOnFormTags: ["input"] },
+    );
 
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {
@@ -63,7 +75,10 @@ export function SearchBar({ setSearching }: SearchBarProps) {
         }
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current)) {
-            setSearching(false);
+            // setSearching(false);
+            usePlanningAppStore.setState({
+                isSearching: false,
+            });
         }
     });
 

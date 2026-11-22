@@ -14,7 +14,7 @@ import {
 } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "@/components/ui/toast";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
@@ -313,15 +313,9 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     function handleOpenDialog(node: WorkItemNode) {
-        // disable Graph scope to avoid triggering event listener of Flow.tsx when hitting Enter key
-        disableScope(Scope.Graph);
-
         setDoubleClickedNode(node);
         setDialogOpen(true);
     }
-
-    const { disableScope, activeScopes } = useHotkeysContext();
-    console.log("activeScopes:", activeScopes);
 
     function handlePressEnterKey() {
         const nodes = usePlanningAppStore.getState().nodes;
