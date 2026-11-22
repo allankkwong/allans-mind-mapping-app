@@ -1,5 +1,6 @@
 export enum Scope {
     AppQuitAlertDialog = "AppQuitAlertDialog", // AppContainer: isAppQuitAlertDialogOpen
+    GraphDeleteAlertDialog = "GraphDeleteAlertDialog",
 
     LeftSidebar = "LeftSidebar", // LeftSidebarProvider: isLeftSidebarOpen
     NewGraphNameInput = "NewGraphNameInput", // LeftSidebar: isEditingNewGraphTitle

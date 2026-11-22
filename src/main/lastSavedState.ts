@@ -75,6 +75,7 @@ export function updateLastSavedState(payload: { graphData: SavedGraphData[]; new
 
 export type StateChange = {
     updatedGraphName: string | null;
+    deletedGraphIds: string[];
     addedNodes: WorkItemNode[];
     updatedNodes: WorkItemNode[];
     deletedNodeIds: string[];
@@ -91,14 +92,16 @@ export type StateChange = {
  * @param newEdges new edges received from user after user saved their work
  * @returns The diff between old state vs. new state
  */
-export function compareOldVsNewGraphState(
-    graphId: string,
-    newGraphTitle: string,
-    newNodes: WorkItemNode[],
-    newEdges: WorkItemEdge[],
-): StateChange {
+export function compareOldVsNewGraphState({
+    graphId,
+    newGraphTitle,
+    newNodes,
+    newEdges,
+    isDeleted,
+}: SavedGraphData): StateChange {
     const changes: StateChange = {
         updatedGraphName: null,
+        deletedGraphIds: [],
         addedNodes: [],
         updatedNodes: [],
         deletedNodeIds: [],
@@ -120,6 +123,22 @@ export function compareOldVsNewGraphState(
     }
 
     const graph = lastSavedGraphsMap.get(graphId) as GraphContent;
+
+    if (isDeleted) {
+        changes.deletedGraphIds.push(graphId);
+
+        // delete all nodes of that graph
+        for (const oldNodeId of graph.nodesMap.keys()) {
+            changes.deletedNodeIds.push(oldNodeId);
+        }
+
+        // delete all edges of that graph
+        for (const oldEdgeId of graph.edgesMap.keys()) {
+            changes.deletedEdgeIds.push(oldEdgeId);
+        }
+
+        return changes;
+    }
 
     // Handle change of graph name
     if (graph.graphName !== newGraphTitle) {

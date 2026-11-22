@@ -34,7 +34,8 @@ export function GraphRenameInput({ renamingExistingGraphId, isCreatedByMouseClic
             .refine(
                 (currentTitle) => {
                     const result = graphs.find(
-                        (graph) => graph.id !== renamingExistingGraphId && graph.title === currentTitle,
+                        (graph) =>
+                            graph.id !== renamingExistingGraphId && graph.title === currentTitle && !graph.isDeleted,
                     );
                     return result === undefined;
                 },

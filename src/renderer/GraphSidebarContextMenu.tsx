@@ -18,6 +18,7 @@ type GraphSidebarContextMenuProps = {
     setRightClickedGraphId: (value: React.SetStateAction<string | null>) => void;
     setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
     isCreatedByMouseClickRef: RefObject<boolean | null>;
+    handleDeleteGraph: (rightClickedGraphId: string | null) => void;
 };
 
 export function GraphSidebarContextMenu({
@@ -28,6 +29,7 @@ export function GraphSidebarContextMenu({
     setRightClickedGraphId,
     setEvent,
     isCreatedByMouseClickRef,
+    handleDeleteGraph,
 }: GraphSidebarContextMenuProps) {
     const [top, setTop] = useState<number | null>(null);
     const [left, setLeft] = useState<number | null>(null);
@@ -54,14 +56,6 @@ export function GraphSidebarContextMenu({
         }
     }
 
-    function handleDeleteGraph(rightClickedGraphId: string | null): void {
-        if (rightClickedGraphId === null) {
-            return;
-        }
-
-        usePlanningAppStore.getState().deleteGraph(rightClickedGraphId);
-    }
-
     function handleOpenChange(open: boolean) {
         setContextMenuOpen(open);
         if (!open) {
@@ -85,9 +79,7 @@ export function GraphSidebarContextMenu({
                 <ContextMenuGroup>
                     <ContextMenuItem
                         onClick={() => {
-                            usePlanningAppStore.setState({
-                                renamingExistingGraphId: rightClickedGraphId,
-                            });
+                            usePlanningAppStore.setState({ renamingExistingGraphId: rightClickedGraphId });
                             isCreatedByMouseClickRef.current = true;
                         }}
                     >

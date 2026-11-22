@@ -8,90 +8,51 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useShallow } from "zustand/react/shallow";
+import { useHotkeys } from "react-hotkeys-hook";
 
-import type { SavedGraphData } from "@/types/savedDataPayload.ts";
-import { usePlanningAppStore } from "./store/store.ts";
-import { useSaveDataContext } from "./saveDataContext.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { Scope } from "@/types/scope.ts";
 
-type AppQuitAlertDialogProps = {
-    isOpen: boolean;
-    setAppQuitAlertDialogOpen: (open: boolean) => void;
+function selector(state: PlanningAppState) {
+    return {
+        isGraphDeleteAlertDialogOpen: state.isGraphDeleteAlertDialogOpen,
+    };
+}
+
+type GraphDeleteAlertDialogProps = {
+    graphId: string | null;
+    handleDeleteGraph: (rightClickedGraphId: string | null) => void;
 };
 
-export function GraphDeleteAlertDialog({ isOpen, setAppQuitAlertDialogOpen }: AppQuitAlertDialogProps) {
-    const mutateAsync = useSaveDataContext();
+export function GraphDeleteAlertDialog({ graphId, handleDeleteGraph }: GraphDeleteAlertDialogProps) {
+    const { isGraphDeleteAlertDialogOpen } = usePlanningAppStore(useShallow(selector));
 
-    async function handleClickSaveBtn() {
-        // user saves changes of ALL graphs opened in app
-        // send the current state to the main process for saving to the database
-        const graphDataObjs: SavedGraphData[] = [];
-        const state = usePlanningAppStore.getState();
-
-        // handle graphs in graphCache
-        for (const graph of state.graphs) {
-            if (graph.id === state.activeGraphId) {
-                // for the active graph, we draw data directly from state.nodes and state.edges,
-                // because data in graphCache is out of date
-                const graphDataObj: SavedGraphData = {
-                    graphId: graph.id,
-                    newGraphTitle: graph.title,
-                    newNodes: state.nodes,
-                    newEdges: state.edges,
-                };
-                graphDataObjs.push(graphDataObj);
-            } else {
-                // for non-active graphs, we can safely draw data from graphCache
-                const graphContent = state.graphCache.get(graph.id);
-                if (graphContent === undefined) {
-                    // The graph's would not be in graphCache if user didn't open this graph since he opened the app, thus never drawn data of that graph from database
-                    continue;
-                }
-
-                const graphDataObj: SavedGraphData = {
-                    graphId: graph.id,
-                    newGraphTitle: graph.title,
-                    newNodes: graphContent.nodes,
-                    newEdges: graphContent.edges,
-                };
-                graphDataObjs.push(graphDataObj);
-            }
-        }
-
-        try {
-            await mutateAsync({
-                graphData: graphDataObjs,
-                newSettingsObj: state.settings,
-            });
-            state.setAllUnsavedChangesStatusToFalse();
-            window.electronAPI.quitApp();
-        } catch (e) {
-            console.error(e);
-        }
+    function handleOpenChange(open: boolean): void {
+        usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: open });
     }
 
-    function handleDontSaveBtn() {
-        window.electronAPI.quitApp();
-    }
+    useHotkeys("d", () => handleDeleteGraph(graphId), { scopes: Scope.GraphDeleteAlertDialog });
+    useHotkeys("c", () => handleOpenChange(false), { scopes: Scope.GraphDeleteAlertDialog });
+
     return (
-        <AlertDialog open={isOpen} onOpenChange={setAppQuitAlertDialogOpen}>
+        <AlertDialog open={isGraphDeleteAlertDialogOpen} onOpenChange={handleOpenChange}>
             <AlertDialogContent initialFocus={false}>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Save changes to ALL your graphs before closing?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        To save each graph separately, click "Cancel", switch to the graph you want to save and press
-                        Ctrl + S.
-                    </AlertDialogDescription>
+                    <AlertDialogTitle>Are you sure you want to delete this graph?</AlertDialogTitle>
+                    <AlertDialogDescription>Deleted graphs cannot be recovered.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogAction onClick={handleDontSaveBtn} variant="destructive">
-                        <span className="underline">D</span>on't Save
+                    <AlertDialogAction
+                        onClick={() => handleDeleteGraph(graphId)}
+                        variant="destructive"
+                        className="gap-0"
+                    >
+                        <span className="underline">D</span>elete
                     </AlertDialogAction>
-                    <AlertDialogCancel variant="outline">
+                    <AlertDialogCancel variant="outline" className="gap-0">
                         <span className="underline">C</span>ancel
                     </AlertDialogCancel>
-                    <AlertDialogAction onClick={handleClickSaveBtn}>
-                        <span className="underline">S</span>ave all graphs
-                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

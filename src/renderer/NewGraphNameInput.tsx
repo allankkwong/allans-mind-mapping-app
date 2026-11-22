@@ -31,7 +31,7 @@ export function NewGraphNameInput({ addGraphButtonRef }: GraphRenameInputProps) 
             .nonempty("Graph title cannot be empty.")
             .refine(
                 (currentTitle) => {
-                    const result = graphs.find((graph) => graph.title === currentTitle);
+                    const result = graphs.find((graph) => graph.title === currentTitle && !graph.isDeleted);
                     return result === undefined;
                 },
                 {

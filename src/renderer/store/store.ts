@@ -34,6 +34,7 @@ export type PlanningAppState = {
     nodeDefaultNameCount: number;
 
     isAppQuitAlertDialogOpen: boolean;
+    isGraphDeleteAlertDialogOpen: boolean;
     isLeftSidebarOpen: boolean;
     isEditingNewGraphTitle: boolean;
     renamingExistingGraphId: string | null;
@@ -107,6 +108,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
 
         isAppQuitAlertDialogOpen: false,
+        isGraphDeleteAlertDialogOpen: false,
         isLeftSidebarOpen: false,
         isEditingNewGraphTitle: false,
         renamingExistingGraphId: null,
@@ -200,7 +202,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             // set hasUnsavedChanges to true so that when user created a new empty graph and then quit app without adding anything to it,
             // the app is able to ask whether user wants to save
             set((state) => ({
-                graphs: [...state.graphs, { id: graphId, title: title, hasUnsavedChanges: true }],
+                graphs: [...state.graphs, { id: graphId, title: title, hasUnsavedChanges: true, isDeleted: false }],
                 graphCache: new Map(state.graphCache).set(graphId, {
                     nodes: [],
                     edges: [],
@@ -212,28 +214,43 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         deleteGraph(graphId: string): void {
             const state = get();
 
-            if (state.activeGraphId === graphId) {
-                // if user deleted the current activeGraphId, we need to update graph cache with the most updated data
-                const nextGraphCache = new Map<string, GraphData>(state.graphCache);
-                nextGraphCache.set(state.activeGraphId, {
-                    nodes: state.nodes,
-                    edges: state.edges,
-                    undoStack: state.undoStack,
-                    redoStack: state.redoStack,
-                });
+            const newGraphs = state.graphs.map((graph) => {
+                if (graph.id === graphId) {
+                    return {
+                        ...graph,
+                        hasUnsavedChanges: true,
+                        isDeleted: true,
+                    };
+                } else {
+                    return graph;
+                }
+            });
 
-                set((state) => ({
-                    activeGraphId: null,
-                    graphs: state.graphs.filter((graph) => graph.id !== graphId),
+            const nextGraphCache = new Map<string, GraphData>(state.graphCache);
+            nextGraphCache.set(graphId, {
+                nodes: [],
+                edges: [],
+                undoStack: [],
+                redoStack: [],
+            });
+
+            if (state.activeGraphId === graphId) {
+                set({
+                    activeGraphId: null, // set activeGraphId to null if deleting currently active graph
+                    graphs: newGraphs,
                     graphCache: nextGraphCache,
-                }));
+                    hasUnsavedAppLevelChanges: true,
+                });
+            } else {
+                set({
+                    graphs: newGraphs,
+                    graphCache: nextGraphCache,
+                    hasUnsavedAppLevelChanges: true,
+                });
             }
-            set((state) => ({
-                graphs: state.graphs.filter((graph) => graph.id !== graphId),
-            }));
         },
         getGraphTitleById(graphId: string): string {
-            const graph = get().graphs.find((currentGraph) => currentGraph.id === graphId);
+            const graph = get().graphs.find((currentGraph) => currentGraph.id === graphId && !currentGraph.isDeleted);
             if (graph === undefined) {
                 throw new Error(`ERROR occured in getGraphTitleById(). Cannot find graph with the graphId ${graphId}.`);
             }

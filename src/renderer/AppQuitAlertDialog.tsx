@@ -43,6 +43,7 @@ export function AppQuitAlertDialog() {
                     newGraphTitle: graph.title,
                     newNodes: state.nodes,
                     newEdges: state.edges,
+                    isDeleted: false, // the active graph cannot be deleted
                 };
                 graphDataObjs.push(graphDataObj);
             } else {
@@ -58,6 +59,7 @@ export function AppQuitAlertDialog() {
                     newGraphTitle: graph.title,
                     newNodes: graphContent.nodes,
                     newEdges: graphContent.edges,
+                    isDeleted: graph.isDeleted,
                 };
                 graphDataObjs.push(graphDataObj);
             }

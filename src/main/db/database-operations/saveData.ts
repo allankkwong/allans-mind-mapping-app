@@ -32,12 +32,7 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
         const isNewGraph: boolean = !lastSavedGraphsMap.has(graph.graphId);
 
         // compare old vs. new
-        const changesSinceLastSave: StateChange = compareOldVsNewGraphState(
-            graph.graphId,
-            graph.newGraphTitle,
-            graph.newNodes,
-            graph.newEdges,
-        );
+        const changesSinceLastSave: StateChange = compareOldVsNewGraphState(graph);
 
         // Perform INSERT/UPDATE/DELETE in a SQL transaction.
         // Create a transaction
@@ -62,6 +57,7 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
                     graph.graphId,
                 );
             }
+
             for (const node of changes.updatedNodes) {
                 const dataObj = node.data;
                 executeSql(
@@ -74,6 +70,7 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
                     node.id,
                 );
             }
+
             for (const edge of changes.addedEdges) {
                 executeSql(
                     "insertEdgesStmt",
@@ -84,6 +81,7 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
                     graph.graphId,
                 );
             }
+
             for (const edge of changes.updatedEdges) {
                 executeSql(
                     "updateEdgesStmt",
@@ -94,11 +92,17 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
                     edge.id,
                 );
             }
+
             for (const edgeId of changes.deletedEdgeIds) {
                 executeSql("deleteEdgesStmt", sqlStatements.deleteEdgesStmt, edgeId);
             }
+
             for (const nodeId of changes.deletedNodeIds) {
                 executeSql("deleteItemsStmt", sqlStatements.deleteItemsStmt, nodeId);
+            }
+
+            for (const graphId of changes.deletedGraphIds) {
+                executeSql("deleteGraphsStmt", sqlStatements.deleteGraphsStmt, graphId);
             }
         });
 

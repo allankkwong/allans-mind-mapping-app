@@ -12,4 +12,5 @@ export type SavedGraphData = {
     newGraphTitle: string;
     newNodes: WorkItemNode[];
     newEdges: WorkItemEdge[];
+    isDeleted: boolean;
 };

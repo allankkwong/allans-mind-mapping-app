@@ -11,6 +11,7 @@ function selector(state: PlanningAppState) {
         nodes: state.nodes,
         edges: state.edges,
         isAppQuitAlertDialogOpen: state.isAppQuitAlertDialogOpen,
+        isGraphDeleteAlertDialogOpen: state.isGraphDeleteAlertDialogOpen,
         isLeftSidebarOpen: state.isLeftSidebarOpen,
         isEditingNewGraphTitle: state.isEditingNewGraphTitle,
         renamingExistingGraphId: state.renamingExistingGraphId,
@@ -26,6 +27,7 @@ export function useAppScopeManager() {
         nodes,
         edges,
         isAppQuitAlertDialogOpen,
+        isGraphDeleteAlertDialogOpen,
         isLeftSidebarOpen,
         isEditingNewGraphTitle,
         renamingExistingGraphId,
@@ -36,6 +38,9 @@ export function useAppScopeManager() {
     function computeActiveScope(): Scope {
         if (isAppQuitAlertDialogOpen) {
             return Scope.AppQuitAlertDialog;
+        }
+        if (isGraphDeleteAlertDialogOpen) {
+            return Scope.GraphDeleteAlertDialog;
         }
         if (isLeftSidebarOpen) {
             return Scope.LeftSidebar;

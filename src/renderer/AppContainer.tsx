@@ -45,6 +45,7 @@ export function AppContainer() {
             graphs: data.graphs.map((graph) => {
                 const newGraph: Partial<GraphMetadata> = graph;
                 newGraph.hasUnsavedChanges = false;
+                newGraph.isDeleted = false;
                 return newGraph as GraphMetadata;
             }),
         });
@@ -76,7 +77,6 @@ export function AppContainer() {
             usePlanningAppStore.setState({
                 isAppQuitAlertDialogOpen: true,
             });
-            // setAppQuitAlertDialogOpen(true);
         }
         const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);
 
@@ -100,9 +100,7 @@ export function AppContainer() {
          *          - remove menu which displays matching nodes on screen
          *          - stop highlight matching nodes on screen (grey out other nodes)
          */
-        usePlanningAppStore.setState({
-            isSearching: true,
-        });
+        usePlanningAppStore.setState({ isSearching: true });
     }
     useHotkeys("ctrl+f", handleGlobalSearch, { scopes: Scope.Graph });
 

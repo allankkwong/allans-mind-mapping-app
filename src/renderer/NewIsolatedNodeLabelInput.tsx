@@ -22,6 +22,7 @@ function selector(state: PlanningAppState) {
         nodeDefaultNameCount: state.nodeDefaultNameCount,
     };
 }
+
 function getLabelSuffix(nodeDefaultNameCount: number): string {
     if (nodeDefaultNameCount === 0) {
         return "";

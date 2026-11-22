@@ -10,6 +10,7 @@ export const GraphSchema = z.strictObject({
 export type Graph = z.infer<typeof GraphSchema>;
 export type GraphMetadata = Graph & {
     hasUnsavedChanges: boolean;
+    isDeleted: boolean;
 };
 // TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({

@@ -21,6 +21,7 @@ import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
 import { Key } from "@/types/key.ts";
 import { Scope } from "@/types/scope.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
+import { GraphDeleteAlertDialog } from "./GraphDeleteAlertDialog.tsx";
 
 function selector(state: PlanningAppState) {
     return {
@@ -48,13 +49,15 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
     const addGraphButtonRef = useRef<HTMLButtonElement>(null);
 
     const [isContextMenuOpen, setContextMenuOpen] = useState<boolean>(false);
-    const [rightClickedGraphId, setRightClickedGraphId] = useState<string | null>(null);
+    const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
     const [event, setEvent] = useState<React.MouseEvent | null>(null);
     const isCreatedByMouseClickRef = useRef<boolean>(null);
 
     const { activeGraphId, graphs, isEditingNewGraphTitle, renamingExistingGraphId } = usePlanningAppStore(
         useShallow(selector),
     );
+
+    const nonDeletedGraphs = graphs.filter((graph) => !graph.isDeleted);
 
     function handleClickSwitchGraph(graphId: string): void {
         usePlanningAppStore.getState().switchGraph(graphId);
@@ -66,7 +69,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
 
         // open context menu for that item
         setContextMenuOpen(true);
-        setRightClickedGraphId(graphId);
+        setSelectedGraphId(graphId);
         setEvent(e);
     }
 
@@ -83,7 +86,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
 
     // --------------------------------------------------------------------------------------------------
     const initMap = new Map<string, GraphOnSidebar>();
-    for (const graph of graphs) {
+    for (const graph of nonDeletedGraphs) {
         initMap.set(graph.id, {
             id: graph.id,
             title: graph.title,
@@ -101,14 +104,14 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
             }
             indexRef.current--;
         } else if (e.key === Key.ArrowDown) {
-            if (indexRef.current === graphs.length - 1) {
+            if (indexRef.current === nonDeletedGraphs.length - 1) {
                 return;
             }
             indexRef.current++;
         }
 
         const newMap = new Map<string, GraphOnSidebar>();
-        for (const graph of graphs) {
+        for (const graph of nonDeletedGraphs) {
             newMap.set(graph.id, {
                 id: graph.id,
                 title: graph.title,
@@ -116,13 +119,13 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
             });
         }
 
-        const oldGraph = graphsOnSidebarMap.get(graphs[indexRef.current].id) as GraphOnSidebar;
+        const oldGraph = graphsOnSidebarMap.get(nonDeletedGraphs[indexRef.current].id) as GraphOnSidebar;
         const newGraph: GraphOnSidebar = {
             ...oldGraph,
             isFocused: true,
         };
 
-        newMap.set(graphs[indexRef.current].id, newGraph);
+        newMap.set(nonDeletedGraphs[indexRef.current].id, newGraph);
         setGraphsOnSidebarMap(newMap);
     }
     useHotkeys([Key.ArrowUp, Key.ArrowDown].join(", "), handlePressArrowKeys, { scopes: Scope.LeftSidebar });
@@ -132,7 +135,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         if (indexRef.current === -1) {
             return;
         }
-        const currentlyFocusedGraph = graphsOnSidebarMap.get(graphs[indexRef.current].id);
+        const currentlyFocusedGraph = graphsOnSidebarMap.get(nonDeletedGraphs[indexRef.current].id);
 
         if (currentlyFocusedGraph === undefined) {
             throw new Error(
@@ -152,7 +155,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
             return;
         }
 
-        const currentlyFocusedGraph = graphsOnSidebarMap.get(graphs[indexRef.current].id);
+        const currentlyFocusedGraph = graphsOnSidebarMap.get(nonDeletedGraphs[indexRef.current].id);
         if (currentlyFocusedGraph === undefined) {
             throw new Error(
                 "ERROR in LeftSidebar.tsx: currentlyFocusedGraph === undefined when handlePressDelete() is called.",
@@ -160,14 +163,23 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         }
 
         // TODO: the lines below are the same for both pressing Delete Key AND hitting Delete in context menu. After completed, put it in a function instead of copy and paste to there
-
-        // TODO: show dialog to ask user if he wants to keep a copy
-        // TODO: if user wants to keep a copy
-        // TODO: if user doesn't want to keep a copy
-        usePlanningAppStore.getState().deleteGraph(currentlyFocusedGraph.id);
-        // TODO: we also need to save data to database
+        // TODO: show dialog to ask user if he REALLY wants to delete the graph
+        usePlanningAppStore.setState({
+            isGraphDeleteAlertDialogOpen: true,
+        });
+        setSelectedGraphId(currentlyFocusedGraph.id);
     }
     useHotkeys(Key.Delete, handlePressDelete, { scopes: Scope.LeftSidebar });
+
+    function handleDeleteGraph(rightClickedGraphId: string | null): void {
+        console.log("rightClickedGraphId:", rightClickedGraphId);
+        if (rightClickedGraphId === null) {
+            return;
+        }
+
+        usePlanningAppStore.getState().deleteGraph(rightClickedGraphId);
+        usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: false });
+    }
 
     // TODO: after user focused graph, user can hit Enter key to select graph (isActive === true)
     // --------------------------------------------------------------------------------------------------
@@ -230,7 +242,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                         </SidebarGroupAction>
                         <SidebarMenu>
                             {isEditingNewGraphTitle && <NewGraphNameInput addGraphButtonRef={addGraphButtonRef} />}
-                            {graphs.map((graph) => {
+                            {nonDeletedGraphs.map((graph) => {
                                 // TODO: add functionality to allow user navigate through the list of tasks by arrow keys
                                 return (
                                     <SidebarMenuItem key={graph.id}>
@@ -271,13 +283,15 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
             </Sidebar>
             <GraphSidebarContextMenu
                 isContextMenuOpen={isContextMenuOpen}
-                rightClickedGraphId={rightClickedGraphId}
+                rightClickedGraphId={selectedGraphId}
                 event={event}
                 setContextMenuOpen={setContextMenuOpen}
-                setRightClickedGraphId={setRightClickedGraphId}
+                setRightClickedGraphId={setSelectedGraphId}
                 setEvent={setEvent}
                 isCreatedByMouseClickRef={isCreatedByMouseClickRef}
+                handleDeleteGraph={handleDeleteGraph}
             />
+            <GraphDeleteAlertDialog graphId={selectedGraphId} handleDeleteGraph={handleDeleteGraph} />
         </>
     );
 }
