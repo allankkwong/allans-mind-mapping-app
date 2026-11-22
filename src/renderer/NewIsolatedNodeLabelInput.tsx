@@ -120,14 +120,29 @@ export function NewIsolatedNodeLabelInput() {
         inputRef.current.focus();
     });
 
-    const { enableScope, disableScope } = useHotkeysContext();
+    const { activeScopes, enableScope, disableScope } = useHotkeysContext();
+    const activeScopesRef = useRef(activeScopes);
 
+    useLayoutEffect(() => {
+        activeScopesRef.current = activeScopes;
+    }, [activeScopes]);
     useEffect(() => {
         enableScope(Scope.NewIsolatedNodeLabelInput);
         disableScope(Scope.Graph);
         return () => {
-            enableScope(Scope.Graph);
             disableScope(Scope.NewIsolatedNodeLabelInput);
+
+            // enableScope(Scope.Graph);
+            console.log("activeScopesRef.current in NewIsolatedNodeLabelInput:", activeScopesRef.current);
+            setTimeout(() => {
+                console.log(
+                    "activeScopesRef.current in NewIsolatedNodeLabelInput setTimeout:",
+                    activeScopesRef.current,
+                );
+                if (activeScopesRef.current.length === 0) {
+                    enableScope(Scope.Graph);
+                }
+            }, 0);
         };
     }, [enableScope, disableScope]);
 

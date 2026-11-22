@@ -1,7 +1,5 @@
 export enum Scope {
-    Graph = "Graph",
-    NewConnectedNodeLabelInput = "NewConnectedNodeLabelInput",
-    NewIsolatedNodeLabelInput = "NewIsolatedNodeLabelInput",
+    AppQuitAlertDialog = "AppQuitAlertDialog",
 
     LeftSidebar = "LeftSidebar",
     NewGraphNameInput = "NewGraphNameInput",
@@ -11,5 +9,8 @@ export enum Scope {
 
     SearchBar = "SearchBar",
 
-    AppQuitAlertDialog = "AppQuitAlertDialog",
+    NewConnectedNodeLabelInput = "NewConnectedNodeLabelInput",
+    NewIsolatedNodeLabelInput = "NewIsolatedNodeLabelInput",
+
+    Graph = "Graph",
 }

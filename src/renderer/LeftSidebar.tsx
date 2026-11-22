@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useEffectEvent, RefObject } from "react";
 import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
@@ -10,17 +10,17 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    useSidebar,
 } from "@/components/ui/sidebar";
 import { useShallow } from "zustand/react/shallow";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
 import { Key } from "@/types/key.ts";
 import { Scope } from "@/types/scope.ts";
+import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -35,7 +35,14 @@ type GraphOnSidebar = {
     isFocused: boolean;
 };
 
-export function LeftSidebar() {
+type LeftSidebarProps = {
+    sidebarTriggerButtonRef: RefObject<HTMLButtonElement | null>;
+    handleSidebarOpen: (open: boolean) => void;
+};
+
+export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: LeftSidebarProps) {
+    const clickTargetRef = useRef<HTMLDivElement>(null);
+
     const [isEditingNewGraphTitle, setEditingNewGraphTitle] = useState<boolean>(false);
     const addGraphButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -62,28 +69,31 @@ export function LeftSidebar() {
     }
 
     // --------------------------------------------------------------------------------------------------
-    const { open, setOpen } = useSidebar();
-    const { enableScope, disableScope } = useHotkeysContext();
 
-    useEffect(() => {
-        // FIXME: This is problematic!!!!
-        // 1. User might want to work on graph when LeftSidebar is still ON. Colliding keys: Enter, Delete
-        // 2. When LeftSidebar is still ON and user created new node by mouse clicks,
-        // it enters Scope.NewConnectedNodeLabelInput and Scope.NewIsolatedNodeLabelInput,
-        // then when user hits Enter, Scope.NewXXXNodeLabelInput becomes Scope.Graph
+    // useEffect(() => {
+    //     // FIXME: This is problematic!!!!
+    //     // 1. User might want to work on graph when LeftSidebar is still ON. Colliding keys: Enter, Delete
+    //     // 2. When LeftSidebar is still ON and user created new node by mouse clicks,
+    //     // it enters Scope.NewConnectedNodeLabelInput and Scope.NewIsolatedNodeLabelInput,
+    //     // then when user hits Enter, Scope.NewXXXNodeLabelInput becomes Scope.Graph
 
-        if (open) {
-            enableScope(Scope.LeftSidebar);
-            disableScope(Scope.Graph);
-        } else {
-            enableScope(Scope.Graph);
-            disableScope(Scope.LeftSidebar);
-        }
-    }, [open, disableScope, enableScope]);
+    //     if (open) {
+    //         enableScope(Scope.LeftSidebar);
+    //         disableScope(Scope.Graph);
+    //     } else {
+    //         // FIXME: handle case where user's click on outside components should enter another Scope instead
+    //         // The scope you enable should depend on what your actions lead to
+    //         // FIXME: do the same for other components with similar mechanism (has a handleClicksOutsideComponent function)
+    //         enableScope(Scope.Graph);
+    //         disableScope(Scope.LeftSidebar);
+    //     }
+    // }, [open, disableScope, enableScope]);
 
     // --------------------------------------------------------------------------------------------------
     function handlePressCtrlN() {
-        setOpen(true); // if user pressed Ctrl + N while LeftSidebar is collapsed, open LeftSidebar to allow user create the graph title
+        // if user pressed Ctrl + N while LeftSidebar is collapsed, open LeftSidebar to allow user create the graph title
+        handleSidebarOpen(true);
+
         setEditingNewGraphTitle(true);
     }
     useHotkeys("ctrl+n", handlePressCtrlN);
@@ -177,10 +187,30 @@ export function LeftSidebar() {
     useHotkeys(Key.Delete, handlePressDelete, { scopes: Scope.LeftSidebar });
 
     // TODO: after user focused graph, user can hit Enter key to select graph (isActive === true)
+    // --------------------------------------------------------------------------------------------------
+    const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
+        if (clickTargetRef.current === null) {
+            return;
+        }
+        if (sidebarTriggerButtonRef.current === null) {
+            return;
+        }
+
+        if (clickedOutsideDOMElements(e, clickTargetRef.current, sidebarTriggerButtonRef.current)) {
+            handleSidebarOpen(false);
+        }
+    });
+    useEffect(() => {
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        document.addEventListener("click", handleClicksOutsideComponent, options);
+
+        return () => controller.abort();
+    }, []);
 
     return (
         <>
-            <Sidebar collapsible="offcanvas" className="border-r">
+            <Sidebar ref={clickTargetRef} collapsible="offcanvas" className="border-r">
                 {/* Workspace header */}
                 <SidebarHeader>
                     <SidebarMenu>

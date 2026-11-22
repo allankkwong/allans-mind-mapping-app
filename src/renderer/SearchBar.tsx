@@ -55,10 +55,7 @@ export function SearchBar({ setSearching }: SearchBarProps) {
         };
     }, [enableScope, disableScope]);
 
-    function handlePressEscapeKey() {
-        setSearching(false);
-    }
-    useHotkeys(Key.Escape, handlePressEscapeKey, { scopes: Scope.SearchBar, enableOnFormTags: ["input"] });
+    useHotkeys(Key.Escape, () => setSearching(false), { scopes: Scope.SearchBar, enableOnFormTags: ["input"] });
 
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {
