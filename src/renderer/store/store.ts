@@ -44,7 +44,7 @@ export type PlanningAppState = {
     createNewGraph: (title: string) => void;
     deleteGraph: (graphId: string) => void;
     getGraphTitleById: (graphId: string) => string;
-    renameGraph: (graphId: string, newName: string) => void;
+    renameGraph: (graphId: string, newTitle: string) => void;
     switchGraph: (newActiveGraphId: string) => void;
     getNewGraphCacheWithUpdatedActiveGraphData: (graphData: GraphData) => Map<string, GraphData>;
     initializeGraphData: (nodes: WorkItemNode[], edges: WorkItemEdge[]) => void;
@@ -225,16 +225,19 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
 
             return graph.title;
         },
-        renameGraph(graphId: string, newName: string): void {
+        renameGraph(graphId: string, newTitle: string): void {
             set((state) => ({
-                graphs: state.graphs.map((currentGraph) =>
-                    currentGraph.id === graphId
-                        ? {
-                              ...currentGraph,
-                              name: newName,
-                          }
-                        : currentGraph,
-                ),
+                graphs: state.graphs.map((currentGraph) => {
+                    if (currentGraph.id === graphId) {
+                        return {
+                            ...currentGraph,
+                            title: newTitle,
+                            hasUnsavedChanges: true,
+                        };
+                    } else {
+                        return currentGraph;
+                    }
+                }),
             }));
         },
         switchGraph(newActiveGraphId: string): void {
@@ -407,8 +410,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             set({
                 nodes: newNodes,
                 edges: state.edges,
-                undoStack: state.undoStack.slice(0, -1), // push the command to the undoStack
-                redoStack: [...state.redoStack, command], // wipes out redoStack after user performs a new action
+                undoStack: [...state.undoStack, command],
+                redoStack: state.redoStack.slice(0, -1),
             });
         },
         /**
