@@ -60,18 +60,6 @@ export function WorkItemContextMenu({
         }
     }
 
-    // const duplicateNode = useCallback(() => {
-    //     const originalNode = getNode(id);
-
-    //     const newNode: WorkItemNode = {
-    //         id: "1000", // TODO: update to something always unique
-    //         data: { label: originalNode.data.label, currentStatus: CurrentStatus.UNRESOLVED },
-    //         position: { x: 0, y: 0 },
-    //     };
-
-    //     updateLayout([...nodes, newNode], edges);
-    // }, [id, getNode]);
-
     function handleDeleteNode(rightClickedNode: WorkItemNode | null): void {
         if (rightClickedNode === null) {
             throw new Error("ERROR: handleDeleteNode() should not be executed when rightClickedNode is null");

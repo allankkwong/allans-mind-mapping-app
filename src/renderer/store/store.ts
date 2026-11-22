@@ -196,12 +196,25 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         },
         deleteGraph(graphId: string): void {
             const state = get();
-            const nextGraphCache = new Map<string, GraphData>(state.graphCache);
-            nextGraphCache.delete(graphId);
 
+            if (state.activeGraphId === graphId) {
+                // if user deleted the current activeGraphId, we need to update graph cache with the most updated data
+                const nextGraphCache = new Map<string, GraphData>(state.graphCache);
+                nextGraphCache.set(state.activeGraphId, {
+                    nodes: state.nodes,
+                    edges: state.edges,
+                    undoStack: state.undoStack,
+                    redoStack: state.redoStack,
+                });
+
+                set((state) => ({
+                    activeGraphId: null,
+                    graphs: state.graphs.filter((graph) => graph.id !== graphId),
+                    graphCache: nextGraphCache,
+                }));
+            }
             set((state) => ({
                 graphs: state.graphs.filter((graph) => graph.id !== graphId),
-                graphCache: nextGraphCache,
             }));
         },
         getGraphTitleById(graphId: string): string {

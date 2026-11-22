@@ -62,31 +62,16 @@ export function LeftSidebar() {
     }
 
     // --------------------------------------------------------------------------------------------------
-    function handlePressF2() {
-        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-        if (activeGraph === undefined) {
-            throw new Error("ERROR in LeftSidebar.tsx: activeGraph === undefined when handlePressF2() is called.");
-        }
-        setRenamingExistingGraphId(activeGraph.id);
-        isCreatedByMouseClickRef.current = false;
-    }
-    useHotkeys(Key.F2, handlePressF2, { scopes: Scope.LeftSidebar });
-
-    // --------------------------------------------------------------------------------------------------
-    function handlePressDelete() {
-        const activeGraph = graphs.find((graph) => graph.id === activeGraphId);
-        if (activeGraph === undefined) {
-            throw new Error("ERROR in LeftSidebar.tsx: activeGraph === undefined when handlePressDelete() is called.");
-        }
-        usePlanningAppStore.getState().deleteGraph(activeGraph.id);
-    }
-    useHotkeys(Key.Delete, handlePressDelete, { scopes: Scope.LeftSidebar });
-
-    // --------------------------------------------------------------------------------------------------
     const { open, setOpen } = useSidebar();
     const { enableScope, disableScope } = useHotkeysContext();
 
     useEffect(() => {
+        // FIXME: This is problematic!!!!
+        // 1. User might want to work on graph when LeftSidebar is still ON. Colliding keys: Enter, Delete
+        // 2. When LeftSidebar is still ON and user created new node by mouse clicks,
+        // it enters Scope.NewConnectedNodeLabelInput and Scope.NewIsolatedNodeLabelInput,
+        // then when user hits Enter, Scope.NewXXXNodeLabelInput becomes Scope.Graph
+
         if (open) {
             enableScope(Scope.LeftSidebar);
             disableScope(Scope.Graph);
@@ -148,6 +133,50 @@ export function LeftSidebar() {
         setGraphsOnSidebarMap(newMap);
     }
     useHotkeys([Key.ArrowUp, Key.ArrowDown].join(", "), handlePressArrowKeys, { scopes: Scope.LeftSidebar });
+
+    // --------------------------------------------------------------------------------------------------
+    function handlePressF2() {
+        if (indexRef.current === -1) {
+            return;
+        }
+        const currentlyFocusedGraph = graphsOnSidebarMap.get(graphs[indexRef.current].id);
+
+        if (currentlyFocusedGraph === undefined) {
+            throw new Error(
+                "ERROR in LeftSidebar.tsx: currentlyFocusedGraph === undefined when handlePressF2() is called.",
+            );
+        }
+        setRenamingExistingGraphId(currentlyFocusedGraph.id);
+        isCreatedByMouseClickRef.current = false;
+    }
+    useHotkeys(Key.F2, handlePressF2, { scopes: Scope.LeftSidebar });
+
+    // --------------------------------------------------------------------------------------------------
+    function handlePressDelete() {
+        // FIXME: This is problematic. User might want to work on graph when LeftSidebar is still ON
+
+        if (indexRef.current === -1) {
+            return;
+        }
+
+        const currentlyFocusedGraph = graphsOnSidebarMap.get(graphs[indexRef.current].id);
+        if (currentlyFocusedGraph === undefined) {
+            throw new Error(
+                "ERROR in LeftSidebar.tsx: currentlyFocusedGraph === undefined when handlePressDelete() is called.",
+            );
+        }
+
+        // TODO: the lines below are the same for both pressing Delete Key AND hitting Delete in context menu. After completed, put it in a function instead of copy and paste to there
+
+        // TODO: show dialog to ask user if he wants to keep a copy
+        // TODO: if user wants to keep a copy
+        // TODO: if user doesn't want to keep a copy
+        usePlanningAppStore.getState().deleteGraph(currentlyFocusedGraph.id);
+        // TODO: we also need to save data to database
+    }
+    useHotkeys(Key.Delete, handlePressDelete, { scopes: Scope.LeftSidebar });
+
+    // TODO: after user focused graph, user can hit Enter key to select graph (isActive === true)
 
     return (
         <>
@@ -213,8 +242,6 @@ export function LeftSidebar() {
                                                     if (graphOnMap === undefined) {
                                                         return;
                                                     }
-                                                    console.log("graphOnMap:", graphOnMap);
-                                                    console.log("isFocused:", graphOnMap.isFocused);
                                                     buttonElement.toggleAttribute("data-active", graphOnMap.isFocused);
                                                 }}
                                             >

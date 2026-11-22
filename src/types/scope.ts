@@ -10,4 +10,6 @@ export enum Scope {
     SettingsDrawer = "SettingsDrawer",
 
     SearchBar = "SearchBar",
+
+    AppQuitAlertDialog = "AppQuitAlertDialog",
 }

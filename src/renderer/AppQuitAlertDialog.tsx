@@ -12,6 +12,8 @@ import {
 import type { SavedGraphData } from "@/types/savedDataPayload.ts";
 import { usePlanningAppStore } from "./store/store.ts";
 import { useSaveDataContext } from "./saveDataContext.ts";
+import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { Scope } from "@/types/scope.ts";
 
 type AppQuitAlertDialogProps = {
     isOpen: boolean;
@@ -69,11 +71,33 @@ export function AppQuitAlertDialog({ isOpen, setAppQuitAlertDialogOpen }: AppQui
         }
     }
 
+    // FIXME: keyboard shortcuts don't work!!!
+    useHotkeys("s", handleClickSaveBtn, { scopes: Scope.AppQuitAlertDialog });
+
+    useHotkeys("c", () => setAppQuitAlertDialogOpen(false), { scopes: Scope.AppQuitAlertDialog });
+
     function handleDontSaveBtn() {
         window.electronAPI.quitApp();
     }
+    useHotkeys("d", handleDontSaveBtn, { scopes: Scope.AppQuitAlertDialog });
+
+    // --------------------------------------------------------------------------------------------------
+    const { disableScope, enableScope } = useHotkeysContext();
+    function handleOpenChange(open: boolean) {
+        setAppQuitAlertDialogOpen(open);
+        if (open) {
+            // FIXME: Not sure which to disable: LeftSidebar vs. Graph.
+            disableScope(Scope.LeftSidebar);
+            enableScope(Scope.AppQuitAlertDialog);
+        } else {
+            disableScope(Scope.AppQuitAlertDialog);
+            enableScope(Scope.LeftSidebar);
+        }
+    }
+
+    // FIXME: There is a space after underline span. WHY???
     return (
-        <AlertDialog open={isOpen} onOpenChange={setAppQuitAlertDialogOpen}>
+        <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
             <AlertDialogContent initialFocus={false}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Save changes to ALL your graphs before closing?</AlertDialogTitle>
@@ -84,10 +108,14 @@ export function AppQuitAlertDialog({ isOpen, setAppQuitAlertDialogOpen }: AppQui
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogAction onClick={handleDontSaveBtn} variant="destructive">
-                        Don't Save
+                        <span className="underline">D</span>on't Save
                     </AlertDialogAction>
-                    <AlertDialogCancel variant="outline">Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleClickSaveBtn}>Save all graphs</AlertDialogAction>
+                    <AlertDialogCancel variant="outline">
+                        <span className="underline">C</span>ancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction onClick={handleClickSaveBtn}>
+                        <span className="underline">S</span>ave all graphs
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

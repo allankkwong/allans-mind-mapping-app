@@ -52,6 +52,9 @@ export function SettingsDrawer() {
 
     const { enableScope, disableScope } = useHotkeysContext();
     function handleOpenChange(open: boolean) {
+        // FIXME: when button is on focus and user hits Enter key to open SearchBar, if exactly one node is SELECTED,
+        // then that node's WorkItemDialog will open as well
+
         setSettingsDrawerOpen(open);
 
         if (open) {

@@ -11,7 +11,6 @@ function selector(state: PlanningAppState) {
     };
 }
 
-// TODO: Create enum for different types of nodes for React Flow
 export function TempIsolatedNode({ id }: NodeProps) {
     const { settings } = usePlanningAppStore(useShallow(selector));
 
