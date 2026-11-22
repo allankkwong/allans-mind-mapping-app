@@ -75,7 +75,6 @@ export function AppQuitAlertDialog() {
         }
     }
 
-    // FIXME: keyboard shortcuts don't work!!!
     useHotkeys("s", handleClickSaveBtn, { scopes: Scope.AppQuitAlertDialog });
 
     useHotkeys("c", () => handleOpenChange(false), { scopes: Scope.AppQuitAlertDialog });
@@ -92,7 +91,6 @@ export function AppQuitAlertDialog() {
         });
     }
 
-    // FIXME: There is a space after underline span. WHY???
     return (
         <AlertDialog open={isAppQuitAlertDialogOpen} onOpenChange={handleOpenChange}>
             <AlertDialogContent initialFocus={false}>
@@ -104,13 +102,13 @@ export function AppQuitAlertDialog() {
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogAction onClick={handleDontSaveBtn} variant="destructive">
+                    <AlertDialogAction onClick={handleDontSaveBtn} variant="destructive" className="gap-0">
                         <span className="underline">D</span>on't Save
                     </AlertDialogAction>
-                    <AlertDialogCancel variant="outline">
+                    <AlertDialogCancel variant="outline" className="gap-0">
                         <span className="underline">C</span>ancel
                     </AlertDialogCancel>
-                    <AlertDialogAction onClick={handleClickSaveBtn}>
+                    <AlertDialogAction onClick={handleClickSaveBtn} className="gap-0">
                         <span className="underline">S</span>ave all graphs
                     </AlertDialogAction>
                 </AlertDialogFooter>

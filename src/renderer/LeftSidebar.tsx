@@ -148,8 +148,6 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
 
     // --------------------------------------------------------------------------------------------------
     function handlePressDelete() {
-        // FIXME: This is problematic. User might want to work on graph when LeftSidebar is still ON
-
         if (indexRef.current === -1) {
             return;
         }
