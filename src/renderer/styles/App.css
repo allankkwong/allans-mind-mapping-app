@@ -1,8 +1,4 @@
-@import url("@xyflow/react/dist/style.css");
-/* we put the theme css at the end to override some of the default css variables and styles */
-@import url("./xy-theme.css");
-
-body {
+*/ body {
     margin: 0;
 }
 
