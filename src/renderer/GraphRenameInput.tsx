@@ -20,9 +20,14 @@ function selector(state: PlanningAppState) {
 type GraphRenameInputProps = {
     renamingExistingGraphId: string;
     isCreatedByMouseClickRef: RefObject<boolean | null>;
+    setSelectedGraphId: (value: React.SetStateAction<string | null>) => void;
 };
 
-export function GraphRenameInput({ renamingExistingGraphId, isCreatedByMouseClickRef }: GraphRenameInputProps) {
+export function GraphRenameInput({
+    renamingExistingGraphId,
+    isCreatedByMouseClickRef,
+    setSelectedGraphId,
+}: GraphRenameInputProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
     const clickTargetRef = useRef<HTMLDivElement | null>(null);
     const isFirstClick = useRef<boolean>(true);
@@ -56,9 +61,9 @@ export function GraphRenameInput({ renamingExistingGraphId, isCreatedByMouseClic
         },
         onSubmit: ({ value }) => {
             usePlanningAppStore.getState().renameGraph(renamingExistingGraphId, value.title.trim());
-            usePlanningAppStore.setState({
-                renamingExistingGraphId: null,
-            });
+
+            usePlanningAppStore.setState({ renamingExistingGraphId: null });
+            setSelectedGraphId(null);
         },
     });
 
@@ -79,9 +84,9 @@ export function GraphRenameInput({ renamingExistingGraphId, isCreatedByMouseClic
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current)) {
             if (form.getFieldValue("title").length === 0) {
-                usePlanningAppStore.setState({
-                    renamingExistingGraphId: null,
-                });
+                // abort task if <input> field is empty
+                usePlanningAppStore.setState({ renamingExistingGraphId: null });
+                setSelectedGraphId(null);
             } else {
                 form.handleSubmit();
             }
@@ -108,17 +113,10 @@ export function GraphRenameInput({ renamingExistingGraphId, isCreatedByMouseClic
         };
     }, [enableScope, disableScope]);
 
-    useHotkeys(
-        Key.Escape,
-        () =>
-            usePlanningAppStore.setState({
-                renamingExistingGraphId: null,
-            }),
-        {
-            scopes: Scope.GraphRenameInput,
-            enableOnFormTags: ["input"],
-        },
-    );
+    useHotkeys(Key.Escape, () => usePlanningAppStore.setState({ renamingExistingGraphId: null }), {
+        scopes: Scope.GraphRenameInput,
+        enableOnFormTags: ["input"],
+    });
 
     return (
         <form

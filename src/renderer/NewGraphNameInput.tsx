@@ -55,9 +55,7 @@ export function NewGraphNameInput({ addGraphButtonRef }: GraphRenameInputProps) 
             // - else:
             // 	- check whether two graphs have the same name. If so, tell user to rename again
             usePlanningAppStore.getState().createNewGraph(value.title.trim());
-            usePlanningAppStore.setState({
-                isEditingNewGraphTitle: false,
-            });
+            usePlanningAppStore.setState({ isEditingNewGraphTitle: false });
         },
     });
 
@@ -69,9 +67,7 @@ export function NewGraphNameInput({ addGraphButtonRef }: GraphRenameInputProps) 
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current, addGraphButtonRef.current)) {
             if (form.getFieldValue("title").length === 0) {
-                usePlanningAppStore.setState({
-                    isEditingNewGraphTitle: false,
-                });
+                usePlanningAppStore.setState({ isEditingNewGraphTitle: false });
             } else {
                 form.handleSubmit();
             }

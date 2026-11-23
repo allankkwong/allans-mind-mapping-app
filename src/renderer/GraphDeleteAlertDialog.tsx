@@ -13,6 +13,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { Scope } from "@/types/scope.ts";
+import { RefObject } from "react";
 
 function selector(state: PlanningAppState) {
     return {
@@ -21,18 +22,32 @@ function selector(state: PlanningAppState) {
 }
 
 type GraphDeleteAlertDialogProps = {
-    graphId: string | null;
-    handleDeleteGraph: (rightClickedGraphId: string | null) => void;
+    selectedGraphId: string | null;
+    setSelectedGraphId: (value: React.SetStateAction<string | null>) => void;
+    indexRef: RefObject<number>;
 };
 
-export function GraphDeleteAlertDialog({ graphId, handleDeleteGraph }: GraphDeleteAlertDialogProps) {
+export function GraphDeleteAlertDialog({ selectedGraphId, setSelectedGraphId, indexRef }: GraphDeleteAlertDialogProps) {
     const { isGraphDeleteAlertDialogOpen } = usePlanningAppStore(useShallow(selector));
+
+    function handleDeleteGraph(): void {
+        if (selectedGraphId === null) {
+            return;
+        }
+
+        usePlanningAppStore.getState().deleteGraph(selectedGraphId);
+        handleOpenChange(false);
+    }
 
     function handleOpenChange(open: boolean): void {
         usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: open });
+        if (!open) {
+            setSelectedGraphId(null);
+            indexRef.current = -1;
+        }
     }
 
-    useHotkeys("d", () => handleDeleteGraph(graphId), { scopes: Scope.GraphDeleteAlertDialog });
+    useHotkeys("d", handleDeleteGraph, { scopes: Scope.GraphDeleteAlertDialog });
     useHotkeys("c", () => handleOpenChange(false), { scopes: Scope.GraphDeleteAlertDialog });
 
     return (
@@ -43,11 +58,7 @@ export function GraphDeleteAlertDialog({ graphId, handleDeleteGraph }: GraphDele
                     <AlertDialogDescription>Deleted graphs cannot be recovered.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogAction
-                        onClick={() => handleDeleteGraph(graphId)}
-                        variant="destructive"
-                        className="gap-0"
-                    >
+                    <AlertDialogAction onClick={handleDeleteGraph} variant="destructive" className="gap-0">
                         <span className="underline">D</span>elete
                     </AlertDialogAction>
                     <AlertDialogCancel variant="outline" className="gap-0">

@@ -67,6 +67,30 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         setContextMenuOpen(true);
         setSelectedGraphId(graphId);
         setEvent(e);
+
+        // update isFocused for each graph
+        const newMap = new Map<string, GraphOnSidebar>();
+        for (let i = 0; i < nonDeletedGraphs.length; i++) {
+            const graph = nonDeletedGraphs[i];
+
+            if (graph.id === graphId) {
+                newMap.set(graph.id, {
+                    id: graph.id,
+                    title: graph.title,
+                    isFocused: true,
+                });
+
+                indexRef.current = i;
+            } else {
+                newMap.set(graph.id, {
+                    id: graph.id,
+                    title: graph.title,
+                    isFocused: false,
+                });
+            }
+        }
+
+        setGraphsOnSidebarMap(newMap);
     }
 
     // --------------------------------------------------------------------------------------------------
@@ -107,7 +131,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
             indexRef.current++;
         }
 
-        // update graphsOnSidebarMap
+        // update isFocused for each graph
         const newMap = new Map<string, GraphOnSidebar>();
         for (const graph of nonDeletedGraphs) {
             if (graph.id === nonDeletedGraphs[indexRef.current].id) {
@@ -133,7 +157,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
     function handleClickSidebarMenuButton(graphId: string): void {
         usePlanningAppStore.getState().switchGraph(graphId);
 
-        // update graphsOnSidebarMap
+        // update isFocused for each graph
         const newMap = new Map<string, GraphOnSidebar>();
         for (let i = 0; i < nonDeletedGraphs.length; i++) {
             const graph = nonDeletedGraphs[i];
@@ -177,7 +201,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
     useHotkeys(Key.F2, handlePressF2, { scopes: Scope.LeftSidebar });
 
     // --------------------------------------------------------------------------------------------------
-    function handlePressDelete() {
+    function handleClickDeleteButton() {
         if (indexRef.current === -1) {
             return;
         }
@@ -185,28 +209,15 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         const currentlyFocusedGraph = graphsOnSidebarMap.get(nonDeletedGraphs[indexRef.current].id);
         if (currentlyFocusedGraph === undefined) {
             throw new Error(
-                "ERROR in LeftSidebar.tsx: currentlyFocusedGraph === undefined when handlePressDelete() is called.",
+                "ERROR in LeftSidebar.tsx: currentlyFocusedGraph === undefined when handleClickDeleteButton() is called.",
             );
         }
 
-        // TODO: the lines below are the same for both pressing Delete Key AND hitting Delete in context menu. After completed, put it in a function instead of copy and paste to there
-        // TODO: show dialog to ask user if he REALLY wants to delete the graph
         usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: true });
         setSelectedGraphId(currentlyFocusedGraph.id);
     }
-    useHotkeys(Key.Delete, handlePressDelete, { scopes: Scope.LeftSidebar });
+    useHotkeys(Key.Delete, handleClickDeleteButton, { scopes: Scope.LeftSidebar });
 
-    function handleDeleteGraph(rightClickedGraphId: string | null): void {
-        console.log("rightClickedGraphId:", rightClickedGraphId);
-        if (rightClickedGraphId === null) {
-            return;
-        }
-
-        usePlanningAppStore.getState().deleteGraph(rightClickedGraphId);
-        usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: false });
-    }
-    // --------------------------------------------------------------------------------------------------
-    // TODO: after user focused graph, user can hit Enter key to select graph (isActive === true)
     // --------------------------------------------------------------------------------------------------
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {
@@ -228,6 +239,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         return () => controller.abort();
     }, []);
 
+    console.log("selectedGraphId:", selectedGraphId);
     return (
         <>
             <Sidebar ref={clickTargetRef} collapsible="offcanvas" className="border-r">
@@ -270,6 +282,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                                             <GraphRenameInput
                                                 renamingExistingGraphId={renamingExistingGraphId}
                                                 isCreatedByMouseClickRef={isCreatedByMouseClickRef}
+                                                setSelectedGraphId={setSelectedGraphId}
                                             />
                                         ) : (
                                             <SidebarMenuButton
@@ -312,15 +325,18 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
             </Sidebar>
             <GraphSidebarContextMenu
                 isContextMenuOpen={isContextMenuOpen}
-                rightClickedGraphId={selectedGraphId}
+                selectedGraphId={selectedGraphId}
                 event={event}
                 setContextMenuOpen={setContextMenuOpen}
-                setRightClickedGraphId={setSelectedGraphId}
                 setEvent={setEvent}
                 isCreatedByMouseClickRef={isCreatedByMouseClickRef}
-                handleDeleteGraph={handleDeleteGraph}
+                setSelectedGraphId={setSelectedGraphId}
             />
-            <GraphDeleteAlertDialog graphId={selectedGraphId} handleDeleteGraph={handleDeleteGraph} />
+            <GraphDeleteAlertDialog
+                selectedGraphId={selectedGraphId}
+                setSelectedGraphId={setSelectedGraphId}
+                indexRef={indexRef}
+            />
         </>
     );
 }

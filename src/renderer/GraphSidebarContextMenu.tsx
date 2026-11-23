@@ -9,27 +9,26 @@ import {
 
 import { usePlanningAppStore } from "./store/store.ts";
 import { adjustBaseUISideOffset } from "./utils/adjustBaseUISideOffset.ts";
+import { ContextMenuRootChangeEventDetails } from "@base-ui/react";
 
 type GraphSidebarContextMenuProps = {
     isContextMenuOpen: boolean;
-    rightClickedGraphId: string | null;
+    selectedGraphId: string | null;
     event: React.MouseEvent | null;
     setContextMenuOpen: (open: boolean) => void;
-    setRightClickedGraphId: (value: React.SetStateAction<string | null>) => void;
     setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
     isCreatedByMouseClickRef: RefObject<boolean | null>;
-    handleDeleteGraph: (rightClickedGraphId: string | null) => void;
+    setSelectedGraphId: (value: React.SetStateAction<string | null>) => void;
 };
 
 export function GraphSidebarContextMenu({
     isContextMenuOpen,
-    rightClickedGraphId,
+    selectedGraphId,
     event,
     setContextMenuOpen,
-    setRightClickedGraphId,
     setEvent,
     isCreatedByMouseClickRef,
-    handleDeleteGraph,
+    setSelectedGraphId,
 }: GraphSidebarContextMenuProps) {
     const [top, setTop] = useState<number | null>(null);
     const [left, setLeft] = useState<number | null>(null);
@@ -56,13 +55,25 @@ export function GraphSidebarContextMenu({
         }
     }
 
-    function handleOpenChange(open: boolean) {
+    function handleClickRenameButton() {
+        usePlanningAppStore.setState({ renamingExistingGraphId: selectedGraphId });
+        isCreatedByMouseClickRef.current = true;
+    }
+
+    function handleOpenChange(open: boolean, eventDetails: ContextMenuRootChangeEventDetails): void {
         setContextMenuOpen(open);
         if (!open) {
-            setRightClickedGraphId(null);
             setEvent(null);
             setTop(null);
             setLeft(null);
+            if (
+                eventDetails.reason === "outside-press" ||
+                eventDetails.reason === "focus-out" ||
+                eventDetails.reason === "escape-key" ||
+                eventDetails.reason === "list-navigation"
+            ) {
+                setSelectedGraphId(null);
+            }
         }
     }
 
@@ -77,16 +88,13 @@ export function GraphSidebarContextMenu({
                 }}
             >
                 <ContextMenuGroup>
-                    <ContextMenuItem
-                        onClick={() => {
-                            usePlanningAppStore.setState({ renamingExistingGraphId: rightClickedGraphId });
-                            isCreatedByMouseClickRef.current = true;
-                        }}
-                    >
+                    <ContextMenuItem onClick={handleClickRenameButton}>
                         Rename
                         <ContextMenuShortcut>F2</ContextMenuShortcut>
                     </ContextMenuItem>
-                    <ContextMenuItem onClick={() => handleDeleteGraph(rightClickedGraphId)}>
+                    <ContextMenuItem
+                        onClick={() => usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: true })}
+                    >
                         Delete
                         <ContextMenuShortcut>Del</ContextMenuShortcut>
                     </ContextMenuItem>
