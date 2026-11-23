@@ -59,10 +59,6 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
 
     const nonDeletedGraphs = graphs.filter((graph) => !graph.isDeleted);
 
-    function handleClickSwitchGraph(graphId: string): void {
-        usePlanningAppStore.getState().switchGraph(graphId);
-    }
-
     function handleRightClickGraphMenuItem(e: React.MouseEvent, graphId: string): void {
         // Prevent native context menu from showing
         e.preventDefault();
@@ -98,6 +94,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
 
     const indexRef = useRef<number>(-1);
     function handlePressArrowKeys(e: KeyboardEvent) {
+        // move indexRef.current by +1 or -1
         if (e.key === Key.ArrowUp) {
             if (indexRef.current === 0) {
                 return;
@@ -110,41 +107,71 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
             indexRef.current++;
         }
 
+        // update graphsOnSidebarMap
         const newMap = new Map<string, GraphOnSidebar>();
         for (const graph of nonDeletedGraphs) {
-            newMap.set(graph.id, {
-                id: graph.id,
-                title: graph.title,
-                isFocused: false,
-            });
+            if (graph.id === nonDeletedGraphs[indexRef.current].id) {
+                newMap.set(graph.id, {
+                    id: graph.id,
+                    title: graph.title,
+                    isFocused: true,
+                });
+            } else {
+                newMap.set(graph.id, {
+                    id: graph.id,
+                    title: graph.title,
+                    isFocused: false,
+                });
+            }
         }
 
-        const oldGraph = graphsOnSidebarMap.get(nonDeletedGraphs[indexRef.current].id) as GraphOnSidebar;
-        const newGraph: GraphOnSidebar = {
-            ...oldGraph,
-            isFocused: true,
-        };
-
-        newMap.set(nonDeletedGraphs[indexRef.current].id, newGraph);
         setGraphsOnSidebarMap(newMap);
     }
     useHotkeys([Key.ArrowUp, Key.ArrowDown].join(", "), handlePressArrowKeys, { scopes: Scope.LeftSidebar });
+
+    // --------------------------------------------------------------------------------------------------
+    function handleClickSidebarMenuButton(graphId: string): void {
+        usePlanningAppStore.getState().switchGraph(graphId);
+
+        // update graphsOnSidebarMap
+        const newMap = new Map<string, GraphOnSidebar>();
+        for (let i = 0; i < nonDeletedGraphs.length; i++) {
+            const graph = nonDeletedGraphs[i];
+
+            if (graph.id === graphId) {
+                newMap.set(graph.id, {
+                    id: graph.id,
+                    title: graph.title,
+                    isFocused: true,
+                });
+
+                indexRef.current = i;
+            } else {
+                newMap.set(graph.id, {
+                    id: graph.id,
+                    title: graph.title,
+                    isFocused: false,
+                });
+            }
+        }
+
+        setGraphsOnSidebarMap(newMap);
+    }
 
     // --------------------------------------------------------------------------------------------------
     function handlePressF2() {
         if (indexRef.current === -1) {
             return;
         }
-        const currentlyFocusedGraph = graphsOnSidebarMap.get(nonDeletedGraphs[indexRef.current].id);
 
+        const currentlyFocusedGraph = graphsOnSidebarMap.get(nonDeletedGraphs[indexRef.current].id);
         if (currentlyFocusedGraph === undefined) {
             throw new Error(
                 "ERROR in LeftSidebar.tsx: currentlyFocusedGraph === undefined when handlePressF2() is called.",
             );
         }
-        usePlanningAppStore.setState({
-            renamingExistingGraphId: currentlyFocusedGraph.id,
-        });
+
+        usePlanningAppStore.setState({ renamingExistingGraphId: currentlyFocusedGraph.id });
         isCreatedByMouseClickRef.current = false;
     }
     useHotkeys(Key.F2, handlePressF2, { scopes: Scope.LeftSidebar });
@@ -164,9 +191,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
 
         // TODO: the lines below are the same for both pressing Delete Key AND hitting Delete in context menu. After completed, put it in a function instead of copy and paste to there
         // TODO: show dialog to ask user if he REALLY wants to delete the graph
-        usePlanningAppStore.setState({
-            isGraphDeleteAlertDialogOpen: true,
-        });
+        usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: true });
         setSelectedGraphId(currentlyFocusedGraph.id);
     }
     useHotkeys(Key.Delete, handlePressDelete, { scopes: Scope.LeftSidebar });
@@ -180,7 +205,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         usePlanningAppStore.getState().deleteGraph(rightClickedGraphId);
         usePlanningAppStore.setState({ isGraphDeleteAlertDialogOpen: false });
     }
-
+    // --------------------------------------------------------------------------------------------------
     // TODO: after user focused graph, user can hit Enter key to select graph (isActive === true)
     // --------------------------------------------------------------------------------------------------
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
@@ -232,18 +257,13 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                         <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
                         <SidebarGroupAction
                             ref={addGraphButtonRef}
-                            onClick={() =>
-                                usePlanningAppStore.setState({
-                                    isEditingNewGraphTitle: true,
-                                })
-                            }
+                            onClick={() => usePlanningAppStore.setState({ isEditingNewGraphTitle: true })}
                         >
                             <Plus /> <span className="sr-only">Add Project</span>
                         </SidebarGroupAction>
                         <SidebarMenu>
                             {isEditingNewGraphTitle && <NewGraphNameInput addGraphButtonRef={addGraphButtonRef} />}
                             {nonDeletedGraphs.map((graph) => {
-                                // TODO: add functionality to allow user navigate through the list of tasks by arrow keys
                                 return (
                                     <SidebarMenuItem key={graph.id}>
                                         {renamingExistingGraphId === graph.id ? (
@@ -253,22 +273,31 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                                             />
                                         ) : (
                                             <SidebarMenuButton
-                                                onClick={() => handleClickSwitchGraph(graph.id)}
+                                                onClick={() => handleClickSidebarMenuButton(graph.id)}
                                                 onContextMenu={(e: React.MouseEvent) =>
                                                     handleRightClickGraphMenuItem(e, graph.id)
                                                 }
                                                 type="button"
                                                 isActive={graph.id === activeGraphId}
-                                                className="data-focused:bg-sidebar-accent data-focused:font-medium data-focused:text-sidebar-accent-foreground"
+                                                className="focus-visible:bg-sidebar-accent focus-visible:font-medium focus-visible:text-sidebar-accent-foreground focus-visible:ring-0 focus-visible:outline-none"
                                                 ref={(buttonElement: HTMLButtonElement | null) => {
                                                     if (buttonElement === null) {
                                                         return;
                                                     }
+
                                                     const graphOnMap = graphsOnSidebarMap.get(graph.id);
                                                     if (graphOnMap === undefined) {
                                                         return;
                                                     }
-                                                    buttonElement.toggleAttribute("data-active", graphOnMap.isFocused);
+
+                                                    // set data-focused and HTML element's default focus attribute
+                                                    buttonElement.toggleAttribute(
+                                                        "focus-visible",
+                                                        graphOnMap.isFocused,
+                                                    );
+                                                    if (graphOnMap.isFocused) {
+                                                        buttonElement.focus();
+                                                    }
                                                 }}
                                             >
                                                 <span>{graph.title}</span>

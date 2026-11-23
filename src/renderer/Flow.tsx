@@ -351,16 +351,11 @@ export function Flow({ graphId }: FlowProps) {
     });
 
     // --------------------------------------------------------------------------------------------------
-    function handlePressCtrlArrowUp() {
-        /**
-         * TODO: create new node with keyboard shortcut
-         * Different modes:
-         * 1. Create parent node
-         * 2. Create child node
-         * 3. Create sibling node
-         * 4. Create isolated node
-         */
-
+    /**
+     * Creates parent node of the currently selected node.
+     * Only works if exactly one node is selected. Otherwise a warning will be displayed to the user instead.
+     */
+    function handlePressCtrlArrowUp(): void {
         const nodes = usePlanningAppStore.getState().nodes;
         const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
         if (selectedNode === null) {
@@ -378,16 +373,11 @@ export function Flow({ graphId }: FlowProps) {
     }
     useHotkeys(`ctrl+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
 
+    /**
+     * Creates child node of the currently selected node.
+     * Only works if exactly one node is selected. Otherwise a warning will be displayed to the user instead.
+     */
     function handlePressCtrlArrowDown() {
-        /**
-         * TODO: create new node with keyboard shortcut
-         * Different modes:
-         * 1. Create parent node
-         * 2. Create child node
-         * 3. Create sibling node
-         * 4. Create isolated node
-         */
-
         const nodes = usePlanningAppStore.getState().nodes;
         const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
         if (selectedNode === null) {
@@ -405,6 +395,7 @@ export function Flow({ graphId }: FlowProps) {
     }
     useHotkeys(`ctrl+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
 
+    // --------------------------------------------------------------------------------------------------
     useEffect(() => {
         const controller = new AbortController();
         const options = { signal: controller.signal };
