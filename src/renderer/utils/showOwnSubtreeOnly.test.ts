@@ -20,7 +20,10 @@ test("showOwnSubtreeOnly([], [])", () => {
         exerciseId,
         createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
     );
-    const onDietNode: WorkItemNode = createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER));
+    const onDietNode: WorkItemNode = createWorkItemNode(
+        onDietId,
+        createNewDataObj("on diet", "", CurrentStatus.UNRESOLVED),
+    );
     const goToGymNode: WorkItemNode = createWorkItemNode(
         goToGymId,
         createNewDataObj("go to gym", "", CurrentStatus.UNRESOLVED),

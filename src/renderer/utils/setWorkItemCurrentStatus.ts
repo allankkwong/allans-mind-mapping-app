@@ -23,20 +23,12 @@ export function setWorkItemCurrentStatus(
     addAdjacentNodesToDataObj(nodes, edges);
 
     switch (newState) {
-        case CurrentStatus.UNRESOLVED || CurrentStatus.LATER: {
+        case CurrentStatus.UNRESOLVED: {
             setAllAncestorsToUnresolved(clickedNode, CurrentStatus.UNRESOLVED);
             break;
         }
         case CurrentStatus.RESOLVED: {
             setAncestorsToResolved(clickedNode);
-            break;
-        }
-        case CurrentStatus.LATER: {
-            /**
-             * check if currentNode is a child node or not
-             * set all of its ancestors to "unresolved"
-             */
-            setAllAncestorsToUnresolved(clickedNode, CurrentStatus.LATER);
             break;
         }
         default: {

@@ -67,7 +67,7 @@ export function AppQuitAlertDialog() {
 
         try {
             await mutateAsync({
-                graphData: graphDataObjs,
+                savedGraphData: graphDataObjs,
                 newSettingsObj: state.settings,
             });
             state.setAllUnsavedChangesStatusToFalse();

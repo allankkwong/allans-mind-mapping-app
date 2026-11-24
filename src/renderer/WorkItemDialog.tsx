@@ -15,7 +15,7 @@ import { CurrentStatus } from "@/types/currentStatus.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
 import { Scope } from "@/types/scope.ts";
 
-const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED, CurrentStatus.LATER];
+const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED];
 
 type WorkItemDialogProps = {
     isDialogOpen: boolean;

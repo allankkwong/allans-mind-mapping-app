@@ -52,7 +52,10 @@ test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode], [])"
         createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
     );
 
-    const onDietNode: WorkItemNode = createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER));
+    const onDietNode: WorkItemNode = createWorkItemNode(
+        onDietId,
+        createNewDataObj("on diet", "", CurrentStatus.UNRESOLVED),
+    );
 
     const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode];
 
@@ -137,7 +140,10 @@ test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode], [los
         createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
     );
 
-    const onDietNode: WorkItemNode = createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER));
+    const onDietNode: WorkItemNode = createWorkItemNode(
+        onDietId,
+        createNewDataObj("on diet", "", CurrentStatus.UNRESOLVED),
+    );
 
     const nodes: WorkItemNode[] = [loseWeightNode, exerciseNode, onDietNode];
 
@@ -188,7 +194,10 @@ test("addAdjacentNodesToDataObj([loseWeightNode, exerciseNode, onDietNode, goToG
         exerciseId,
         createNewDataObj("exercise", "", CurrentStatus.RESOLVED),
     );
-    const onDietNode: WorkItemNode = createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER));
+    const onDietNode: WorkItemNode = createWorkItemNode(
+        onDietId,
+        createNewDataObj("on diet", "", CurrentStatus.UNRESOLVED),
+    );
     const goToGymNode: WorkItemNode = createWorkItemNode(
         goToGymId,
         createNewDataObj("go to gym", "", CurrentStatus.UNRESOLVED),

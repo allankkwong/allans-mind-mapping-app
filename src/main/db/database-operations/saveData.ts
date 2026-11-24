@@ -24,7 +24,7 @@ import { executeSql } from "./executeSql.ts";
  * @returns true if the SQL transaction is successful, false otherwise
  */
 export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPayload): Promise<boolean> {
-    const { graphData, newSettingsObj } = payload;
+    const { savedGraphData: graphData, newSettingsObj } = payload;
 
     // TODO: validate data from renderer process
 

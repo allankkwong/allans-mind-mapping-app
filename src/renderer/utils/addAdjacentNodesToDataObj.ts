@@ -45,8 +45,8 @@ export function addAdjacentNodesToDataObj(nodes: WorkItemNode[], edges: WorkItem
 }
 
 /**
- * This function can only be called when the user set a node's current state to UNRESOLVED or LATER
- * 1. Set the node the user manually set to UNRESOLVED / LATER, depending on the user's decision
+ * This function can only be called when the user set a node's current state to UNRESOLVED
+ * 1. Set the node the user manually set to UNRESOLVED, depending on the user's decision
  * 2. Set all of its ancestors to UNRESOLVED
  *
  * @param node the node which the user manually set to RESOLVED
@@ -59,8 +59,6 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCu
         // Visit operation for currentNode
         // Set itself to UNRESOLVED
 
-        // Note: For the case where the user manually set the node to LATER, I still need to set it to UNRESOLVED first
-        // so that the recursion works.
         currentNode.data.currentStatus = CurrentStatus.UNRESOLVED;
 
         for (const parent of currentNode.data.parents) {
@@ -70,12 +68,6 @@ export function setAllAncestorsToUnresolved(node: WorkItemNode, clickedNodeNewCu
         }
     }
     dfsHelper(node);
-
-    if (clickedNodeNewCurrentState === CurrentStatus.LATER) {
-        // After the recursion is over, if the user manually set the node to LATER,
-        // I need to manually set it back to LATER
-        node.data.currentStatus = CurrentStatus.LATER;
-    }
 }
 
 /**
@@ -130,7 +122,7 @@ nodes [
   },
   {
     id: '3',
-    data: { label: 'on diet', currentState: 'LATER' },
+    data: { label: 'on diet', currentState: 'UNRESOLVED' },
     position: { x: 0, y: 0 }
   }
 ] */

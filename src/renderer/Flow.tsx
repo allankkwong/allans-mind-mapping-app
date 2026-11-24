@@ -89,7 +89,7 @@ export function Flow({ graphId }: FlowProps) {
         // send the current state to the main process for saving to the database
         try {
             await mutateAsync({
-                graphData: [
+                savedGraphData: [
                     { graphId: graphId, newGraphTitle: graphTitle, newNodes: nodes, newEdges: edges, isDeleted: false },
                 ],
                 newSettingsObj: state.settings,

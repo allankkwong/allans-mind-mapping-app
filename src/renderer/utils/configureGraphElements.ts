@@ -99,9 +99,6 @@ export function setNodesBackgroundColor(nodes: WorkItemNode[], isApplyColor: boo
                 case CurrentStatus.RESOLVED:
                     newNode.style.backgroundColor = "#10b981";
                     break;
-                case CurrentStatus.LATER:
-                    newNode.style.backgroundColor = "red";
-                    break;
             }
         } else {
             newNode = { ...node };

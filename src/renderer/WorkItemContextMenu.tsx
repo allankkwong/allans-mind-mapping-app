@@ -106,15 +106,6 @@ export function WorkItemContextMenu({
                 CurrentStatus.RESOLVED,
             );
     }
-    // function handleLaterButtonClick() {
-    //     setWorkItemCurrentStatus(
-    //         rightClickedNode,
-    //         CurrentStatus.LATER,
-    //         usePlanningAppStore.getState().nodes,
-    //         usePlanningAppStore.getState().edges,
-    //     );
-    //     updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
-    // }
 
     const [isHidden, setHidden] = useState<boolean>(false);
 
