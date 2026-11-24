@@ -4,7 +4,7 @@ import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/work
 import { sqlStatements } from "../db.ts";
 import { GraphSchema, type Graph, WorkItemSchemaDB, ParentChildRelationshipSchemaDB } from "@/types/schema.ts";
 import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
-import { updateLastSavedState } from "@/main/lastSavedState.ts";
+import { updateLastSavedGraphState } from "@/main/lastSavedState.ts";
 
 /**
  * This function does the following:
@@ -27,17 +27,15 @@ export async function getGraphData(_event: IpcMainInvokeEvent, graphId: string):
 
     // --------------------------------------------------------------------------------------------------
 
-    updateLastSavedState({
-        savedGraphData: [
-            {
-                graphId: graphId,
-                newGraphTitle: graph.title,
-                newNodes: nodes,
-                newEdges: edges,
-                isDeleted: false,
-            },
-        ],
-    });
+    updateLastSavedGraphState([
+        {
+            graphId: graphId,
+            newGraphTitle: graph.title,
+            newNodes: nodes,
+            newEdges: edges,
+            isDeleted: false,
+        },
+    ]);
 
     // TODO: Change return value to return a promise which rejects when something failed
     return {

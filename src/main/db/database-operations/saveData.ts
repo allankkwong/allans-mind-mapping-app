@@ -5,8 +5,9 @@ import {
     compareOldVsNewGraphState,
     compareOldVsNewAppState,
     type StateChange,
+    updateLastSavedAppState,
 } from "../../lastSavedState.ts";
-import { updateLastSavedState } from "@/main/lastSavedState.ts";
+import { updateLastSavedGraphState } from "@/main/lastSavedState.ts";
 import { db, sqlStatements } from "../db.ts";
 import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
 import { Setting } from "@/types/schema.ts";
@@ -24,11 +25,11 @@ import { executeSql } from "./executeSql.ts";
  * @returns true if the SQL transaction is successful, false otherwise
  */
 export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPayload): Promise<boolean> {
-    const { savedGraphData: graphData, newSettingsObj } = payload;
+    const { savedGraphData, newSettingsObj } = payload;
 
     // TODO: validate data from renderer process
 
-    for (const graph of graphData) {
+    for (const graph of savedGraphData) {
         const isNewGraph: boolean = !lastSavedGraphsMap.has(graph.graphId);
 
         // compare old vs. new
@@ -123,7 +124,8 @@ export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPay
         for (const setting of updatedSettings) {
             sqlStatements.upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
         }
-        updateLastSavedState(payload);
+        updateLastSavedGraphState(savedGraphData);
+        updateLastSavedAppState(newSettingsObj);
     } catch (e) {
         console.error("ERROR: Updating settings to database failed.\n", e);
         return false;

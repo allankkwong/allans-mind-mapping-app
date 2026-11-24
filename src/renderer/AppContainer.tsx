@@ -42,6 +42,7 @@ export function AppContainer() {
         usePlanningAppStore.setState({
             hasUnsavedAppLevelChanges: false,
             activeGraphId: null,
+            settings: data.settings,
             graphs: data.graphs.map((graph) => {
                 const newGraph: Partial<GraphMetadata> = graph;
                 newGraph.hasUnsavedChanges = false;

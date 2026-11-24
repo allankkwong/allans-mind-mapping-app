@@ -24,20 +24,14 @@ export let lastSavedSettingsObj: SettingsObj = {
     // will be overwritten after fetching user preferences from main process
     isApplyColor: false,
     isAutoLayout: false,
-    direction: Direction.BT,
+    direction: Direction.TB,
 };
 
 /**
  * This function updates lastSavedGraphsMap
- * @param payload payload object received from renderer process
+ * @param savedGraphData savedGraphData object from payload object received from renderer process
  */
-export function updateLastSavedState({
-    savedGraphData,
-    newSettingsObj,
-}: {
-    savedGraphData: SavedGraphData[];
-    newSettingsObj?: SettingsObj;
-}): void {
+export function updateLastSavedGraphState(savedGraphData: SavedGraphData[]): void {
     for (const { graphId, newGraphTitle, newNodes, newEdges, isDeleted } of savedGraphData) {
         let graph: GraphContent | undefined = lastSavedGraphsMap.get(graphId);
 
@@ -78,7 +72,13 @@ export function updateLastSavedState({
             }
         }
     }
+}
 
+/**
+ * This function updates lastSavedSettingsObj
+ * @param newSettingsObj newSettingsObj from payload object received from renderer process
+ */
+export function updateLastSavedAppState(newSettingsObj: SettingsObj): void {
     if (newSettingsObj !== undefined) {
         lastSavedSettingsObj = newSettingsObj;
     }
@@ -215,18 +215,27 @@ export function compareOldVsNewGraphState({
 }
 
 export function compareOldVsNewAppState(newSettingsObj: SettingsObj): Setting[] {
+    console.log("\n==========================================");
+    console.log("saving:");
+    console.log("newSettingsObj:", newSettingsObj);
     const updatedSettings: Setting[] = [];
 
     // --------------------------------------------------------------------------------------------------
     // Handle updated settings
+    console.log("Object.entries(newSettingsObj)", Object.entries(newSettingsObj));
     for (const [settingType, newSettingValue] of Object.entries(newSettingsObj)) {
-        if (Object.hasOwn(newSettingsObj, settingType)) {
-            if (newSettingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
-                updatedSettings.push({ key: settingType, value: newSettingValue });
-            }
-        } else {
+        console.log("---------------------------------");
+        console.log("settingType:", settingType);
+
+        if (!Object.hasOwn(lastSavedSettingsObj, settingType)) {
             throw new Error("Trying to access setting type that does not exist in lastSavedSettingsObj.");
         }
+        console.log("lastSavedSettingsObj[settingType]:", lastSavedSettingsObj[settingType as keyof SettingsObj]);
+        console.log("newSettingValue", newSettingValue);
+        if (lastSavedSettingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
+            updatedSettings.push({ key: settingType, value: newSettingValue });
+        }
     }
+    console.log("updatedSettings:", updatedSettings);
     return updatedSettings;
 }

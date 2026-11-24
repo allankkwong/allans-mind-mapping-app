@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import { sqlStatements } from "../db.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SettingsObj, Setting, Graph } from "@/types/schema.ts";
-import { updateLastSavedState } from "@/main/lastSavedState.ts";
+import { updateLastSavedAppState, updateLastSavedGraphState } from "@/main/lastSavedState.ts";
 import { Direction } from "@/types/direction.ts";
 import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
 import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
@@ -35,7 +35,7 @@ export function seedDatabase() {
         createWorkItemNode(loseWeightId, createNewDataObj("lose weight", "", CurrentStatus.UNRESOLVED)),
         createWorkItemNode(exerciseId, createNewDataObj("exercise", "", CurrentStatus.RESOLVED)),
         createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.UNRESOLVED)),
-        createWorkItemNode(goToGymId, createNewDataObj("go to gym", "", CurrentStatus.UNRESOLVED)),
+        createWorkItemNode(goToGymId, createNewDataObj("go to gym", "", CurrentStatus.RESOLVED)),
     ];
 
     try {
@@ -83,16 +83,14 @@ export function seedDatabase() {
         settingsObj[setting.key as keyof SettingsObj] = setting.value;
     }
 
-    updateLastSavedState({
-        savedGraphData: [
-            {
-                graphId: graphId1,
-                newGraphTitle: graphTitle1,
-                newNodes: nodes,
-                newEdges: edges,
-                isDeleted: false,
-            },
-        ],
-        newSettingsObj: settingsObj as SettingsObj,
-    });
+    updateLastSavedGraphState([
+        {
+            graphId: graphId1,
+            newGraphTitle: graphTitle1,
+            newNodes: nodes,
+            newEdges: edges,
+            isDeleted: false,
+        },
+    ]);
+    updateLastSavedAppState(settingsObj as SettingsObj);
 }

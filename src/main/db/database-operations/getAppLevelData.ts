@@ -1,13 +1,18 @@
 import { sqlStatements } from "../db.ts";
 import { GraphSchema, type Graph, type SettingsObj, SettingsSchemaDB } from "@/types/schema.ts";
 import { AppLevelData } from "@/types/appLevelData.ts";
+import { updateLastSavedAppState } from "@/main/lastSavedState.ts";
 
 export async function getAppLevelData(): Promise<AppLevelData> {
     const graphs = getAllGraphsFromDb();
     const settings = getSettingsFromDb();
 
+    console.log("getAppLevelData():", getAppLevelData);
     console.log("graphs:", graphs);
     console.log("settings:", settings);
+
+    updateLastSavedAppState(settings);
+
     return {
         graphs: graphs,
         settings: settings,
