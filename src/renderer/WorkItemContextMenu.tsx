@@ -6,13 +6,21 @@ import {
     ContextMenuItem,
     ContextMenuSeparator,
 } from "@/components/ui/context-menu";
+import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import type { WorkItemNode } from "../types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { addAdjacentNodesToDataObj, showOwnSubtreeOnly } from "./utils/addAdjacentNodesToDataObj.ts";
 import { configureGraphElements, setNodesBackgroundColor } from "@/renderer/utils/configureGraphElements.ts";
 import { adjustBaseUISideOffset } from "./utils/adjustBaseUISideOffset.ts";
+import { isLeafNode } from "./utils/isLeafNode.ts";
+
+function selector(state: PlanningAppState) {
+    return {
+        edges: state.edges,
+    };
+}
 
 type ContextMenuProps = {
     isNodeContextMenuOpen: boolean;
@@ -33,9 +41,12 @@ export function WorkItemContextMenu({
     setRightClickedNode,
     setEvent,
 }: ContextMenuProps) {
+    const { edges } = usePlanningAppStore(useShallow(selector));
+
     const [top, setTop] = useState<number | null>(null);
     const [left, setLeft] = useState<number | null>(null);
 
+    // --------------------------------------------------------------------------------------------------
     function handleRef(contextMenu: HTMLDivElement | null): void {
         if (!isNodeContextMenuOpen || !contextMenu || !event || !paneRef.current) {
             return;
@@ -60,6 +71,7 @@ export function WorkItemContextMenu({
         }
     }
 
+    // --------------------------------------------------------------------------------------------------
     function handleDeleteNode(rightClickedNode: WorkItemNode | null): void {
         if (rightClickedNode === null) {
             throw new Error("ERROR: handleDeleteNode() should not be executed when rightClickedNode is null");
@@ -67,23 +79,13 @@ export function WorkItemContextMenu({
         usePlanningAppStore.getState().deleteNode(rightClickedNode.id);
     }
 
-    // check if currentNode is a leaf node or not
-    // const currentNodeStatus = rightClickedNode.data.currentStatus;
-    // const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
-
     function handleUnresolvedButtonClick(rightClickedNode: WorkItemNode | null): void {
         if (rightClickedNode === null) {
             throw new Error(
                 "ERROR: handleUnresolvedButtonClick() should not be executed when rightClickedNode is null",
             );
         }
-        // setWorkItemCurrentStatus(
-        //     rightClickedNode,
-        //     CurrentStatus.UNRESOLVED,
-        //     usePlanningAppStore.getState().nodes,
-        //     usePlanningAppStore.getState().edges,
-        // );
-        // updateLayout(usePlanningAppStore.getState().nodes, usePlanningAppStore.getState().edges);
+
         usePlanningAppStore
             .getState()
             .updateNodeContent(
@@ -93,6 +95,7 @@ export function WorkItemContextMenu({
                 CurrentStatus.UNRESOLVED,
             );
     }
+
     function handleResolvedButtonClick(rightClickedNode: WorkItemNode | null): void {
         if (rightClickedNode === null) {
             throw new Error("ERROR: handleResolvedButtonClick() should not be executed when rightClickedNode is null");
@@ -107,6 +110,7 @@ export function WorkItemContextMenu({
             );
     }
 
+    // --------------------------------------------------------------------------------------------------
     const [isHidden, setHidden] = useState<boolean>(false);
 
     function handleHideAllAncestors(rightClickedNode: WorkItemNode | null): void {
@@ -128,6 +132,7 @@ export function WorkItemContextMenu({
         setHidden((value) => !value);
     }
 
+    // --------------------------------------------------------------------------------------------------
     function handleOpenChange(open: boolean) {
         setNodeContextMenuOpen(open);
         if (!open) {
@@ -137,6 +142,16 @@ export function WorkItemContextMenu({
             setLeft(null);
         }
     }
+
+    // --------------------------------------------------------------------------------------------------
+    function isDisabledHelper() {
+        if (rightClickedNode === null) {
+            return true;
+        } else {
+            return !isLeafNode(edges, rightClickedNode.id);
+        }
+    }
+    const isDisabled = isDisabledHelper();
 
     return (
         <ContextMenu open={isNodeContextMenuOpen} onOpenChange={handleOpenChange}>
@@ -154,10 +169,15 @@ export function WorkItemContextMenu({
 
                 <ContextMenuSeparator />
                 <ContextMenuGroup>
-                    <ContextMenuItem onClick={() => handleUnresolvedButtonClick(rightClickedNode)}>
+                    <ContextMenuItem
+                        disabled={isDisabled}
+                        onClick={() => handleUnresolvedButtonClick(rightClickedNode)}
+                    >
                         Set state to UNRESOLVED
                     </ContextMenuItem>
-                    <ContextMenuItem onClick={() => handleResolvedButtonClick}>Set state to RESOLVED</ContextMenuItem>
+                    <ContextMenuItem disabled={isDisabled} onClick={() => handleResolvedButtonClick(rightClickedNode)}>
+                        Set state to RESOLVED
+                    </ContextMenuItem>
                 </ContextMenuGroup>
 
                 <ContextMenuSeparator />

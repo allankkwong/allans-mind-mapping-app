@@ -18,6 +18,8 @@ import { GraphMetadata } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
 import { createWorkItemEdge, EdgeType, type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { createNewWorkItemRegex } from "../utils/createNewWorkItemRegex.ts";
+import { setWorkItemCurrentStatus } from "../utils/setWorkItemCurrentStatus.ts";
+import { addAdjacentNodesToDataObj } from "../utils/addAdjacentNodesToDataObj.ts";
 
 export type PlanningAppState = {
     hasUnsavedAppLevelChanges: boolean;
@@ -365,12 +367,17 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const state = get();
             command.doIt(state);
 
+            // FIXME: update CurrentStatus of non-leaf nodes
+            addAdjacentNodesToDataObj(state.nodes, state.edges);
+            setWorkItemCurrentStatus(state.nodes, state.edges);
+
             let newNodes = configureGraphElements(
                 state.nodes,
                 state.edges,
                 state.settings.direction,
                 state.settings.isAutoLayout,
             );
+
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
 
             // update zustand store and trigger re-rendering
@@ -400,6 +407,9 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const command = state.undoStack[state.undoStack.length - 1];
             command.undo(state);
 
+            addAdjacentNodesToDataObj(state.nodes, state.edges);
+            setWorkItemCurrentStatus(state.nodes, state.edges);
+
             let newNodes = configureGraphElements(
                 state.nodes,
                 state.edges,
@@ -423,6 +433,9 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             }
             const command = state.redoStack[state.redoStack.length - 1];
             command.doIt(state);
+
+            addAdjacentNodesToDataObj(state.nodes, state.edges);
+            setWorkItemCurrentStatus(state.nodes, state.edges);
 
             let newNodes = configureGraphElements(
                 state.nodes,

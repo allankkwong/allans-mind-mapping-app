@@ -1,38 +1,38 @@
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import type { WorkItemNode } from "@/types/workItemNode.ts";
-import {
-    addAdjacentNodesToDataObj,
-    setAllAncestorsToUnresolved,
-    setAncestorsToResolved,
-} from "@/renderer/utils/addAdjacentNodesToDataObj";
 import { isLeafNode } from "./isLeafNode.ts";
 import { type WorkItemEdge } from "@/types/workItemEdge.ts";
 
-export function setWorkItemCurrentStatus(
-    clickedNode: WorkItemNode,
-    newState: CurrentStatus,
-    nodes: WorkItemNode[],
-    edges: WorkItemEdge[],
-): void {
-    if (!isLeafNode(edges, clickedNode.id)) {
-        console.error("Error: Can only call setWorkItemCurrentStatus if current node is a leaf node. ");
-        return;
+export function setWorkItemCurrentStatus(nodes: WorkItemNode[], edges: WorkItemEdge[]) {
+    const leafNodesUnresolved = nodes.filter(
+        (node) => isLeafNode(edges, node.id) && node.data.currentStatus === CurrentStatus.UNRESOLVED,
+    );
+
+    // Handle UNRESOLVED leaf nodes first
+    const visitedNodesSet = new Set<WorkItemNode>();
+
+    function dfsHelper(currentNode: WorkItemNode) {
+        visitedNodesSet.add(currentNode);
+
+        // Visit operation for currentNode
+        // Set itself to UNRESOLVED
+        currentNode.data.currentStatus = CurrentStatus.UNRESOLVED;
+
+        for (const parent of currentNode.data.parents) {
+            if (!visitedNodesSet.has(parent)) {
+                dfsHelper(parent);
+            }
+        }
     }
 
-    // Creates a graph data structure by adding children array and parents array to each node
-    addAdjacentNodesToDataObj(nodes, edges);
+    for (const node of leafNodesUnresolved) {
+        dfsHelper(node);
+    }
 
-    switch (newState) {
-        case CurrentStatus.UNRESOLVED: {
-            setAllAncestorsToUnresolved(clickedNode, CurrentStatus.UNRESOLVED);
-            break;
-        }
-        case CurrentStatus.RESOLVED: {
-            setAncestorsToResolved(clickedNode);
-            break;
-        }
-        default: {
-            console.error("Invalid current status");
+    // Now handle RESOLVED leaf nodes
+    for (const node of nodes) {
+        if (!visitedNodesSet.has(node)) {
+            node.data.currentStatus = CurrentStatus.RESOLVED;
         }
     }
 }
