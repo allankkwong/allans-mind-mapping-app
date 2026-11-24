@@ -83,17 +83,17 @@ export function SettingsDrawer() {
                     <DrawerHeader>
                         <DrawerTitle>Settings</DrawerTitle>
                     </DrawerHeader>
-                    <FieldGroup>
+                    <FieldGroup className="p-4">
                         <form.Field name="isApplyColor">
                             {(field) => {
                                 return (
-                                    <Field>
-                                        <FieldLabel htmlFor={field.name}>Apply colouring</FieldLabel>
+                                    <Field className="flex-row">
                                         <Switch
                                             id={field.name}
                                             checked={field.state.value}
                                             onCheckedChange={field.handleChange}
                                         />
+                                        <FieldLabel htmlFor={field.name}>Apply colouring</FieldLabel>
                                     </Field>
                                 );
                             }}
@@ -101,15 +101,15 @@ export function SettingsDrawer() {
                         <form.Field name="isAutoLayout">
                             {(field) => {
                                 return (
-                                    <Field>
-                                        <FieldLabel htmlFor={field.name}>
-                                            Automatically reposition nodes after each action
-                                        </FieldLabel>
+                                    <Field className="flex-row">
                                         <Switch
                                             id={field.name}
                                             checked={field.state.value}
                                             onCheckedChange={field.handleChange}
                                         />
+                                        <FieldLabel htmlFor={field.name}>
+                                            Automatically reposition nodes after each action
+                                        </FieldLabel>
                                     </Field>
                                 );
                             }}

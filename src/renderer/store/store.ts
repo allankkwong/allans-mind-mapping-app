@@ -143,8 +143,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
          */
         isUnsavedChangesExists(): boolean {
             const state = get();
-            console.log("state.hasUnsavedAppLevelChanges:", state.hasUnsavedAppLevelChanges);
-            console.log("state.graphs:", state.graphs);
             return state.hasUnsavedAppLevelChanges || state.graphs.some((graph) => graph.hasUnsavedChanges);
         },
 
@@ -366,7 +364,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         executeCommand(command): void {
             const state = get();
             command.doIt(state);
-            // console.log("state after executeCommand:", state);
 
             let newNodes = configureGraphElements(
                 state.nodes,
@@ -375,17 +372,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 state.settings.isAutoLayout,
             );
             newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
-            // console.log("nodes:", newNodes);
-            // console.log("edges:", newEdges);
 
             // update zustand store and trigger re-rendering
             set((current) => ({
                 nodes: newNodes,
-                edges: state.edges,
-                undoStack: [...state.undoStack, command], // push the command to the undoStack
+                edges: current.edges,
+                undoStack: [...current.undoStack, command], // push the command to the undoStack
                 redoStack: [], // wipes out redoStack after user performs a new action
                 graphs: current.graphs.map((graph) => {
-                    if (graph.id === state.activeGraphId) {
+                    if (graph.id === current.activeGraphId) {
                         return {
                             ...graph,
                             hasUnsavedChanges: true,
@@ -404,7 +399,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             }
             const command = state.undoStack[state.undoStack.length - 1];
             command.undo(state);
-            // console.log("stateAfterUndo:", graph);
 
             let newNodes = configureGraphElements(
                 state.nodes,
@@ -429,7 +423,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             }
             const command = state.redoStack[state.redoStack.length - 1];
             command.doIt(state);
-            // console.log("stateAfterRedo:", state);
 
             let newNodes = configureGraphElements(
                 state.nodes,
@@ -466,7 +459,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const state = get();
 
             const tempIsolatedNodeId = uuidv7();
-            console.log("tempIsolatedNodeId:", tempIsolatedNodeId);
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
             const tempIsolatedNode = createWorkItemNode(
                 tempIsolatedNodeId,
