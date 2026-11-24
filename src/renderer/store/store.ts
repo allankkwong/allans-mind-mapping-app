@@ -64,15 +64,15 @@ export type PlanningAppState = {
     updateLayout: () => void;
 
     updateNodeContent: (node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus) => void;
-    createTempNode: () => void;
-    removeTempNode: () => void;
-    createTempNodeEdge: (
+    createTempIsolatedNode: () => void;
+    removeTempIsolatedNode: () => void;
+    createTempConnectedNodeEdge: (
         sourceNode: InternalNode | WorkItemNode,
         isFromTargetHandle: boolean,
         position: XYPosition,
         isApplyLayout: boolean,
     ) => void;
-    removeTempNodeEdge: () => void;
+    removeTempConnectedNodeEdge: () => void;
     addNode: (newNode: WorkItemNode, previouslySelectedNodesId: Set<string>) => void;
     deleteNode: (nodeId: string) => void;
     deleteNodes: (nodeIds: Set<string>) => void;
@@ -462,18 +462,24 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 edges: state.edges,
             });
         },
-        createTempNode(): void {
+        createTempIsolatedNode(): void {
             const state = get();
 
-            const tempNodeId = uuidv7();
+            const tempIsolatedNodeId = uuidv7();
+            console.log("tempIsolatedNodeId:", tempIsolatedNodeId);
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
-            const tempNode = createWorkItemNode(tempNodeId, dataObj, undefined, NodeType.tempIsolatedNode);
+            const tempIsolatedNode = createWorkItemNode(
+                tempIsolatedNodeId,
+                dataObj,
+                undefined,
+                NodeType.tempIsolatedNode,
+            );
 
             set({
-                nodes: [...state.nodes, tempNode],
+                nodes: [...state.nodes, tempIsolatedNode],
             });
         },
-        removeTempNode(): void {
+        removeTempIsolatedNode(): void {
             const state = get();
             const newNodes = state.nodes.filter((node) => node.type !== NodeType.tempIsolatedNode);
 
@@ -481,7 +487,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 nodes: newNodes,
             });
         },
-        createTempNodeEdge(
+        createTempConnectedNodeEdge(
             connectingFromNode: InternalNode | WorkItemNode,
             isFromTargetHandle: boolean,
             position: XYPosition,
@@ -489,17 +495,22 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         ): void {
             const state = get();
 
-            const tempNodeId = uuidv7();
+            const tempConnectedNodeId = uuidv7();
             const dataObj = createNewDataObj("dummy", "", CurrentStatus.UNRESOLVED);
-            const tempNode = createWorkItemNode(tempNodeId, dataObj, position, NodeType.tempNode);
-            state.nodes.push(tempNode);
+            const tempConnectedNode = createWorkItemNode(
+                tempConnectedNodeId,
+                dataObj,
+                position,
+                NodeType.tempConnectedNode,
+            );
+            state.nodes.push(tempConnectedNode);
 
             let newEdge: WorkItemEdge;
             const newEdgeId = uuidv7();
             if (isFromTargetHandle) {
-                newEdge = createWorkItemEdge(newEdgeId, tempNode.id, connectingFromNode.id, EdgeType.tempEdge);
+                newEdge = createWorkItemEdge(newEdgeId, tempConnectedNode.id, connectingFromNode.id, EdgeType.tempEdge);
             } else {
-                newEdge = createWorkItemEdge(newEdgeId, connectingFromNode.id, tempNode.id, EdgeType.tempEdge);
+                newEdge = createWorkItemEdge(newEdgeId, connectingFromNode.id, tempConnectedNode.id, EdgeType.tempEdge);
             }
             const newEdges = [...state.edges, newEdge];
 
@@ -511,10 +522,15 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
                 edges: newEdges,
             });
         },
-        removeTempNodeEdge(): void {
+        removeTempConnectedNodeEdge(): void {
             const state = get();
-            const newNodes = state.nodes.filter((node) => node.type !== NodeType.tempNode);
-            const newEdges = state.edges.filter((edge) => edge.data.type !== EdgeType.tempEdge);
+            const newNodes = state.nodes.filter((node) => node.type !== NodeType.tempConnectedNode);
+            const newEdges = state.edges.filter((edge) => {
+                if (edge.data === undefined) {
+                    throw new Error("ERROR in removeTempConnectedNodeEdge() in store.ts: edge.data === undefined");
+                }
+                return edge.data.type !== EdgeType.tempEdge;
+            });
 
             set({
                 nodes: newNodes,

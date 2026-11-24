@@ -93,7 +93,7 @@ export function NewConnectedNodeLabelInput() {
             }
 
             // remove temp node
-            usePlanningAppStore.getState().removeTempNodeEdge();
+            usePlanningAppStore.getState().removeTempConnectedNodeEdge();
 
             // create real node
             usePlanningAppStore
@@ -143,7 +143,7 @@ export function NewConnectedNodeLabelInput() {
         inputRef.current.focus();
     });
 
-    useHotkeys(Key.Escape, usePlanningAppStore.getState().removeTempNodeEdge, {
+    useHotkeys(Key.Escape, usePlanningAppStore.getState().removeTempConnectedNodeEdge, {
         scopes: Scope.NewConnectedNodeLabelInput,
         enableOnFormTags: ["input"],
     });

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import {
     Background,
     ReactFlow,
@@ -51,7 +51,7 @@ function selector(state: PlanningAppState) {
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 
 const nodeTypes: Record<Exclude<NodeType, NodeType.default>, (nodeProps: NodeProps) => React.JSX.Element> = {
-    tempNode: TempConnectedNode,
+    tempConnectedNode: TempConnectedNode,
     tempIsolatedNode: TempIsolatedNode,
 } as const;
 
@@ -82,7 +82,6 @@ export function Flow({ graphId }: FlowProps) {
 
     async function handlePressCtrlS() {
         // Prevent the browser's default "Save Page" dialog from opening
-        // e.preventDefault();
 
         const state = usePlanningAppStore.getState();
         const graphTitle = state.getGraphTitleById(graphId);
@@ -90,7 +89,9 @@ export function Flow({ graphId }: FlowProps) {
         // send the current state to the main process for saving to the database
         try {
             await mutateAsync({
-                graphData: [{ graphId: graphId, newGraphTitle: graphTitle, newNodes: nodes, newEdges: edges }],
+                graphData: [
+                    { graphId: graphId, newGraphTitle: graphTitle, newNodes: nodes, newEdges: edges, isDeleted: false },
+                ],
                 newSettingsObj: state.settings,
             });
             state.setUnsavedChangesStatusOfActiveGraphAndSettingsToFalse();
@@ -159,6 +160,233 @@ export function Flow({ graphId }: FlowProps) {
         }
     });
 
+    // --------------------------------------------------------------------------------------------------
+    /**
+     * This event handler is called when user double clicked on a node.
+     * This will open a dialog which allows user to edit the node.
+     */
+    function handleNodeDoubleClick(_: React.MouseEvent, node: WorkItemNode) {
+        handleOpenDialog(node);
+    }
+
+    function handleOpenDialog(node: WorkItemNode) {
+        setDoubleClickedNode(node);
+        setDialogOpen(true);
+    }
+
+    function handlePressEnterKey() {
+        const nodes = usePlanningAppStore.getState().nodes;
+        const selectedNode = getSelectedNode(nodes, "edit a node");
+
+        if (selectedNode === null) {
+            return;
+        }
+
+        if (selectedNode.type !== NodeType.default) {
+            return;
+        }
+
+        // 2. If only one node selected, then open dialog to allow user to edit the node
+        handleOpenDialog(selectedNode);
+    }
+    useHotkeys(Key.Enter, handlePressEnterKey, { scopes: Scope.Graph });
+
+    // --------------------------------------------------------------------------------------------------
+    const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
+        if (!(e.target instanceof Element)) {
+            return;
+        }
+
+        if (!e.target.closest(".react-flow")) {
+            usePlanningAppStore.setState({
+                nodes: usePlanningAppStore.getState().nodes.map((node) => ({
+                    ...node,
+                    selected: false,
+                })),
+            });
+        }
+    });
+
+    // --------------------------------------------------------------------------------------------------
+    /**
+     * Creates parent node of the currently selected node.
+     * Only works if exactly one node is selected. Otherwise a warning will be displayed to the user instead.
+     */
+    function handlePressCtrlArrowUp(): void {
+        const nodes = usePlanningAppStore.getState().nodes;
+        const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
+        if (selectedNode === null) {
+            return;
+        }
+
+        connectingNodeIdRef.current = selectedNode.id;
+        isFromTargetHandleRef.current = true;
+        connectingToNodePositionRef.current = { x: 0, y: 0 };
+        isCreatedByMouseClickRef.current = false;
+
+        usePlanningAppStore
+            .getState()
+            .createTempConnectedNodeEdge(
+                selectedNode,
+                isFromTargetHandleRef.current,
+                connectingToNodePositionRef.current,
+                true,
+            );
+    }
+    useHotkeys(`ctrl+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
+
+    /**
+     * Creates child node of the currently selected node.
+     * Only works if exactly one node is selected. Otherwise a warning will be displayed to the user instead.
+     */
+    function handlePressCtrlArrowDown() {
+        const nodes = usePlanningAppStore.getState().nodes;
+        const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
+        if (selectedNode === null) {
+            return;
+        }
+
+        connectingNodeIdRef.current = selectedNode.id;
+        isFromTargetHandleRef.current = false;
+        connectingToNodePositionRef.current = { x: 0, y: 0 };
+        isCreatedByMouseClickRef.current = false;
+
+        usePlanningAppStore
+            .getState()
+            .createTempConnectedNodeEdge(
+                selectedNode,
+                isFromTargetHandleRef.current,
+                connectingToNodePositionRef.current,
+                true,
+            );
+    }
+    useHotkeys(`ctrl+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
+
+    // --------------------------------------------------------------------------------------------------
+    useEffect(() => {
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        window.addEventListener("blur", handleWindowBlur, options);
+        window.addEventListener("click", handleClickOutsideReactFlow, options);
+
+        return () => {
+            controller.abort();
+            if (timerIdRef.current !== null) {
+                clearTimeout(timerIdRef.current);
+            }
+        };
+    }, []);
+
+    // --------------------------------------------------------------------------------------------------
+    // The code below handle the case when user drags from a source node's handler
+    // then drops at pane. This creates a new child node with a new edge connecting the two nodes
+
+    /**
+     * Checks if at least one handle is within the hit range of being connected to by an edge
+     * (i.e.: would be connecting to that handle if the user drops the cursor at this position)
+     * @returns true if at least one handle is within the hit range of being connected to by an edge;
+     * false otherwise
+     */
+    function isWithinHandleHitRange(): boolean {
+        // if at least one handle has the CSS class ".react-flow__handle.connectingto",
+        // then document.querySelector returns the Handle element.
+        // Otherwise, it returns null
+        const connectingToHandle: Element | null = document.querySelector(".react-flow__handle.connectingto");
+        return connectingToHandle !== null;
+    }
+
+    const { screenToFlowPosition, getNode } = useReactFlow();
+    const connectingNodeIdRef = useRef<string>(null);
+    const isFromTargetHandleRef = useRef<boolean>(null);
+    const connectingToNodePositionRef = useRef<XYPosition>(null);
+    const isCreatedByMouseClickRef = useRef<boolean>(null);
+    /**
+     * Calculate the XYPosition of the node we will connect to
+     * @param event event object passed from the onConnectEnd event
+     * @param connectingFromNode The node which the user started the connection from
+     * @returns XYPosition of the node we will connect to
+     */
+    function getConnectingToNodePosition(
+        event: MouseEvent | TouchEvent,
+        connectingFromNode?: InternalNode,
+    ): XYPosition | null {
+        // In React Flow, domNode is a reference to the HTML DOM element that serves as the root container of the React Flow instance.
+        const { domNode } = store.optionsStore.getState();
+
+        if (
+            !domNode ||
+            // we need to check if these properites exist, because when a node is not initialized yet,
+            // it doesn't have a positionAbsolute nor a width or height
+            !connectingFromNode?.internals.positionAbsolute ||
+            !connectingFromNode?.measured.width ||
+            !connectingFromNode?.measured.height
+        ) {
+            return null;
+        }
+
+        // we need to remove the wrapper bounds, in order to get the correct mouse position
+        const panePosition = screenToFlowPosition({
+            x: "clientX" in event ? event.clientX : event.touches[0].clientX,
+            y: "clientY" in event ? event.clientY : event.touches[0].clientY,
+        });
+
+        return {
+            x: panePosition.x,
+            y: panePosition.y,
+        };
+    }
+
+    function handleConnectStart(event: MouseEvent | TouchEvent, params: OnConnectStartParams): void {
+        // if connectionStart handle is a target handle (top/left), then point from child to parent
+        // else: point from parent to child (current way)
+        // remember whether the connection started from a target handle
+        isFromTargetHandleRef.current = params.handleType === "target";
+
+        // we need to remember where the connection started so we can add the new node to the correct parent on connect end
+        connectingNodeIdRef.current = params.nodeId;
+    }
+
+    function handleConnectEnd(event: MouseEvent | TouchEvent): void {
+        const { nodeLookup } = store.nodesStore.getState();
+        const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
+        const node = (event.target as Element).closest(".react-flow__node");
+
+        if (node) {
+            node.querySelector("input")?.focus({ preventScroll: true });
+        } else if (targetIsPane && connectingNodeIdRef.current) {
+            // the node user started dragging from
+            const connectingFromNode = nodeLookup.get(connectingNodeIdRef.current);
+            if (connectingFromNode !== undefined) {
+                const connectingToNodePosition = getConnectingToNodePosition(event, connectingFromNode);
+
+                if (connectingToNodePosition === null) {
+                    return;
+                }
+
+                if (isWithinHandleHitRange()) {
+                    // check whether mouse drop position is within the hitting range of a node's handle
+                    // if so, then do nothing (and let the edge connect to node)
+                    return;
+                }
+
+                connectingToNodePositionRef.current = connectingToNodePosition;
+                isCreatedByMouseClickRef.current = true;
+
+                if (isFromTargetHandleRef.current !== null) {
+                    usePlanningAppStore
+                        .getState()
+                        .createTempConnectedNodeEdge(
+                            connectingFromNode,
+                            isFromTargetHandleRef.current,
+                            connectingToNodePosition,
+                            false,
+                        );
+                }
+            }
+        }
+    }
+
+    // --------------------------------------------------------------------------------------------------
     const pressedArrowKeysRef = useRef(new Set<Key>());
     const timerIdRef = useRef<ReturnType<typeof setTimeout>>(null);
     const SHORTCUT_DELAY = 25;
@@ -303,221 +531,42 @@ export function Flow({ graphId }: FlowProps) {
         }
     });
 
-    // --------------------------------------------------------------------------------------------------
     /**
-     * This event handler is called when user double clicked on a node.
-     * This will open a dialog which allows user to edit the node.
+     * Whenever user selects a node, this function sets focus to that newly selected node,
+     * but only when there are no tempIsolatedNode or tempConnectedNode on the graph.
+     * When there is a tempNode on the graph, focus is set to it's <input> field.
+     *
+     * Purpose: To avoid confusion when user selected one node using arrow keys but focus remains on a different node.
      */
-    function handleNodeDoubleClick(_: React.MouseEvent, node: WorkItemNode) {
-        handleOpenDialog(node);
-    }
-
-    function handleOpenDialog(node: WorkItemNode) {
-        setDoubleClickedNode(node);
-        setDialogOpen(true);
-    }
-
-    function handlePressEnterKey() {
-        const nodes = usePlanningAppStore.getState().nodes;
-        const selectedNode = getSelectedNode(nodes, "edit a node");
-
-        if (selectedNode === null) {
+    useLayoutEffect(() => {
+        const isTempNodeExists =
+            document.querySelector(".react-flow__node-tempIsolatedNode, .react-flow__node-tempConnectedNode") !== null;
+        if (isTempNodeExists) {
+            // if a tempIsolatedNode or tempConnectedNode is on the graph, we want focus to remain on its <input> field instead
             return;
         }
 
-        if (selectedNode.type === "tempNode") {
+        const selectedNode = nodes.find((node) => node.selected);
+        if (selectedNode === undefined) {
             return;
         }
 
-        // 2. If only one node selected, then open dialog to allow user to edit the node
-        handleOpenDialog(selectedNode);
-    }
-    useHotkeys(Key.Enter, handlePressEnterKey, { scopes: Scope.Graph });
-
-    // --------------------------------------------------------------------------------------------------
-    const handleClickOutsideReactFlow = useEffectEvent((e: MouseEvent) => {
-        if (!(e.target instanceof Element)) {
-            return;
+        // We added CSS classes "react-flow__node react-flow__node-default" to the inner div of TempIsolatedNode
+        // and TempConnectedNode, in order for them to receive the same styling as default React Flow nodes.
+        // To avoid selecting such elements, we added CSS attribute [data-customnode] to indicate that it is part of a custom node,
+        // so that we can use the :not() CSS pseudo-class to exclude all elements with attribute [data-customnode]
+        const nodeElement = document.querySelector(
+            `.react-flow__node:not([data-customnode])[data-id="${selectedNode.id}"]`,
+        );
+        if (nodeElement === null) {
+            throw new Error("ERROR in useLayoutEffect in Flow.tsx: nodeElement === null");
+        }
+        if (!(nodeElement instanceof HTMLElement)) {
+            throw new Error(`ERROR in useLayoutEffect in Flow.tsx: nodeElement ${nodeElement} is not a HTMLElement`);
         }
 
-        if (!e.target.closest(".react-flow")) {
-            usePlanningAppStore.setState({
-                nodes: usePlanningAppStore.getState().nodes.map((node) => ({
-                    ...node,
-                    selected: false,
-                })),
-            });
-        }
-    });
-
-    // --------------------------------------------------------------------------------------------------
-    /**
-     * Creates parent node of the currently selected node.
-     * Only works if exactly one node is selected. Otherwise a warning will be displayed to the user instead.
-     */
-    function handlePressCtrlArrowUp(): void {
-        const nodes = usePlanningAppStore.getState().nodes;
-        const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
-        if (selectedNode === null) {
-            return;
-        }
-
-        connectingNodeIdRef.current = selectedNode.id;
-        isFromTargetHandleRef.current = true;
-        connectingToNodePositionRef.current = { x: 0, y: 0 };
-        isCreatedByMouseClickRef.current = false;
-
-        usePlanningAppStore
-            .getState()
-            .createTempNodeEdge(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
-    }
-    useHotkeys(`ctrl+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
-
-    /**
-     * Creates child node of the currently selected node.
-     * Only works if exactly one node is selected. Otherwise a warning will be displayed to the user instead.
-     */
-    function handlePressCtrlArrowDown() {
-        const nodes = usePlanningAppStore.getState().nodes;
-        const selectedNode = getSelectedNode(nodes, "create a new node from a selected node");
-        if (selectedNode === null) {
-            return;
-        }
-
-        connectingNodeIdRef.current = selectedNode.id;
-        isFromTargetHandleRef.current = false;
-        connectingToNodePositionRef.current = { x: 0, y: 0 };
-        isCreatedByMouseClickRef.current = false;
-
-        usePlanningAppStore
-            .getState()
-            .createTempNodeEdge(selectedNode, isFromTargetHandleRef.current, connectingToNodePositionRef.current, true);
-    }
-    useHotkeys(`ctrl+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
-
-    // --------------------------------------------------------------------------------------------------
-    useEffect(() => {
-        const controller = new AbortController();
-        const options = { signal: controller.signal };
-        window.addEventListener("blur", handleWindowBlur, options);
-        window.addEventListener("click", handleClickOutsideReactFlow, options);
-
-        return () => {
-            controller.abort();
-            if (timerIdRef.current !== null) {
-                clearTimeout(timerIdRef.current);
-            }
-        };
-    }, []);
-
-    // --------------------------------------------------------------------------------------------------
-    // The code below handle the case when user drags from a source node's handler
-    // then drops at pane. This creates a new child node with a new edge connecting the two nodes
-
-    /**
-     * Checks if at least one handle is within the hit range of being connected to by an edge
-     * (i.e.: would be connecting to that handle if the user drops the cursor at this position)
-     * @returns true if at least one handle is within the hit range of being connected to by an edge;
-     * false otherwise
-     */
-    function isWithinHandleHitRange(): boolean {
-        // if at least one handle has the CSS class ".react-flow__handle.connectingto",
-        // then document.querySelector returns the Handle element.
-        // Otherwise, it returns null
-        const connectingToHandle: Element | null = document.querySelector(".react-flow__handle.connectingto");
-        return connectingToHandle !== null;
-    }
-
-    const { screenToFlowPosition } = useReactFlow();
-    const connectingNodeIdRef = useRef<string>(null);
-    const isFromTargetHandleRef = useRef<boolean>(null);
-    const connectingToNodePositionRef = useRef<XYPosition>(null);
-    const isCreatedByMouseClickRef = useRef<boolean>(null);
-    /**
-     * Calculate the XYPosition of the node we will connect to
-     * @param event event object passed from the onConnectEnd event
-     * @param connectingFromNode The node which the user started the connection from
-     * @returns XYPosition of the node we will connect to
-     */
-    function getConnectingToNodePosition(
-        event: MouseEvent | TouchEvent,
-        connectingFromNode?: InternalNode,
-    ): XYPosition | null {
-        // In React Flow, domNode is a reference to the HTML DOM element that serves as the root container of the React Flow instance.
-        const { domNode } = store.optionsStore.getState();
-
-        if (
-            !domNode ||
-            // we need to check if these properites exist, because when a node is not initialized yet,
-            // it doesn't have a positionAbsolute nor a width or height
-            !connectingFromNode?.internals.positionAbsolute ||
-            !connectingFromNode?.measured.width ||
-            !connectingFromNode?.measured.height
-        ) {
-            return null;
-        }
-
-        // we need to remove the wrapper bounds, in order to get the correct mouse position
-        const panePosition = screenToFlowPosition({
-            x: "clientX" in event ? event.clientX : event.touches[0].clientX,
-            y: "clientY" in event ? event.clientY : event.touches[0].clientY,
-        });
-
-        return {
-            x: panePosition.x,
-            y: panePosition.y,
-        };
-    }
-
-    function handleConnectStart(event: MouseEvent | TouchEvent, params: OnConnectStartParams): void {
-        // if connectionStart handle is a target handle (top/left), then point from child to parent
-        // else: point from parent to child (current way)
-        // remember whether the connection started from a target handle
-        isFromTargetHandleRef.current = params.handleType === "target";
-
-        // we need to remember where the connection started so we can add the new node to the correct parent on connect end
-        connectingNodeIdRef.current = params.nodeId;
-    }
-
-    function handleConnectEnd(event: MouseEvent | TouchEvent): void {
-        const { nodeLookup } = store.nodesStore.getState();
-        const targetIsPane = (event.target as Element).classList.contains("react-flow__pane");
-        const node = (event.target as Element).closest(".react-flow__node");
-
-        if (node) {
-            node.querySelector("input")?.focus({ preventScroll: true });
-        } else if (targetIsPane && connectingNodeIdRef.current) {
-            // the node user started dragging from
-            const connectingFromNode = nodeLookup.get(connectingNodeIdRef.current);
-            if (connectingFromNode !== undefined) {
-                const connectingToNodePosition = getConnectingToNodePosition(event, connectingFromNode);
-
-                if (connectingToNodePosition === null) {
-                    return;
-                }
-
-                if (isWithinHandleHitRange()) {
-                    // check whether mouse drop position is within the hitting range of a node's handle
-                    // if so, then do nothing (and let the edge connect to node)
-                    return;
-                }
-
-                connectingToNodePositionRef.current = connectingToNodePosition;
-                isCreatedByMouseClickRef.current = true;
-
-                if (isFromTargetHandleRef.current !== null) {
-                    usePlanningAppStore
-                        .getState()
-                        .createTempNodeEdge(
-                            connectingFromNode,
-                            isFromTargetHandleRef.current,
-                            connectingToNodePosition,
-                            false,
-                        );
-                }
-            }
-        }
-    }
+        nodeElement.focus();
+    }, [nodes]);
 
     // --------------------------------------------------------------------------------------------------
     /**
@@ -561,7 +610,7 @@ export function Flow({ graphId }: FlowProps) {
         }
         selectedNodesIdRef.current = selectedNodesSet;
 
-        usePlanningAppStore.getState().createTempNode();
+        usePlanningAppStore.getState().createTempIsolatedNode();
     }
     useHotkeys("ctrl+i", () => handleAddIsolatedNode(false), { scopes: Scope.Graph });
 

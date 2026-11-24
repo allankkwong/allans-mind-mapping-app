@@ -239,7 +239,6 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         return () => controller.abort();
     }, []);
 
-    console.log("selectedGraphId:", selectedGraphId);
     return (
         <>
             <Sidebar ref={clickTargetRef} collapsible="offcanvas" className="border-r">

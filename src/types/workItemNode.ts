@@ -16,7 +16,7 @@ export type WorkItemNode = Node<WorkItemNodeData>;
 
 export enum NodeType {
     default = "default",
-    tempNode = "tempNode",
+    tempConnectedNode = "tempConnectedNode",
     tempIsolatedNode = "tempIsolatedNode",
 }
 
@@ -26,7 +26,7 @@ export enum NodeType {
  * @param data node.data
  * @param position defaults to { x: 0, y: 0 }
  * @param type defaults to NodeType.default
- * @returns
+ * @returns a new WorkItemNode object
  */
 export function createWorkItemNode(
     id: string,

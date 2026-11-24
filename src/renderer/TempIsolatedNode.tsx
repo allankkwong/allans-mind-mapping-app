@@ -1,4 +1,4 @@
-import { Handle, Position, NodeProps } from "@xyflow/react";
+import { Handle, Position } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
@@ -11,11 +11,11 @@ function selector(state: PlanningAppState) {
     };
 }
 
-export function TempIsolatedNode({ id }: NodeProps) {
+export function TempIsolatedNode() {
     const { settings } = usePlanningAppStore(useShallow(selector));
 
     return (
-        <div className="react-flow__node react-flow__node-default" id={id}>
+        <div className="react-flow__node react-flow__node-default" data-customnode>
             <Handle type="target" position={settings.direction === Direction.TB ? Position.Top : Position.Left} />
 
             <NewIsolatedNodeLabelInput />

@@ -1,4 +1,4 @@
-import { Handle, Position, NodeProps } from "@xyflow/react";
+import { Handle, Position } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
@@ -10,13 +10,12 @@ function selector(state: PlanningAppState) {
         settings: state.settings,
     };
 }
-// TODO: split into two components for isolated nodes vs. not isolated
-// TODO: Create enum for different types of nodes for React Flow
-export function TempConnectedNode({ id }: NodeProps) {
+
+export function TempConnectedNode() {
     const { settings } = usePlanningAppStore(useShallow(selector));
 
     return (
-        <div className="react-flow__node react-flow__node-default" id={id}>
+        <div className="react-flow__node react-flow__node-default" data-customnode>
             <Handle type="target" position={settings.direction === Direction.TB ? Position.Top : Position.Left} />
 
             <NewConnectedNodeLabelInput />

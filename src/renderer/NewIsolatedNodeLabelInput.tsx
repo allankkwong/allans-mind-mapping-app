@@ -79,7 +79,7 @@ export function NewIsolatedNodeLabelInput() {
             }
 
             // remove temp node
-            usePlanningAppStore.getState().removeTempNode();
+            usePlanningAppStore.getState().removeTempIsolatedNode();
 
             // create real node
             const newNode: WorkItemNode = createWorkItemNode(
@@ -122,7 +122,7 @@ export function NewIsolatedNodeLabelInput() {
     });
 
     function handlePressEscKey() {
-        usePlanningAppStore.getState().removeTempNodeEdge();
+        usePlanningAppStore.getState().removeTempConnectedNodeEdge();
     }
 
     useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.NewIsolatedNodeLabelInput, enableOnFormTags: ["input"] });

@@ -1,17 +1,17 @@
 export enum Scope {
-    AppQuitAlertDialog = "AppQuitAlertDialog", // AppContainer: isAppQuitAlertDialogOpen
+    AppQuitAlertDialog = "AppQuitAlertDialog",
     GraphDeleteAlertDialog = "GraphDeleteAlertDialog",
 
-    LeftSidebar = "LeftSidebar", // LeftSidebarProvider: isLeftSidebarOpen
-    NewGraphNameInput = "NewGraphNameInput", // LeftSidebar: isEditingNewGraphTitle
-    GraphRenameInput = "GraphRenameInput", // LeftSidebar: renamingExistingGraphId
+    LeftSidebar = "LeftSidebar",
+    NewGraphNameInput = "NewGraphNameInput",
+    GraphRenameInput = "GraphRenameInput",
 
-    SettingsDrawer = "SettingsDrawer", // SettingsDrawer: isSettingsDrawerOpen
+    SettingsDrawer = "SettingsDrawer",
 
-    SearchBar = "SearchBar", // TopRightNavBar: isSearching
+    SearchBar = "SearchBar",
 
-    NewConnectedNodeLabelInput = "NewConnectedNodeLabelInput", // search store.nodes and store.edges, check whether NodeType.tempNode AND EdgeType.tempEdge exists
-    NewIsolatedNodeLabelInput = "NewIsolatedNodeLabelInput", // search store.nodes and store.edges, check whether NodeType.tempNode AND EdgeType.tempEdge doesn't exist
+    NewConnectedNodeLabelInput = "NewConnectedNodeLabelInput",
+    NewIsolatedNodeLabelInput = "NewIsolatedNodeLabelInput",
 
     Graph = "Graph",
 }
