@@ -215,27 +215,18 @@ export function compareOldVsNewGraphState({
 }
 
 export function compareOldVsNewAppState(newSettingsObj: SettingsObj): Setting[] {
-    console.log("\n==========================================");
-    console.log("saving:");
-    console.log("newSettingsObj:", newSettingsObj);
     const updatedSettings: Setting[] = [];
 
     // --------------------------------------------------------------------------------------------------
     // Handle updated settings
-    console.log("Object.entries(newSettingsObj)", Object.entries(newSettingsObj));
     for (const [settingType, newSettingValue] of Object.entries(newSettingsObj)) {
-        console.log("---------------------------------");
-        console.log("settingType:", settingType);
-
         if (!Object.hasOwn(lastSavedSettingsObj, settingType)) {
             throw new Error("Trying to access setting type that does not exist in lastSavedSettingsObj.");
         }
-        console.log("lastSavedSettingsObj[settingType]:", lastSavedSettingsObj[settingType as keyof SettingsObj]);
-        console.log("newSettingValue", newSettingValue);
+
         if (lastSavedSettingsObj[settingType as keyof SettingsObj] !== newSettingValue) {
             updatedSettings.push({ key: settingType, value: newSettingValue });
         }
     }
-    console.log("updatedSettings:", updatedSettings);
     return updatedSettings;
 }

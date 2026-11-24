@@ -85,19 +85,25 @@ export function setNodesBackgroundColor(nodes: WorkItemNode[], isApplyColor: boo
         if (isApplyColor) {
             // Set the background color of each node dynamically according to its currentStatus
             // update new color based on node.data.currentStatus
-            newNode = {
-                ...node,
-                style: {
-                    color: "black",
-                    backgroundColor: "#f59e0b",
-                },
-            };
-            switch (newNode.data.currentStatus) {
+
+            switch (node.data.currentStatus) {
                 case CurrentStatus.UNRESOLVED:
-                    newNode.style.backgroundColor = "#f59e0b";
+                    newNode = {
+                        ...node,
+                        style: {
+                            color: "#F5C66B",
+                            backgroundColor: "#44351B",
+                        },
+                    };
                     break;
                 case CurrentStatus.RESOLVED:
-                    newNode.style.backgroundColor = "#10b981";
+                    newNode = {
+                        ...node,
+                        style: {
+                            color: "#6DD99A",
+                            backgroundColor: "#173B2A",
+                        },
+                    };
                     break;
             }
         } else {

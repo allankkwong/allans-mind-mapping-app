@@ -13,7 +13,7 @@ export function AddNodeButton({ handleAddIsolatedNode, addNodeButtonRef }: AddNo
             ref={addNodeButtonRef}
             variant="default"
             size="icon-lg"
-            className="fixed right-10 bottom-10"
+            className="fixed right-5 bottom-7"
             onClick={handleAddIsolatedNode}
         >
             <Plus />

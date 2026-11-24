@@ -367,7 +367,6 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
             const state = get();
             command.doIt(state);
 
-            // FIXME: update CurrentStatus of non-leaf nodes
             addAdjacentNodesToDataObj(state.nodes, state.edges);
             setWorkItemCurrentStatus(state.nodes, state.edges);
 
