@@ -23,7 +23,7 @@ export function createTables() {
         label TEXT NOT NULL,
         notes TEXT NOT NULL DEFAULT '',
         currentStatus TEXT NOT NULL DEFAULT 'UNRESOLVED'
-            CHECK (currentStatus IN ('UNRESOLVED', 'RESOLVED', 'LATER')),
+            CHECK (currentStatus IN ('UNRESOLVED', 'RESOLVED')),
         graphId TEXT NOT NULL,
         createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         lastUpdated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -36,7 +36,7 @@ export function WorkItemContextMenu({
     const [top, setTop] = useState<number | null>(null);
     const [left, setLeft] = useState<number | null>(null);
 
-    function handleRef(contextMenu: HTMLDivElement | null) {
+    function handleRef(contextMenu: HTMLDivElement | null): void {
         if (!isNodeContextMenuOpen || !contextMenu || !event || !paneRef.current) {
             return;
         }
@@ -71,7 +71,7 @@ export function WorkItemContextMenu({
     // const currentNodeStatus = rightClickedNode.data.currentStatus;
     // const notLeafNode: boolean = !isLeafNode(edges, rightClickedNode.id);
 
-    function handleUnresolvedButtonClick(rightClickedNode: WorkItemNode | null) {
+    function handleUnresolvedButtonClick(rightClickedNode: WorkItemNode | null): void {
         if (rightClickedNode === null) {
             throw new Error(
                 "ERROR: handleUnresolvedButtonClick() should not be executed when rightClickedNode is null",
@@ -93,7 +93,7 @@ export function WorkItemContextMenu({
                 CurrentStatus.UNRESOLVED,
             );
     }
-    function handleResolvedButtonClick(rightClickedNode: WorkItemNode | null) {
+    function handleResolvedButtonClick(rightClickedNode: WorkItemNode | null): void {
         if (rightClickedNode === null) {
             throw new Error("ERROR: handleResolvedButtonClick() should not be executed when rightClickedNode is null");
         }
@@ -118,7 +118,7 @@ export function WorkItemContextMenu({
 
     const [isHidden, setHidden] = useState<boolean>(false);
 
-    function handleHideAllAncestors(rightClickedNode: WorkItemNode | null) {
+    function handleHideAllAncestors(rightClickedNode: WorkItemNode | null): void {
         if (rightClickedNode === null) {
             throw new Error("ERROR: handleHideAllAncestors() should not be executed when rightClickedNode is null");
         }
@@ -132,9 +132,7 @@ export function WorkItemContextMenu({
         let newNodes = configureGraphElements(currentNodes, state.edges, state.settings.direction, true);
         newNodes = setNodesBackgroundColor(newNodes, state.settings.isApplyColor);
 
-        usePlanningAppStore.setState({
-            nodes: newNodes,
-        });
+        usePlanningAppStore.setState({ nodes: newNodes });
 
         setHidden((value) => !value);
     }

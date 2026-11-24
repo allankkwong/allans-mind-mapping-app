@@ -34,7 +34,7 @@ export function seedDatabase() {
     const nodes: WorkItemNode[] = [
         createWorkItemNode(loseWeightId, createNewDataObj("lose weight", "", CurrentStatus.UNRESOLVED)),
         createWorkItemNode(exerciseId, createNewDataObj("exercise", "", CurrentStatus.RESOLVED)),
-        createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.LATER)),
+        createWorkItemNode(onDietId, createNewDataObj("on diet", "", CurrentStatus.UNRESOLVED)),
         createWorkItemNode(goToGymId, createNewDataObj("go to gym", "", CurrentStatus.UNRESOLVED)),
     ];
 
@@ -84,12 +84,13 @@ export function seedDatabase() {
     }
 
     updateLastSavedState({
-        graphData: [
+        savedGraphData: [
             {
                 graphId: graphId1,
                 newGraphTitle: graphTitle1,
                 newNodes: nodes,
                 newEdges: edges,
+                isDeleted: false,
             },
         ],
         newSettingsObj: settingsObj as SettingsObj,

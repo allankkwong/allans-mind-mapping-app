@@ -28,12 +28,13 @@ export async function getGraphData(_event: IpcMainInvokeEvent, graphId: string):
     // --------------------------------------------------------------------------------------------------
 
     updateLastSavedState({
-        graphData: [
+        savedGraphData: [
             {
                 graphId: graphId,
                 newGraphTitle: graph.title,
                 newNodes: nodes,
                 newEdges: edges,
+                isDeleted: false,
             },
         ],
     });

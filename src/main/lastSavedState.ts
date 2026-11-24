@@ -5,7 +5,7 @@ import type { SavedGraphData } from "@/types/savedDataPayload.ts";
 import { WorkItemEdge } from "@/types/workItemEdge";
 
 export type GraphContent = {
-    graphName: string;
+    graphTitle: string;
     nodesMap: Map<string, WorkItemNode>;
     edgesMap: Map<string, WorkItemEdge>;
 };
@@ -13,7 +13,7 @@ export type GraphContent = {
 /**
  * lastSavedGraphsMap = {
  *      graphId: {
- *              graphName: string;
+ *              graphTitle: string;
  *              nodesMap: new Map<string, WorkItemNode>();
  *              edgesMap = new Map<string, Edge>();
  *      }
@@ -31,45 +31,56 @@ export let lastSavedSettingsObj: SettingsObj = {
  * This function updates lastSavedGraphsMap
  * @param payload payload object received from renderer process
  */
-export function updateLastSavedState(payload: { graphData: SavedGraphData[]; newSettingsObj?: SettingsObj }): void {
-    for (const graphData of payload.graphData) {
-        let graph: GraphContent | undefined = lastSavedGraphsMap.get(graphData.graphId);
+export function updateLastSavedState({
+    savedGraphData,
+    newSettingsObj,
+}: {
+    savedGraphData: SavedGraphData[];
+    newSettingsObj?: SettingsObj;
+}): void {
+    for (const { graphId, newGraphTitle, newNodes, newEdges, isDeleted } of savedGraphData) {
+        let graph: GraphContent | undefined = lastSavedGraphsMap.get(graphId);
+
+        if (isDeleted) {
+            lastSavedGraphsMap.delete(graphId);
+            continue;
+        }
 
         if (graph === undefined) {
             // if graph cannot be found in lastSavedGraphsMap, we create a new graph object and add to it
             // Examples:
             // - seedDatabase(): always cannot be found because we are starting from clean slate
-            // - getData(): cannot be found unless we deleted the database before starting the app (seedDatabase() already created the graph)
+            // - getGraphData(): cannot be found unless we deleted the database before starting the app (seedDatabase() already created the graph)
             const nodesMap = new Map<string, WorkItemNode>();
-            for (const node of graphData.newNodes) {
+            for (const node of newNodes) {
                 nodesMap.set(node.id, node);
             }
 
             const edgesMap = new Map<string, WorkItemEdge>();
-            for (const edge of graphData.newEdges) {
+            for (const edge of newEdges) {
                 edgesMap.set(edge.id, edge);
             }
 
             graph = {
-                graphName: graphData.newGraphTitle,
+                graphTitle: newGraphTitle,
                 nodesMap: nodesMap,
                 edgesMap: edgesMap,
             };
 
-            lastSavedGraphsMap.set(graphData.graphId, graph);
+            lastSavedGraphsMap.set(graphId, graph);
         } else {
-            graph.graphName = graphData.newGraphTitle;
-            for (const node of graphData.newNodes) {
+            graph.graphTitle = newGraphTitle;
+            for (const node of newNodes) {
                 graph.nodesMap.set(node.id, node);
             }
-            for (const edge of graphData.newEdges) {
+            for (const edge of newEdges) {
                 graph.edgesMap.set(edge.id, edge);
             }
         }
     }
 
-    if (payload.newSettingsObj !== undefined) {
-        lastSavedSettingsObj = payload.newSettingsObj;
+    if (newSettingsObj !== undefined) {
+        lastSavedSettingsObj = newSettingsObj;
     }
 }
 
@@ -116,7 +127,7 @@ export function compareOldVsNewGraphState({
         // We first create a new empty GraphContent object and add it to lastSavedGraphsMap,
         // so that we can compare old vs. new graph state later
         lastSavedGraphsMap.set(graphId, {
-            graphName: newGraphTitle,
+            graphTitle: newGraphTitle,
             nodesMap: new Map<string, WorkItemNode>(),
             edgesMap: new Map<string, WorkItemEdge>(),
         });
@@ -141,7 +152,7 @@ export function compareOldVsNewGraphState({
     }
 
     // Handle change of graph name
-    if (graph.graphName !== newGraphTitle) {
+    if (graph.graphTitle !== newGraphTitle) {
         changes.updatedGraphName = newGraphTitle;
     }
 

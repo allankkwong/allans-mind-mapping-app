@@ -3,7 +3,7 @@ import { SettingsObj } from "./schema";
 import { WorkItemEdge } from "./workItemEdge";
 
 export type SavedDataPayload = {
-    graphData: SavedGraphData[];
+    savedGraphData: SavedGraphData[];
     newSettingsObj: SettingsObj;
 };
 
