@@ -80,9 +80,10 @@ export function Flow({ graphId }: FlowProps) {
     // Save current nodes and edges state to database
     const mutateAsync = useSaveDataContext();
 
+    /**
+     * Saves changes to the currently opened graph, as well as app level changes such as settings
+     */
     async function handlePressCtrlS() {
-        // Prevent the browser's default "Save Page" dialog from opening
-
         const state = usePlanningAppStore.getState();
         const graphTitle = state.getGraphTitleById(graphId);
 
@@ -100,14 +101,18 @@ export function Flow({ graphId }: FlowProps) {
             });
         } catch (e) {
             console.error(e);
+            const description = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
             toast.add({
                 type: "error",
-                description: `${e.name}: ${e.message}`,
+                description: description,
                 priority: "high",
             });
         }
     }
-    useHotkeys("ctrl+s", handlePressCtrlS, { scopes: Scope.Graph });
+    useHotkeys("ctrl+s", handlePressCtrlS, {
+        scopes: Scope.Graph,
+        preventDefault: true, // Prevent the browser's default "Save Page" dialog from opening
+    });
 
     // --------------------------------------------------------------------------------------------------
     function handlePressDeleteKey() {

@@ -17,11 +17,11 @@ function selector(state: PlanningAppState) {
     };
 }
 
-type GraphRenameInputProps = {
+type InputNewGraphTitleProps = {
     addGraphButtonRef: React.RefObject<HTMLButtonElement | null>;
 };
 
-export function NewGraphNameInput({ addGraphButtonRef }: GraphRenameInputProps) {
+export function NewGraphTitleInput({ addGraphButtonRef }: InputNewGraphTitleProps) {
     const { graphs } = usePlanningAppStore(useShallow(selector));
     const clickTargetRef = useRef<HTMLDivElement>(null);
 
@@ -83,17 +83,10 @@ export function NewGraphNameInput({ addGraphButtonRef }: GraphRenameInputProps) 
     }, []);
 
     // --------------------------------------------------------------------------------------------------
-    useHotkeys(
-        Key.Escape,
-        () =>
-            usePlanningAppStore.setState({
-                isEditingNewGraphTitle: true,
-            }),
-        {
-            scopes: Scope.NewGraphNameInput,
-            enableOnFormTags: ["input"],
-        },
-    );
+    useHotkeys(Key.Escape, () => usePlanningAppStore.setState({ isEditingNewGraphTitle: true }), {
+        scopes: Scope.NewGraphNameInput,
+        enableOnFormTags: ["input"],
+    });
 
     return (
         <form

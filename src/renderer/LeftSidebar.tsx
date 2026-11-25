@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useEffectEvent, RefObject } from "react";
-import { ChevronsUpDown, GalleryVerticalEnd, Plus } from "lucide-react";
+import { GalleryVerticalEnd, Plus } from "lucide-react";
 import {
     Sidebar,
     SidebarContent,
@@ -15,7 +15,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
-import { NewGraphNameInput } from "./NewGraphNameInput.tsx";
+import { NewGraphTitleInput } from "./NewGraphTitleInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";
 import { Key } from "@/types/key.ts";
@@ -252,11 +252,8 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                                 </div>
 
                                 <div className="grid flex-1 text-left text-sm leading-tight">
-                                    <span className="truncate font-semibold">Acme Inc</span>
-                                    <span className="truncate text-xs">Enterprise</span>
+                                    <span className="truncate font-semibold">Allan's Planning App</span>
                                 </div>
-
-                                <ChevronsUpDown className="ml-auto size-4" />
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                     </SidebarMenu>
@@ -273,7 +270,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                             <Plus /> <span className="sr-only">Add Project</span>
                         </SidebarGroupAction>
                         <SidebarMenu>
-                            {isEditingNewGraphTitle && <NewGraphNameInput addGraphButtonRef={addGraphButtonRef} />}
+                            {isEditingNewGraphTitle && <NewGraphTitleInput addGraphButtonRef={addGraphButtonRef} />}
                             {nonDeletedGraphs.map((graph) => {
                                 return (
                                     <SidebarMenuItem key={graph.id}>
@@ -302,7 +299,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                                                         return;
                                                     }
 
-                                                    // set data-focused and HTML element's default focus attribute
+                                                    // set focus-visible and HTML element's default focus attribute
                                                     buttonElement.toggleAttribute(
                                                         "focus-visible",
                                                         graphOnMap.isFocused,

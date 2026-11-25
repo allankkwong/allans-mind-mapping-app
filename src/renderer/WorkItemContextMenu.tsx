@@ -32,6 +32,8 @@ type ContextMenuProps = {
     setEvent: (value: React.SetStateAction<React.MouseEvent | null>) => void;
 };
 
+// TODO: consider replacing rightClickedNode with SelectedNodes.
+// TODO: This will apply the context menu action to ALL selected nodes
 export function WorkItemContextMenu({
     isNodeContextMenuOpen,
     rightClickedNode,
