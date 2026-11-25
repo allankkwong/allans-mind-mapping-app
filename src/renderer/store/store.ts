@@ -13,8 +13,8 @@ import { DeleteNodeCommand } from "./DeleteNodeCommand.ts";
 import { DeleteNodesCommand } from "./DeleteNodesCommand.ts";
 import { UpdateNodeCommand } from "./UpdateNodeCommand.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { SettingsObj } from "@/types/schema.ts";
-import { GraphMetadata } from "@/types/schema.ts";
+import { type SettingsObj } from "@/types/schema.ts";
+import { type GraphMetadata } from "@/types/schema.ts";
 import { type GraphData } from "@/types/graphData.ts";
 import { createWorkItemEdge, EdgeType, type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { createNewWorkItemRegex } from "../utils/createNewWorkItemRegex.ts";
@@ -42,6 +42,7 @@ export type PlanningAppState = {
     renamingExistingGraphId: string | null;
     isSettingsDrawerOpen: boolean;
     isSearching: boolean;
+    isCtrlK: boolean;
 
     getNodeById: (nodeId: string) => WorkItemNode;
     setSettings: (settings: SettingsObj) => void;

@@ -1,9 +1,9 @@
 import { type IpcMainInvokeEvent } from "electron";
-import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
-import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode";
+import { type GetDataReturnType } from "@/types/getDataReturnType.ts";
+import { type WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode";
 import { sqlStatements } from "../db.ts";
 import { GraphSchema, type Graph, WorkItemSchemaDB, ParentChildRelationshipSchemaDB } from "@/types/schema.ts";
-import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
+import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { updateLastSavedGraphState } from "@/main/lastSavedState.ts";
 
 /**

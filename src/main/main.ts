@@ -6,6 +6,7 @@ import started from "electron-squirrel-startup";
 import { getGraphData } from "@/main/db/database-operations/getGraphData";
 import { saveData } from "@/main/db/database-operations/saveData.ts";
 import { getAppLevelData } from "./db/database-operations/getAppLevelData";
+import { globalSearch } from "./db/database-operations/globalSearch";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -51,6 +52,7 @@ app.whenReady().then(() => {
     ipcMain.handle("get-graph-data", getGraphData);
     ipcMain.handle("save-data", saveData);
     ipcMain.handle("get-app-level-data", getAppLevelData);
+    ipcMain.handle("global-search", globalSearch);
 
     createWindow();
 

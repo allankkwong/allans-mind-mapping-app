@@ -16,15 +16,22 @@ function selector(state: PlanningAppState) {
 export function TopRightNavBar() {
     const { isSearching } = usePlanningAppStore(useShallow(selector));
 
+    function handleButtonClick(): void {
+        usePlanningAppStore.setState({
+            isSearching: true,
+            isCtrlK: false,
+        });
+    }
+
     return (
         <nav className="fixed top-5 right-5 flex justify-between gap-4">
             <div>
                 {isSearching ? (
                     <SearchBar />
                 ) : (
-                    <Button variant="outline" onClick={() => usePlanningAppStore.setState({ isSearching: true })}>
+                    <Button variant="outline" onClick={handleButtonClick}>
                         <Search />
-                        Ctrl + F
+                        Ctrl + F / K
                     </Button>
                 )}
             </div>

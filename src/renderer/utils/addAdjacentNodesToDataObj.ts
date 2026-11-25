@@ -1,6 +1,6 @@
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { Queue } from "@/renderer/utils/queue";
-import { WorkItemEdge } from "@/types/workItemEdge";
+import { type WorkItemEdge } from "@/types/workItemEdge";
 
 /**
  * Creates a graph data structure by adding children array and parents array to each node

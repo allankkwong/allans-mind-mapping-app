@@ -12,7 +12,7 @@ import { useHotkeysContext } from "react-hotkeys-hook";
 import { isLeafNode } from "./utils/isLeafNode.ts";
 import { usePlanningAppStore } from "./store/store.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { Scope } from "@/types/scope.ts";
 
 const workItemStatuses = [CurrentStatus.UNRESOLVED, CurrentStatus.RESOLVED];

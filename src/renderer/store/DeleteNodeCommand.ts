@@ -1,5 +1,5 @@
-import type { WorkItemNode } from "@/types/workItemNode.ts";
-import type { WorkItemEdge } from "@/types/workItemEdge.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
 

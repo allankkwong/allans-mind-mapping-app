@@ -42,5 +42,11 @@ export function createReusableSqlStatements() {
         selectGraphStmt: db.prepare("SELECT id, title FROM graphs WHERE id = ?"),
         selectAllGraphsStmt: db.prepare("SELECT id, title FROM graphs"),
         selectSettingsStmt: db.prepare("SELECT * FROM settings"),
+        globalSearchStmt: db.prepare(`
+            SELECT items.id AS id, items.label AS label, graphs.title AS graphTitle
+            FROM items
+            LEFT JOIN graphs ON items.graphId = graphs.id
+            WHERE label LIKE concat('%', ?,'%')
+        `),
     };
 }

@@ -2,11 +2,11 @@ import { v7 as uuidv7 } from "uuid";
 
 import { sqlStatements } from "../db.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { SettingsObj, Setting, Graph } from "@/types/schema.ts";
+import { type SettingsObj, type Setting, type Graph } from "@/types/schema.ts";
 import { updateLastSavedAppState, updateLastSavedGraphState } from "@/main/lastSavedState.ts";
 import { Direction } from "@/types/direction.ts";
-import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
-import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
+import { createNewDataObj, createWorkItemNode, type WorkItemNode } from "@/types/workItemNode.ts";
+import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 
 export function seedDatabase() {
     // seed database

@@ -1,4 +1,4 @@
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";
 

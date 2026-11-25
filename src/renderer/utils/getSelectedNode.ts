@@ -1,6 +1,6 @@
 import { toast } from "@/components/ui/toast";
 
-import { WorkItemNode } from "@/types/workItemNode";
+import { type WorkItemNode } from "@/types/workItemNode";
 
 export function getSelectedNode(nodes: WorkItemNode[], toastDescription: string): WorkItemNode | null {
     const selectedNodes = nodes.filter((node) => node.selected);

@@ -1,5 +1,5 @@
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { isLeafNode } from "./isLeafNode.ts";
 import { type WorkItemEdge } from "@/types/workItemEdge.ts";
 

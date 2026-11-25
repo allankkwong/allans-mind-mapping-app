@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 
 import { addAdjacentNodesToDataObj, showOwnSubtreeOnly } from "./addAdjacentNodesToDataObj";
-import { createWorkItemEdge, WorkItemEdge } from "@/types/workItemEdge.ts";
-import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
+import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
+import { createNewDataObj, createWorkItemNode, type WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 
 test("showOwnSubtreeOnly([], [])", () => {

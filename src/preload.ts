@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { AppLevelData } from "@/types/appLevelData.ts";
 import type { GetDataReturnType } from "@/types/getDataReturnType.ts";
 import type { SavedDataPayload } from "@/types/savedDataPayload";
+import { type MatchingNodeData } from "@/types/schema.ts";
 
 contextBridge.exposeInMainWorld("electronAPI", {
     getGraphData(graphId: string): Promise<GetDataReturnType> {
@@ -14,6 +15,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
     getAppLevelData(): Promise<AppLevelData> {
         return ipcRenderer.invoke("get-app-level-data");
+    },
+
+    globalSearch(keyword: string): Promise<MatchingNodeData[]> {
+        return ipcRenderer.invoke("global-search", keyword);
     },
 
     onBeforeQuit(listenerFunction: () => void): () => void {

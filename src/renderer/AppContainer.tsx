@@ -76,9 +76,7 @@ export function AppContainer() {
                 window.electronAPI.quitApp();
                 return;
             }
-            usePlanningAppStore.setState({
-                isAppQuitAlertDialogOpen: true,
-            });
+            usePlanningAppStore.setState({ isAppQuitAlertDialogOpen: true });
         }
         const cleanupFunction: () => void = window.electronAPI.onBeforeQuit(handleUserQuitApp);
 
@@ -103,9 +101,12 @@ export function AppContainer() {
          *          - remove menu which displays matching nodes on screen
          *          - stop highlight matching nodes on screen (grey out other nodes)
          */
-        usePlanningAppStore.setState({ isSearching: true });
+        usePlanningAppStore.setState({
+            isSearching: true,
+            isCtrlK: true,
+        });
     }
-    useHotkeys("ctrl+f", handleGlobalSearch, { scopes: Scope.Graph });
+    useHotkeys("ctrl+k", handleGlobalSearch, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
     /**

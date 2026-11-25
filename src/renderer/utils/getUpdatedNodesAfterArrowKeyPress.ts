@@ -1,7 +1,7 @@
 import { usePlanningAppStore } from "@/renderer/store/store.ts";
 import { addAdjacentNodesToDataObj } from "@/renderer/utils/addAdjacentNodesToDataObj.ts";
 import { Key } from "@/types/key";
-import type { WorkItemNode } from "@/types/workItemNode.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
 
 type VerticalArrowDirection = Extract<Key, Key.ArrowUp | Key.ArrowDown>;
 

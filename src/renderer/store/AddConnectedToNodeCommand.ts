@@ -1,7 +1,7 @@
 import { XYPosition, InternalNode } from "@xyflow/react";
 import { v7 as uuidv7 } from "uuid";
 
-import { WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode.ts";
+import { type WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { type PlanningAppState } from "@/renderer/store/store.ts";
 import { Command } from "./Command.ts";

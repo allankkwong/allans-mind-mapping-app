@@ -1,37 +1,83 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldLabel } from "@/components/ui/field.tsx";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "@/components/ui/toast";
+import { useDebouncedCallback } from "use-debounce";
+import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore } from "./store/store.ts";
-import { WorkItemNode } from "@/types/workItemNode";
+import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
-import { useHotkeys, useHotkeysContext } from "react-hotkeys-hook";
+import { useHotkeys } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
+import { type MatchingNodeData } from "@/types/schema.ts";
 
-// type SearchBarProps = {
-//     setSearching: (value: React.SetStateAction<boolean>) => void;
-// };
+const DELAY = 250;
 
-// export function SearchBar({ setSearching }: SearchBarProps) {
+async function globalSearch(keyword: string): Promise<MatchingNodeData[]> {
+    // TODO: add error handling
+    return await window.electronAPI.globalSearch(keyword);
+}
+
+function selector(state: PlanningAppState) {
+    return {
+        isCtrlK: state.isCtrlK,
+    };
+}
+
 export function SearchBar() {
+    const { isCtrlK } = usePlanningAppStore(useShallow(selector));
+
     const clickTargetRef = useRef<HTMLDivElement>(null);
 
     const [keyword, setKeyword] = useState<string>("");
-    const [matchingNodes, setMatchingNodes] = useState<WorkItemNode[]>([]);
+    const [matchingNodeData, setMatchingNodeData] = useState<MatchingNodeData[]>([]);
 
-    function performSearch(keyword: string) {
+    const [isGlobalSearch, setIsGlobalSearch] = useState<boolean>(isCtrlK);
+
+    const [isPending, setIsPending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    function performLocalSearch(keyword: string): void {
+        // localSearch
         const sanitizedKeyword = keyword.trim().toLowerCase();
 
         // find all matching nodes
-        const matchingNodes: WorkItemNode[] = usePlanningAppStore
+        const matchingNodes: MatchingNodeData[] = usePlanningAppStore
             .getState()
-            .nodes.filter((node) => node.data.label.includes(sanitizedKeyword));
-        setMatchingNodes(matchingNodes); // display matching nodes in a menu
+            .nodes.filter((node) => node.data.label.includes(sanitizedKeyword))
+            .map((node) => ({
+                id: node.id,
+                label: node.data.label,
+                graphTitle: "",
+            }));
+        // TODO: convert to an array of {id, label, graphTitle}
+        setMatchingNodeData(matchingNodes); // display matching nodes in a menu
     }
+
+    async function performGlobalSearch(keyword: string): Promise<void> {
+        // global search
+        try {
+            setIsPending(true);
+            setError(null);
+
+            const matchingNodes: MatchingNodeData[] = await globalSearch(keyword);
+            setMatchingNodeData(matchingNodes); // display matching nodes in a menu
+        } catch (e) {
+            console.error(e);
+            const errorDescription = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+            setError(errorDescription);
+        } finally {
+            setIsPending(false);
+        }
+    }
+
+    const debounced = useDebouncedCallback(performGlobalSearch, DELAY);
 
     function handleSelectSearchResult(nodeId: string): void {
         // that node gets "selected" state. All other nodes lose selected state
-
         const nodes = usePlanningAppStore.getState().nodes;
 
         usePlanningAppStore.setState({
@@ -42,32 +88,13 @@ export function SearchBar() {
                 };
             }),
         });
-        // setSearching(false);
-        usePlanningAppStore.setState({
-            isSearching: false,
-        });
+        usePlanningAppStore.setState({ isSearching: false });
     }
 
-    // const { enableScope, disableScope } = useHotkeysContext();
-
-    // useEffect(() => {
-    //     enableScope(Scope.SearchBar);
-    //     disableScope(Scope.Graph);
-    //     return () => {
-    //         enableScope(Scope.Graph);
-    //         disableScope(Scope.SearchBar);
-    //     };
-    // }, [enableScope, disableScope]);
-
-    // useHotkeys(Key.Escape, () => setSearching(false), { scopes: Scope.SearchBar, enableOnFormTags: ["input"] });
-    useHotkeys(
-        Key.Escape,
-        () =>
-            usePlanningAppStore.setState({
-                isSearching: false,
-            }),
-        { scopes: Scope.SearchBar, enableOnFormTags: ["input"] },
-    );
+    useHotkeys(Key.Escape, () => usePlanningAppStore.setState({ isSearching: false }), {
+        scopes: Scope.SearchBar,
+        enableOnFormTags: ["input"],
+    });
 
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
         if (clickTargetRef.current === null) {
@@ -75,10 +102,7 @@ export function SearchBar() {
         }
 
         if (clickedOutsideDOMElements(e, clickTargetRef.current)) {
-            // setSearching(false);
-            usePlanningAppStore.setState({
-                isSearching: false,
-            });
+            usePlanningAppStore.setState({ isSearching: false });
         }
     });
 
@@ -90,29 +114,56 @@ export function SearchBar() {
         return () => controller.abort();
     }, []);
 
+    function renderResults() {
+        if (isPending) {
+            return <span>Loading...</span>;
+        }
+
+        if (error) {
+            return <span>{error}</span>;
+        }
+
+        return matchingNodeData.map((nodeData) => (
+            <CommandItem key={nodeData.id} value={nodeData.id} onSelect={handleSelectSearchResult}>
+                <span>{nodeData.label}</span>
+                <span>{nodeData.graphTitle}</span>
+            </CommandItem>
+        ));
+    }
+
     return (
-        <Command ref={clickTargetRef} shouldFilter={false}>
-            <CommandInput
-                placeholder="Search nodes..."
-                value={keyword}
-                autoFocus={true}
-                onFocus={() => performSearch(keyword)}
-                onValueChange={(keyword) => {
-                    // I want it to render all CommandItem even before i start typing
-                    setKeyword(keyword);
-                    performSearch(keyword);
-                }}
-            />
-
-            <CommandList>
-                <CommandEmpty>No results found.</CommandEmpty>
-
-                {matchingNodes.map((node) => (
-                    <CommandItem key={node.id} value={node.id} onSelect={handleSelectSearchResult}>
-                        {node.data.label}
-                    </CommandItem>
-                ))}
-            </CommandList>
-        </Command>
+        <>
+            <Command ref={clickTargetRef} shouldFilter={false}>
+                <Field orientation="horizontal" className="p-1">
+                    <Checkbox id="global-search" checked={isGlobalSearch} onCheckedChange={setIsGlobalSearch} />
+                    <FieldLabel htmlFor="global-search">Search all graphs</FieldLabel>
+                </Field>
+                <CommandInput
+                    placeholder="Search nodes..."
+                    value={keyword}
+                    autoFocus={true}
+                    onFocus={() => {
+                        // TODO: think what should I do for global search
+                        if (!isGlobalSearch) {
+                            // I want it to render all CommandItem even before i start typing
+                            performLocalSearch(keyword);
+                        }
+                    }}
+                    onValueChange={(keyword) => {
+                        if (isGlobalSearch) {
+                            setKeyword(keyword);
+                            debounced(keyword);
+                        } else {
+                            setKeyword(keyword);
+                            performLocalSearch(keyword);
+                        }
+                    }}
+                />
+                <CommandList>
+                    <CommandEmpty>No results found.</CommandEmpty>
+                    {renderResults()}
+                </CommandList>
+            </Command>
+        </>
     );
 }

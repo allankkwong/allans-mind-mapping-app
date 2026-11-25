@@ -12,7 +12,7 @@ import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMEle
 import { Key } from "@/types/key.ts";
 import { useCreateNewIsolatedNodeContext } from "./createNewIsolatedNodeContext.ts";
 import { Scope } from "@/types/scope.ts";
-import { createNewDataObj, createWorkItemNode, WorkItemNode } from "@/types/workItemNode.ts";
+import { createNewDataObj, createWorkItemNode, type WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { createNewWorkItemRegex } from "./utils/createNewWorkItemRegex.ts";
 

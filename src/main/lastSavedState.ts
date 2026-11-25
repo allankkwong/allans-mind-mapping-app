@@ -1,8 +1,8 @@
-import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { SettingsObj, Setting } from "@/types/schema.ts";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
+import { type SettingsObj, type Setting } from "@/types/schema.ts";
 import { Direction } from "@/types/direction.ts";
-import type { SavedGraphData } from "@/types/savedDataPayload.ts";
-import { WorkItemEdge } from "@/types/workItemEdge";
+import { type SavedGraphData } from "@/types/savedDataPayload.ts";
+import { type WorkItemEdge } from "@/types/workItemEdge";
 
 export type GraphContent = {
     graphTitle: string;

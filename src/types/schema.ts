@@ -53,3 +53,10 @@ export type SettingsDB = z.infer<typeof SettingsSchemaDB>;
 //     };
 // }[keyof SettingsObj];
 export type Setting = Record<string, any>;
+
+export const MatchingNodeDataSchema = z.strictObject({
+    id: z.uuidv7(),
+    label: z.string(),
+    graphTitle: z.string(),
+});
+export type MatchingNodeData = z.infer<typeof MatchingNodeDataSchema>;

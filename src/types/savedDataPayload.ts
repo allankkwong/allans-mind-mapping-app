@@ -1,6 +1,6 @@
-import type { WorkItemNode } from "@/types/workItemNode.ts";
-import { SettingsObj } from "./schema";
-import { WorkItemEdge } from "./workItemEdge";
+import { type WorkItemNode } from "@/types/workItemNode.ts";
+import { type SettingsObj } from "./schema";
+import { type WorkItemEdge } from "./workItemEdge";
 
 export type SavedDataPayload = {
     savedGraphData: SavedGraphData[];
