@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { useShallow } from "zustand/react/shallow";
 
@@ -8,17 +8,60 @@ import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/sto
 function selector(state: PlanningAppState) {
     return {
         isLeftSidebarOpen: state.isLeftSidebarOpen,
+        graphs: state.graphs,
     };
 }
 
+export type GraphOnSidebar = {
+    id: string;
+    title: string;
+    isFocused: boolean;
+};
+
 export function LeftSidebarProvider() {
     const sidebarTriggerButtonRef = useRef<HTMLButtonElement>(null);
-    const { isLeftSidebarOpen } = usePlanningAppStore(useShallow(selector));
+    const { isLeftSidebarOpen, graphs } = usePlanningAppStore(useShallow(selector));
+
+    const indexRef = useRef<number>(-1);
+
+    const nonDeletedGraphs = graphs.filter((graph) => !graph.isDeleted);
+
+    const initMap = new Map<string, GraphOnSidebar>();
+    for (const graph of nonDeletedGraphs) {
+        initMap.set(graph.id, {
+            id: graph.id,
+            title: graph.title,
+            isFocused: false,
+        });
+    }
+    const [graphsOnSidebarMap, setGraphsOnSidebarMap] = useState<Map<string, GraphOnSidebar>>(initMap);
+
+    function unsetFocus() {
+        console.log("unsetFocus called");
+
+        // reset indexRef
+        indexRef.current = -1;
+
+        // move focus to document.body
+        document.body.focus();
+
+        // set isFocused to false for all graphs, then trigger re-render
+        const newMap = new Map<string, GraphOnSidebar>();
+        for (const graph of nonDeletedGraphs) {
+            newMap.set(graph.id, {
+                id: graph.id,
+                title: graph.title,
+                isFocused: false,
+            });
+        }
+        setGraphsOnSidebarMap(newMap);
+    }
 
     function handleSidebarOpen(open: boolean): void {
-        usePlanningAppStore.setState({
-            isLeftSidebarOpen: open,
-        });
+        usePlanningAppStore.setState({ isLeftSidebarOpen: open });
+        if (!open) {
+            unsetFocus();
+        }
     }
 
     return (
@@ -34,7 +77,15 @@ export function LeftSidebarProvider() {
                     } as React.CSSProperties
                 }
             >
-                <LeftSidebar sidebarTriggerButtonRef={sidebarTriggerButtonRef} handleSidebarOpen={handleSidebarOpen} />
+                <LeftSidebar
+                    sidebarTriggerButtonRef={sidebarTriggerButtonRef}
+                    handleSidebarOpen={handleSidebarOpen}
+                    indexRef={indexRef}
+                    graphsOnSidebarMap={graphsOnSidebarMap}
+                    setGraphsOnSidebarMap={setGraphsOnSidebarMap}
+                    nonDeletedGraphs={nonDeletedGraphs}
+                    unsetFocus={unsetFocus}
+                />
                 <SidebarTrigger ref={sidebarTriggerButtonRef} className="text-white" />
             </SidebarProvider>
         </div>

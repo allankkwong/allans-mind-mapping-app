@@ -42,14 +42,14 @@ export function useAppScopeManager() {
         if (isGraphDeleteAlertDialogOpen) {
             return Scope.GraphDeleteAlertDialog;
         }
-        if (isLeftSidebarOpen) {
-            return Scope.LeftSidebar;
-        }
         if (isEditingNewGraphTitle) {
             return Scope.NewGraphNameInput;
         }
         if (renamingExistingGraphId !== null) {
             return Scope.GraphRenameInput;
+        }
+        if (isLeftSidebarOpen) {
+            return Scope.LeftSidebar;
         }
         if (isSettingsDrawerOpen) {
             return Scope.SettingsDrawer;
@@ -79,4 +79,5 @@ export function useAppScopeManager() {
 
         enableScope(activeScope);
     }, [activeScope, enableScope, disableScope]);
+    console.log("activeScope:", activeScope);
 }

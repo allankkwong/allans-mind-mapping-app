@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
+import { useSidebar } from "@/components/ui/sidebar";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
 import { NewGraphTitleInput } from "./NewGraphTitleInput.tsx";
@@ -22,6 +23,8 @@ import { Key } from "@/types/key.ts";
 import { Scope } from "@/types/scope.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { GraphDeleteAlertDialog } from "./GraphDeleteAlertDialog.tsx";
+import { type GraphOnSidebar } from "./LeftSidebarProvider.tsx";
+import { type GraphMetadata } from "@/types/schema.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -32,19 +35,25 @@ function selector(state: PlanningAppState) {
     };
 }
 
-type GraphOnSidebar = {
-    id: string;
-    title: string;
-    isFocused: boolean;
-};
-
 type LeftSidebarProps = {
     sidebarTriggerButtonRef: RefObject<HTMLButtonElement | null>;
     handleSidebarOpen: (open: boolean) => void;
+    indexRef: RefObject<number>;
+    graphsOnSidebarMap: Map<string, GraphOnSidebar>;
+    setGraphsOnSidebarMap: (value: React.SetStateAction<Map<string, GraphOnSidebar>>) => void;
+    unsetFocus: () => void;
 };
 
-export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: LeftSidebarProps) {
-    const clickTargetRef = useRef<HTMLDivElement>(null);
+export function LeftSidebar({
+    sidebarTriggerButtonRef,
+    handleSidebarOpen,
+    indexRef,
+    graphsOnSidebarMap,
+    setGraphsOnSidebarMap,
+    unsetFocus,
+}: LeftSidebarProps) {
+    const sidebarRef = useRef<HTMLDivElement>(null);
+    const sidebarMenuRef = useRef<HTMLUListElement>(null);
 
     const addGraphButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -53,10 +62,11 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
     const [event, setEvent] = useState<React.MouseEvent | null>(null);
     const isCreatedByMouseClickRef = useRef<boolean>(null);
 
+    const { open } = useSidebar();
+
     const { activeGraphId, graphs, isEditingNewGraphTitle, renamingExistingGraphId } = usePlanningAppStore(
         useShallow(selector),
     );
-
     const nonDeletedGraphs = graphs.filter((graph) => !graph.isDeleted);
 
     function handleRightClickGraphMenuItem(e: React.MouseEvent, graphId: string): void {
@@ -98,25 +108,12 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
         // if user pressed Ctrl + N while LeftSidebar is collapsed, open LeftSidebar to allow user create the graph title
         handleSidebarOpen(true);
 
-        usePlanningAppStore.setState({
-            isEditingNewGraphTitle: true,
-        });
+        usePlanningAppStore.setState({ isEditingNewGraphTitle: true });
     }
     useHotkeys("ctrl+n", handlePressCtrlN);
 
     // --------------------------------------------------------------------------------------------------
-    const initMap = new Map<string, GraphOnSidebar>();
-    for (const graph of nonDeletedGraphs) {
-        initMap.set(graph.id, {
-            id: graph.id,
-            title: graph.title,
-            isFocused: false,
-        });
-    }
 
-    const [graphsOnSidebarMap, setGraphsOnSidebarMap] = useState<Map<string, GraphOnSidebar>>(initMap);
-
-    const indexRef = useRef<number>(-1);
     function handlePressArrowKeys(e: KeyboardEvent) {
         // move indexRef.current by +1 or -1
         if (e.key === Key.ArrowUp) {
@@ -219,15 +216,38 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
     useHotkeys(Key.Delete, handleClickDeleteButton, { scopes: Scope.LeftSidebar });
 
     // --------------------------------------------------------------------------------------------------
+
+    function handlePressEscKey() {
+        unsetFocus();
+    }
+    useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.LeftSidebar });
+
+    function handleClicksOutsideSidebarMenu(e: React.MouseEvent) {
+        if (sidebarMenuRef.current === null) {
+            return;
+        }
+        if (!(e.target instanceof Node)) {
+            throw new Error("ERROR in handleClicksOutsideSidebarMenu in LeftSidebar.tsx: e.target is not a Node");
+        }
+        if (!sidebarMenuRef.current.contains(e.target)) {
+            unsetFocus();
+        }
+    }
+
+    // --------------------------------------------------------------------------------------------------
     const handleClicksOutsideComponent = useEffectEvent((e: MouseEvent) => {
-        if (clickTargetRef.current === null) {
+        if (!open) {
+            return;
+        }
+
+        if (sidebarRef.current === null) {
             return;
         }
         if (sidebarTriggerButtonRef.current === null) {
             return;
         }
 
-        if (clickedOutsideDOMElements(e, clickTargetRef.current, sidebarTriggerButtonRef.current)) {
+        if (clickedOutsideDOMElements(e, sidebarRef.current, sidebarTriggerButtonRef.current)) {
             handleSidebarOpen(false);
         }
     });
@@ -241,7 +261,12 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
 
     return (
         <>
-            <Sidebar ref={clickTargetRef} collapsible="offcanvas" className="border-r">
+            <Sidebar
+                ref={sidebarRef}
+                onClick={handleClicksOutsideSidebarMenu}
+                collapsible="offcanvas"
+                className="border-r"
+            >
                 {/* Workspace header */}
                 <SidebarHeader>
                     <SidebarMenu>
@@ -269,7 +294,7 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                         >
                             <Plus /> <span className="sr-only">Add Project</span>
                         </SidebarGroupAction>
-                        <SidebarMenu>
+                        <SidebarMenu ref={sidebarMenuRef}>
                             {isEditingNewGraphTitle && <NewGraphTitleInput addGraphButtonRef={addGraphButtonRef} />}
                             {nonDeletedGraphs.map((graph) => {
                                 return (
@@ -290,6 +315,17 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                                                 isActive={graph.id === activeGraphId}
                                                 className="focus-visible:bg-sidebar-accent focus-visible:font-medium focus-visible:text-sidebar-accent-foreground focus-visible:ring-0 focus-visible:outline-none"
                                                 ref={(buttonElement: HTMLButtonElement | null) => {
+                                                    if (!open) {
+                                                        return;
+                                                    }
+
+                                                    if (isEditingNewGraphTitle) {
+                                                        // if user is editing new graph title, don't set focus
+                                                        // This allows the <input> field's autoFocus=true to take effect
+                                                        return;
+                                                    }
+
+                                                    console.log("callback ref in LeftSidebar called");
                                                     if (buttonElement === null) {
                                                         return;
                                                     }
@@ -299,11 +335,6 @@ export function LeftSidebar({ sidebarTriggerButtonRef, handleSidebarOpen }: Left
                                                         return;
                                                     }
 
-                                                    // set focus-visible and HTML element's default focus attribute
-                                                    buttonElement.toggleAttribute(
-                                                        "focus-visible",
-                                                        graphOnMap.isFocused,
-                                                    );
                                                     if (graphOnMap.isFocused) {
                                                         buttonElement.focus();
                                                     }

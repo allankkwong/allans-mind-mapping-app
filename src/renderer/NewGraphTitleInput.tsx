@@ -83,7 +83,7 @@ export function NewGraphTitleInput({ addGraphButtonRef }: InputNewGraphTitleProp
     }, []);
 
     // --------------------------------------------------------------------------------------------------
-    useHotkeys(Key.Escape, () => usePlanningAppStore.setState({ isEditingNewGraphTitle: true }), {
+    useHotkeys(Key.Escape, () => usePlanningAppStore.setState({ isEditingNewGraphTitle: false }), {
         scopes: Scope.NewGraphNameInput,
         enableOnFormTags: ["input"],
     });
