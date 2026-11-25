@@ -145,22 +145,6 @@ export function Flow({ graphId }: FlowProps) {
 
     // --------------------------------------------------------------------------------------------------
     function handleLocalSearch() {
-        /**
-         * TODO: implement LOCAL search nodes functionality
-         *
-         * 1. user presses Ctrl-F
-         *      - gets into searching mode:
-         *          - display matching nodes in a menu
-         *              - use a debounce delay of 200–300 ms
-         *          - highlight matching nodes on screen (grey out other nodes)
-         * 2. user press up/down arrow to select
-         * 3. When user focuses on a node: highlight that node in more "catching" colour
-         * 4. User hits enter:
-         *      - that node gets "selected" state. All other nodes lose selected state
-         *      - Quit searching mode:
-         *          - remove menu which displays matching nodes on screen
-         *          - stop highlight matching nodes on screen (grey out other nodes)
-         */
         usePlanningAppStore.setState({
             isSearching: true,
             isCtrlK: false,

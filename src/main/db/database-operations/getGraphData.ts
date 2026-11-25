@@ -1,4 +1,3 @@
-import { type IpcMainInvokeEvent } from "electron";
 import { type GetDataReturnType } from "@/types/getDataReturnType.ts";
 import { type WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode";
 import { sqlStatements } from "../db.ts";
@@ -14,11 +13,10 @@ import { updateLastSavedGraphState } from "@/main/lastSavedState.ts";
  * 3. Copy the current state to the in-memory state stored in lastSavedState.ts
  *    so that when the user saves the data, we can compare the changes the user made since the last save
  * 4. Return the app data
- * @param event event object
  * @param graphId id of the graph that was updated by the user
  * @returns App data read from the database, which will be sent to the renderer process
  */
-export async function getGraphData(_event: IpcMainInvokeEvent, graphId: string): Promise<GetDataReturnType> {
+export function getGraphData(graphId: string): GetDataReturnType {
     // TODO: split function into different layers/services for easier testing
 
     const graph = getGraphFromDb(graphId);

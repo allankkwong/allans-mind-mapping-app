@@ -3,7 +3,7 @@ import { GraphSchema, type Graph, type SettingsObj, SettingsSchemaDB } from "@/t
 import { AppLevelData } from "@/types/appLevelData.ts";
 import { updateLastSavedAppState } from "@/main/lastSavedState.ts";
 
-export async function getAppLevelData(): Promise<AppLevelData> {
+export function getAppLevelData(): AppLevelData {
     const graphs = getAllGraphsFromDb();
     const settings = getSettingsFromDb();
 

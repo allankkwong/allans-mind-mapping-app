@@ -1,5 +1,3 @@
-import { type IpcMainInvokeEvent } from "electron";
-
 import {
     lastSavedGraphsMap,
     compareOldVsNewGraphState,
@@ -20,11 +18,10 @@ import { executeSql } from "./executeSql.ts";
  * 3. Save the changes to the database by an SQL transaction
  * 4. If the SQL tranasction was successful, update the in-memory state of LastSavedState for the next save
  * 5. Inform the user whether the save was succcessful or not by returning a boolean
- * @param _event event object
  * @param payload payload object received from renderer process
  * @returns true if the SQL transaction is successful, false otherwise
  */
-export async function saveData(_event: IpcMainInvokeEvent, payload: SavedDataPayload): Promise<boolean> {
+export function saveData(payload: SavedDataPayload): boolean {
     const { savedGraphData, newSettingsObj } = payload;
 
     // TODO: validate data from renderer process

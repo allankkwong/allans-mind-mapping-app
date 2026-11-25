@@ -2,8 +2,6 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field.tsx";
-import { useQuery } from "@tanstack/react-query";
-import { toast } from "@/components/ui/toast";
 import { useDebouncedCallback } from "use-debounce";
 import { useShallow } from "zustand/react/shallow";
 
@@ -41,6 +39,11 @@ export function SearchBar() {
     const [error, setError] = useState<string | null>(null);
 
     function performLocalSearch(keyword: string): void {
+        if (keyword.length === 0) {
+            setMatchingNodeData([]);
+            return;
+        }
+
         const activeGraphId = usePlanningAppStore.getState().activeGraphId;
         if (activeGraphId === null) {
             // TODO: add a message to inform user that you cannot do local search while no graphs are open???
@@ -63,7 +66,11 @@ export function SearchBar() {
     }
 
     async function performGlobalSearch(keyword: string): Promise<void> {
-        // global search
+        if (keyword.length === 0) {
+            setMatchingNodeData([]);
+            return;
+        }
+
         try {
             setIsPending(true);
             setError(null);
@@ -163,17 +170,16 @@ export function SearchBar() {
                     value={keyword}
                     autoFocus={true}
                     onValueChange={(keyword) => {
+                        setKeyword(keyword);
                         if (isGlobalSearch) {
-                            setKeyword(keyword);
                             debounced(keyword);
                         } else {
-                            setKeyword(keyword);
                             performLocalSearch(keyword);
                         }
                     }}
                 />
                 <CommandList>
-                    <CommandEmpty>No results found.</CommandEmpty>
+                    {keyword.length > 0 && <CommandEmpty>No results found.</CommandEmpty>}
                     {renderResults()}
                 </CommandList>
             </Command>

@@ -61,3 +61,12 @@ export const MatchingNodeDataSchema = z.strictObject({
     graphTitle: z.string(),
 });
 export type MatchingNodeData = z.infer<typeof MatchingNodeDataSchema>;
+
+export const uuidSchema = z.uuidv7();
+
+export const keywordSchema = z.string();
+
+// export const SavedDataPayloadSchema = z.strictObject({
+//     savedGraphData: SavedGraphData[];
+//     newSettingsObj: SettingsObj;
+// })

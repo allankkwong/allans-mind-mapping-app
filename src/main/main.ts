@@ -1,5 +1,5 @@
 import { installExtension, REACT_DEVELOPER_TOOLS } from "electron-devtools-installer";
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
 
@@ -7,6 +7,8 @@ import { getGraphData } from "@/main/db/database-operations/getGraphData";
 import { saveData } from "@/main/db/database-operations/saveData.ts";
 import { getAppLevelData } from "./db/database-operations/getAppLevelData";
 import { globalSearch } from "./db/database-operations/globalSearch";
+import { keywordSchema, uuidSchema } from "@/types/schema";
+import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -49,10 +51,24 @@ app.whenReady().then(() => {
         // .then((react) => console.log(`Added Extensions:  ${react.name}`))
         .catch((err) => console.log("An error occurred: ", err));
 
-    ipcMain.handle("get-graph-data", getGraphData);
-    ipcMain.handle("save-data", saveData);
-    ipcMain.handle("get-app-level-data", getAppLevelData);
-    ipcMain.handle("global-search", globalSearch);
+    ipcMain.handle("get-graph-data", async (_event: IpcMainInvokeEvent, graphId: string) => {
+        uuidSchema.parse(graphId);
+        return getGraphData(graphId);
+    });
+
+    ipcMain.handle("save-data", async (_event: IpcMainInvokeEvent, payload: SavedDataPayload) => {
+        // uuidSchema.parse(graphId);
+        return saveData(payload);
+    });
+
+    ipcMain.handle("get-app-level-data", async (_event: IpcMainInvokeEvent) => {
+        return getAppLevelData();
+    });
+
+    ipcMain.handle("global-search", async (_event: IpcMainInvokeEvent, keyword: string) => {
+        keywordSchema.parse(keyword);
+        return globalSearch(keyword);
+    });
 
     createWindow();
 
