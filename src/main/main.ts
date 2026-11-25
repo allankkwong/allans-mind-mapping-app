@@ -52,11 +52,13 @@ app.whenReady().then(() => {
         .catch((err) => console.log("An error occurred: ", err));
 
     ipcMain.handle("get-graph-data", async (_event: IpcMainInvokeEvent, graphId: string) => {
-        uuidSchema.parse(graphId);
-        return getGraphData(graphId);
+        const parsedGraphId = uuidSchema.parse(graphId);
+        return getGraphData(parsedGraphId);
     });
 
     ipcMain.handle("save-data", async (_event: IpcMainInvokeEvent, payload: SavedDataPayload) => {
+        // TODO: validate data from renderer process
+
         // uuidSchema.parse(graphId);
         return saveData(payload);
     });
@@ -66,8 +68,8 @@ app.whenReady().then(() => {
     });
 
     ipcMain.handle("global-search", async (_event: IpcMainInvokeEvent, keyword: string) => {
-        keywordSchema.parse(keyword);
-        return globalSearch(keyword);
+        const parsedKeyword = keywordSchema.parse(keyword);
+        return globalSearch(parsedKeyword);
     });
 
     createWindow();

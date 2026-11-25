@@ -64,7 +64,9 @@ export type MatchingNodeData = z.infer<typeof MatchingNodeDataSchema>;
 
 export const uuidSchema = z.uuidv7();
 
-export const keywordSchema = z.string();
+export const keywordSchema = z
+    .string()
+    .nonempty("Search request with empty search keyword should not be submitted to main process.");
 
 // export const SavedDataPayloadSchema = z.strictObject({
 //     savedGraphData: SavedGraphData[];

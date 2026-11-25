@@ -24,8 +24,6 @@ import { executeSql } from "./executeSql.ts";
 export function saveData(payload: SavedDataPayload): boolean {
     const { savedGraphData, newSettingsObj } = payload;
 
-    // TODO: validate data from renderer process
-
     for (const graph of savedGraphData) {
         const isNewGraph: boolean = !lastSavedGraphsMap.has(graph.graphId);
 

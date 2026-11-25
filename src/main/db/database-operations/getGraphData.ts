@@ -17,8 +17,6 @@ import { updateLastSavedGraphState } from "@/main/lastSavedState.ts";
  * @returns App data read from the database, which will be sent to the renderer process
  */
 export function getGraphData(graphId: string): GetDataReturnType {
-    // TODO: split function into different layers/services for easier testing
-
     const graph = getGraphFromDb(graphId);
     const nodes = getNodesFromDb(graphId);
     const edges = getEdgesFromDb(graphId);
