@@ -24,7 +24,6 @@ import { Scope } from "@/types/scope.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { GraphDeleteAlertDialog } from "./GraphDeleteAlertDialog.tsx";
 import { type GraphOnSidebar } from "./LeftSidebarProvider.tsx";
-import { type GraphMetadata } from "@/types/schema.ts";
 
 function selector(state: PlanningAppState) {
     return {

@@ -124,6 +124,11 @@ export function SearchBar() {
         return () => controller.abort();
     }, []);
 
+    function handleCheckedChange(checked: boolean) {
+        setIsGlobalSearch(checked);
+        setMatchingNodeData([]);
+    }
+
     function renderResults() {
         if (isPending) {
             return <span>Loading...</span>;
@@ -150,20 +155,13 @@ export function SearchBar() {
         <>
             <Command ref={clickTargetRef} shouldFilter={false}>
                 <Field orientation="horizontal" className="p-1">
-                    <Checkbox id="global-search" checked={isGlobalSearch} onCheckedChange={setIsGlobalSearch} />
+                    <Checkbox id="global-search" checked={isGlobalSearch} onCheckedChange={handleCheckedChange} />
                     <FieldLabel htmlFor="global-search">Search all graphs</FieldLabel>
                 </Field>
                 <CommandInput
                     placeholder="Search nodes..."
                     value={keyword}
                     autoFocus={true}
-                    onFocus={() => {
-                        // TODO: think what should I do for global search
-                        if (!isGlobalSearch) {
-                            // I want it to render all CommandItem even before i start typing
-                            performLocalSearch(keyword);
-                        }
-                    }}
                     onValueChange={(keyword) => {
                         if (isGlobalSearch) {
                             setKeyword(keyword);

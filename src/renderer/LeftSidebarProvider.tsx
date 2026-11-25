@@ -83,7 +83,6 @@ export function LeftSidebarProvider() {
                     indexRef={indexRef}
                     graphsOnSidebarMap={graphsOnSidebarMap}
                     setGraphsOnSidebarMap={setGraphsOnSidebarMap}
-                    nonDeletedGraphs={nonDeletedGraphs}
                     unsetFocus={unsetFocus}
                 />
                 <SidebarTrigger ref={sidebarTriggerButtonRef} className="text-white" />
