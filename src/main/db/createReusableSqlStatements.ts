@@ -43,7 +43,7 @@ export function createReusableSqlStatements() {
         selectAllGraphsStmt: db.prepare("SELECT id, title FROM graphs"),
         selectSettingsStmt: db.prepare("SELECT * FROM settings"),
         globalSearchStmt: db.prepare(`
-            SELECT items.id AS id, items.label AS label, graphs.title AS graphTitle
+            SELECT items.id AS id, items.label AS label, graphs.id AS graphId, graphs.title AS graphTitle
             FROM items
             LEFT JOIN graphs ON items.graphId = graphs.id
             WHERE label LIKE concat('%', ?,'%')

@@ -223,6 +223,7 @@ export function LeftSidebar({
     useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.LeftSidebar });
 
     function handleClicksOutsideSidebarMenu(e: React.MouseEvent) {
+        // TODO: if focus is NOT on one of the SidebarMenuButtons, return
         if (sidebarMenuRef.current === null) {
             return;
         }

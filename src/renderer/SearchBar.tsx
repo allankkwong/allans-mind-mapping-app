@@ -41,7 +41,12 @@ export function SearchBar() {
     const [error, setError] = useState<string | null>(null);
 
     function performLocalSearch(keyword: string): void {
-        // localSearch
+        const activeGraphId = usePlanningAppStore.getState().activeGraphId;
+        if (activeGraphId === null) {
+            // TODO: add a message to inform user that you cannot do local search while no graphs are open???
+            return;
+        }
+
         const sanitizedKeyword = keyword.trim().toLowerCase();
 
         // find all matching nodes
@@ -51,9 +56,9 @@ export function SearchBar() {
             .map((node) => ({
                 id: node.id,
                 label: node.data.label,
+                graphId: activeGraphId,
                 graphTitle: "",
             }));
-        // TODO: convert to an array of {id, label, graphTitle}
         setMatchingNodeData(matchingNodes); // display matching nodes in a menu
     }
 
@@ -76,19 +81,24 @@ export function SearchBar() {
 
     const debounced = useDebouncedCallback(performGlobalSearch, DELAY);
 
-    function handleSelectSearchResult(nodeId: string): void {
-        // that node gets "selected" state. All other nodes lose selected state
-        const nodes = usePlanningAppStore.getState().nodes;
+    function handleSelectSearchResult(nodeId: string, graphId: string): void {
+        if (graphId === usePlanningAppStore.getState().activeGraphId) {
+            // that node gets "selected" state. All other nodes lose selected state
+            const nodes = usePlanningAppStore.getState().nodes;
 
-        usePlanningAppStore.setState({
-            nodes: nodes.map((node) => {
-                return {
-                    ...node,
-                    selected: node.id === nodeId,
-                };
-            }),
-        });
-        usePlanningAppStore.setState({ isSearching: false });
+            usePlanningAppStore.setState({
+                nodes: nodes.map((node) => {
+                    return {
+                        ...node,
+                        selected: node.id === nodeId,
+                    };
+                }),
+            });
+            usePlanningAppStore.setState({ isSearching: false });
+        } else {
+            usePlanningAppStore.getState().switchGraph(graphId);
+            // TODO: handle select that node
+        }
     }
 
     useHotkeys(Key.Escape, () => usePlanningAppStore.setState({ isSearching: false }), {
@@ -124,9 +134,14 @@ export function SearchBar() {
         }
 
         return matchingNodeData.map((nodeData) => (
-            <CommandItem key={nodeData.id} value={nodeData.id} onSelect={handleSelectSearchResult}>
-                <span>{nodeData.label}</span>
-                <span>{nodeData.graphTitle}</span>
+            <CommandItem
+                key={nodeData.id}
+                value={nodeData.id}
+                onSelect={(value) => handleSelectSearchResult(value, nodeData.graphId)}
+                className="flex"
+            >
+                <span className="flex-1">{nodeData.label}</span>
+                <span className="flex-none text-gray-500">{nodeData.graphTitle}</span>
             </CommandItem>
         ));
     }
