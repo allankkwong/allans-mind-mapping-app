@@ -164,6 +164,10 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     function handleOpenDialog(node: WorkItemNode) {
+        if (node.type !== NodeType.default) {
+            return;
+        }
+
         setDoubleClickedNode(node);
         setDialogOpen(true);
     }
@@ -289,7 +293,7 @@ export function Flow({ graphId }: FlowProps) {
         return connectingToHandle !== null;
     }
 
-    const { screenToFlowPosition, getNode } = useReactFlow();
+    const { screenToFlowPosition } = useReactFlow();
     const connectingNodeIdRef = useRef<string>(null);
     const isFromTargetHandleRef = useRef<boolean>(null);
     const connectingToNodePositionRef = useRef<XYPosition>(null);
@@ -617,6 +621,10 @@ export function Flow({ graphId }: FlowProps) {
     function handleOnNodeContextMenu(e: React.MouseEvent, node: WorkItemNode): void {
         // Prevent native context menu from showing
         e.preventDefault();
+
+        if (node.type !== NodeType.default) {
+            return;
+        }
 
         setNodeContextMenuOpen(true);
         setRightClickedNode(node);
