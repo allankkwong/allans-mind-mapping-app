@@ -46,7 +46,6 @@ export function FlowContainer({ graphId }: FlowContainerProps) {
         if (nodeIdToSelectRef.current === null) {
             usePlanningAppStore.getState().initializeGraphData(graphData.nodes, graphData.edges);
         } else {
-            console.log("nodeIdToSelectRef.current:", nodeIdToSelectRef.current);
             const newNodes = graphData.nodes.map((node) => {
                 return {
                     ...node,

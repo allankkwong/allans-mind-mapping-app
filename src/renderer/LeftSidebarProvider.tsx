@@ -37,8 +37,6 @@ export function LeftSidebarProvider() {
     const [graphsOnSidebarMap, setGraphsOnSidebarMap] = useState<Map<string, GraphOnSidebar>>(initMap);
 
     function unsetFocus() {
-        console.log("unsetFocus called");
-
         // reset indexRef
         indexRef.current = -1;
 

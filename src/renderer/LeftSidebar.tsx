@@ -325,7 +325,6 @@ export function LeftSidebar({
                                                         return;
                                                     }
 
-                                                    console.log("callback ref in LeftSidebar called");
                                                     if (buttonElement === null) {
                                                         return;
                                                     }
