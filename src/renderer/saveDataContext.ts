@@ -8,11 +8,11 @@ export const SaveDataContext = createContext<UseMutateAsyncFunction<void, Error,
 );
 
 export function useSaveDataContext(): UseMutateAsyncFunction<void, Error, SavedDataPayload, unknown> {
-    const mutateAsync = useContext(SaveDataContext);
+    const value = useContext(SaveDataContext);
 
-    if (mutateAsync === null) {
+    if (value === null) {
         throw new Error("useSaveDataContext must be used with a SaveDataContext");
     }
 
-    return mutateAsync;
+    return value;
 }

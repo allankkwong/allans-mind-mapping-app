@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "@/components/ui/toast";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { type AppLevelData } from "@/types/appLevelData.ts";
 import { FlowContainer } from "./FlowContainer.tsx";
 import { type SavedDataPayload, type SavedGraphData } from "@/types/savedDataPayload.ts";
@@ -15,6 +15,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
 import { TopLeftNavBar } from "./TopLeftNavBar.tsx";
 import { useAppScopeManager } from "./utils/useAppScopeManager.ts";
+import { SearchBarContext } from "./store/searchBarContext.ts";
 
 async function fetchAppLevelData(): Promise<AppLevelData> {
     // TODO: add error handling
@@ -28,6 +29,8 @@ function selector(state: PlanningAppState) {
 }
 
 export function AppContainer() {
+    const nodeIdToSelectRef = useRef<string>(null);
+
     // State for controlling the Alert Dialog's open or close state
     const { activeGraphId } = usePlanningAppStore(useShallow(selector));
 
@@ -192,17 +195,19 @@ export function AppContainer() {
     }
 
     return (
-        <SaveDataContext.Provider value={mutateAsync}>
-            <TopLeftNavBar />
-            <div style={getStyles()}>
-                {activeGraphId === null ? (
-                    <p>Select which graph to open on the left sidebar.</p>
-                ) : (
-                    <FlowContainer graphId={activeGraphId} />
-                )}
-            </div>
-            <TopRightNavBar />
-            <AppQuitAlertDialog handleGlobalSave={handleGlobalSave} />
-        </SaveDataContext.Provider>
+        <SearchBarContext.Provider value={nodeIdToSelectRef}>
+            <SaveDataContext.Provider value={mutateAsync}>
+                <TopLeftNavBar />
+                <div style={getStyles()}>
+                    {activeGraphId === null ? (
+                        <p>Select which graph to open on the left sidebar.</p>
+                    ) : (
+                        <FlowContainer graphId={activeGraphId} />
+                    )}
+                </div>
+                <TopRightNavBar />
+                <AppQuitAlertDialog handleGlobalSave={handleGlobalSave} />
+            </SaveDataContext.Provider>
+        </SearchBarContext.Provider>
     );
 }

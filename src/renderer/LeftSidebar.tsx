@@ -15,7 +15,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useSidebar } from "@/components/ui/sidebar";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { NewGraphTitleInput } from "./NewGraphTitleInput.tsx";
 import { GraphRenameInput } from "./GraphRenameInput.tsx";
 import { GraphSidebarContextMenu } from "./GraphSidebarContextMenu.tsx";

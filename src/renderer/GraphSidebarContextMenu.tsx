@@ -7,7 +7,7 @@ import {
     ContextMenuShortcut,
 } from "@/components/ui/context-menu";
 
-import { usePlanningAppStore } from "./store/store.ts";
+import { usePlanningAppStore } from "./store/planningAppStore.ts";
 import { adjustBaseUISideOffset } from "./utils/adjustBaseUISideOffset.ts";
 import { ContextMenuRootChangeEventDetails } from "@base-ui/react";
 

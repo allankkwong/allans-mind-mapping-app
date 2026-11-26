@@ -1,4 +1,4 @@
-import { usePlanningAppStore } from "@/renderer/store/store.ts";
+import { usePlanningAppStore } from "@/renderer/store/planningAppStore";
 import { addAdjacentNodesToDataObj } from "@/renderer/utils/addAdjacentNodesToDataObj.ts";
 import { Key } from "@/types/key";
 import { type WorkItemNode } from "@/types/workItemNode.ts";

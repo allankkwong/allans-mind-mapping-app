@@ -3,7 +3,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { useShallow } from "zustand/react/shallow";
 
 import { LeftSidebar } from "./LeftSidebar";
-import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/planningAppStore";
 
 function selector(state: PlanningAppState) {
     return {

@@ -5,12 +5,14 @@ import { Field, FieldLabel } from "@/components/ui/field.tsx";
 import { useDebouncedCallback } from "use-debounce";
 import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
 import { type MatchingNodeData } from "@/types/schema.ts";
+// import { useSearchBarStore } from "./store/searchBarStore.ts";
+import { useSearchBarContext } from "./store/searchBarContext.ts";
 
 const DELAY = 250;
 
@@ -37,6 +39,8 @@ export function SearchBar() {
 
     const [isPending, setIsPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const nodeIdToSelectRef = useSearchBarContext();
 
     function performLocalSearch(keyword: string): void {
         if (keyword.length === 0) {
@@ -88,23 +92,25 @@ export function SearchBar() {
 
     const debounced = useDebouncedCallback(performGlobalSearch, DELAY);
 
-    function handleSelectSearchResult(nodeId: string, graphId: string): void {
-        if (graphId === usePlanningAppStore.getState().activeGraphId) {
+    function handleSelectSearchResult(selectedNodeId: string, graphId: string): void {
+        const state = usePlanningAppStore.getState();
+        if (graphId === state.activeGraphId) {
             // that node gets "selected" state. All other nodes lose selected state
-            const nodes = usePlanningAppStore.getState().nodes;
+            const nodes = state.nodes;
 
             usePlanningAppStore.setState({
                 nodes: nodes.map((node) => {
                     return {
                         ...node,
-                        selected: node.id === nodeId,
+                        selected: node.id === selectedNodeId,
                     };
                 }),
             });
             usePlanningAppStore.setState({ isSearching: false });
         } else {
-            usePlanningAppStore.getState().switchGraph(graphId);
-            // TODO: handle select that node
+            state.switchGraph(graphId);
+            usePlanningAppStore.setState({ isSearching: false });
+            nodeIdToSelectRef.current = selectedNodeId;
         }
     }
 

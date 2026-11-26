@@ -1,4 +1,4 @@
-import { type PlanningAppState } from "@/renderer/store/store.ts";
+import { type PlanningAppState } from "@/renderer/store/planningAppStore";
 
 export interface Command {
     doIt: (state: PlanningAppState) => void;

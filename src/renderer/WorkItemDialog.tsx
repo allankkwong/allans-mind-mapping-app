@@ -10,7 +10,7 @@ import { useForm } from "@tanstack/react-form";
 import { useHotkeysContext } from "react-hotkeys-hook";
 
 import { isLeafNode } from "./utils/isLeafNode.ts";
-import { usePlanningAppStore } from "./store/store.ts";
+import { usePlanningAppStore } from "./store/planningAppStore.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { Scope } from "@/types/scope.ts";

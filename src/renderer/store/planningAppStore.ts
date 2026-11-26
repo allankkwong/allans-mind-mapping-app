@@ -117,6 +117,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => {
         renamingExistingGraphId: null,
         isSettingsDrawerOpen: false,
         isSearching: false,
+        isCtrlK: false,
 
         getNodeById(nodeId: string): WorkItemNode {
             const node = get().nodes.find((node) => node.id === nodeId);

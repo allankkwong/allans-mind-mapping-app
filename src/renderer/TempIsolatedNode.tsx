@@ -1,7 +1,7 @@
 import { Handle, Position } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { NewIsolatedNodeLabelInput } from "./NewIsolatedNodeLabelInput.tsx";
 import { Direction } from "@/types/direction.ts";
 

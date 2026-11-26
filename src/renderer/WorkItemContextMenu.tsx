@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/context-menu";
 import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { type WorkItemNode } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { addAdjacentNodesToDataObj, showOwnSubtreeOnly } from "./utils/addAdjacentNodesToDataObj.ts";

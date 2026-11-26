@@ -1,6 +1,6 @@
 import { type XYPosition } from "@xyflow/react";
 
-import { type PlanningAppState } from "@/renderer/store/store.ts";
+import { type PlanningAppState } from "@/renderer/store/planningAppStore.ts";
 import { Command } from "./Command.ts";
 
 export class MoveNodeCommand implements Command {

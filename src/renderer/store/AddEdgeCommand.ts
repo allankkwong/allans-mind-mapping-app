@@ -2,7 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { Command } from "./Command.ts";
-import { type PlanningAppState } from "@/renderer/store/store.ts";
+import { type PlanningAppState } from "@/renderer/store/planningAppStore.ts";
 
 export class AddEdgeCommand implements Command {
     #id: string;

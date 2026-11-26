@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { type WorkItemNode, createWorkItemNode, createNewDataObj } from "@/types/workItemNode.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
-import { type PlanningAppState } from "@/renderer/store/store.ts";
+import { type PlanningAppState } from "@/renderer/store/planningAppStore.ts";
 import { Command } from "./Command.ts";
 import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 import { configureGraphElements } from "@/renderer/utils/configureGraphElements.ts";

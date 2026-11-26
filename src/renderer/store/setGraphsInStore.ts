@@ -1,4 +1,4 @@
-import { type PlanningAppState } from "./store.ts";
+import { type PlanningAppState } from "./planningAppStore.ts";
 import { type GraphData } from "@/types/graphData.ts";
 
 export function setGraphsInStore(state: PlanningAppState, graphData: GraphData) {

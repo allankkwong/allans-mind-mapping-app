@@ -6,7 +6,7 @@ import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
 import { useCreateNewConnectedNodeContext } from "./createNewConnectedNodeContext.ts";

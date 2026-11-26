@@ -7,7 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
 import { v7 as uuidv7 } from "uuid";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { Key } from "@/types/key.ts";
 import { useCreateNewIsolatedNodeContext } from "./createNewIsolatedNodeContext.ts";
@@ -65,9 +65,7 @@ export function NewIsolatedNodeLabelInput() {
             const trimmedNodeLabel = value.label.trim();
             const regexp = createNewWorkItemRegex();
             if (regexp.test(trimmedNodeLabel)) {
-                usePlanningAppStore.setState({
-                    nodeDefaultNameCount: nodeDefaultNameCount + 1,
-                });
+                usePlanningAppStore.setState({ nodeDefaultNameCount: nodeDefaultNameCount + 1 });
             }
 
             if (isCreatedByMouseClickRef.current === null) {

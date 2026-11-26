@@ -19,7 +19,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { WorkItemContextMenu } from "./WorkItemContextMenu.tsx";
 import { WorkItemDialog } from "./WorkItemDialog.tsx";
 import { AddNodeButton } from "./AddNodeButton.tsx";
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { type WorkItemNode, NodeType } from "@/types/workItemNode.ts";
 import { useSaveDataContext } from "./saveDataContext.ts";
 import { Key } from "@/types/key.ts";
@@ -523,6 +523,13 @@ export function Flow({ graphId }: FlowProps) {
         }
     });
 
+    const isTempNodeExists = nodes.find((node) => node.type !== NodeType.default) !== undefined;
+    const selectedNodeId = nodes.find((node) => {
+        const selected = node.selected === undefined ? false : node.selected;
+        const hidden = node.hidden === undefined ? false : node.hidden;
+        return selected && !hidden;
+    })?.id;
+
     /**
      * Whenever user selects a node, this function sets focus to that newly selected node,
      * but only when there are no tempIsolatedNode or tempConnectedNode on the graph.
@@ -531,15 +538,19 @@ export function Flow({ graphId }: FlowProps) {
      * Purpose: To avoid confusion when user selected one node using arrow keys but focus remains on a different node.
      */
     useLayoutEffect(() => {
-        const isTempNodeExists =
-            document.querySelector(".react-flow__node-tempIsolatedNode, .react-flow__node-tempConnectedNode") !== null;
+        const pane = paneRef.current;
+        if (pane === null) {
+            throw new Error("ERROR in useLayoutEffect in Flow.tsx: paneRef.current === null");
+        }
+
         if (isTempNodeExists) {
-            // if a tempIsolatedNode or tempConnectedNode is on the graph, we want focus to remain on its <input> field instead
+            // if a tempIsolatedNode or tempConnectedNode is on the graph, we want focus to
+            // remain on its <input> field instead
             return;
         }
 
-        const selectedNode = nodes.find((node) => node.selected);
-        if (selectedNode === undefined) {
+        if (selectedNodeId === undefined) {
+            // if none of the nodes are selected, do nothing
             return;
         }
 
@@ -547,18 +558,41 @@ export function Flow({ graphId }: FlowProps) {
         // and TempConnectedNode, in order for them to receive the same styling as default React Flow nodes.
         // To avoid selecting such elements, we added CSS attribute [data-customnode] to indicate that it is part of a custom node,
         // so that we can use the :not() CSS pseudo-class to exclude all elements with attribute [data-customnode]
-        const nodeElement = document.querySelector(
-            `.react-flow__node:not([data-customnode])[data-id="${selectedNode.id}"]`,
+        const selectedElement = pane.querySelector(
+            `.react-flow__node:not([data-customnode])[data-id="${selectedNodeId}"]`,
         );
-        if (nodeElement === null) {
-            throw new Error("ERROR in useLayoutEffect in Flow.tsx: nodeElement === null");
-        }
-        if (!(nodeElement instanceof HTMLElement)) {
-            throw new Error(`ERROR in useLayoutEffect in Flow.tsx: nodeElement ${nodeElement} is not a HTMLElement`);
+
+        const observer = new MutationObserver((_: MutationRecord[], observer: MutationObserver) => {
+            const selectedElement = pane.querySelector(
+                `.react-flow__node:not([data-customnode])[data-id="${selectedNodeId}"]`,
+            );
+            if (selectedElement === null) {
+                return;
+            }
+            if (!(selectedElement instanceof HTMLElement)) {
+                throw new Error(
+                    `ERROR in useLayoutEffect in Flow.tsx: selectedElement ${selectedElement} is not a HTMLElement`,
+                );
+            }
+            selectedElement.focus();
+            observer.disconnect();
+        });
+
+        if (selectedElement === null) {
+            // if the selectedNode has NOT YET been rendered on screen, start observing
+            observer.observe(pane, { childList: true, subtree: true });
+        } else {
+            // if already rendered on screen, set focus
+            if (!(selectedElement instanceof HTMLElement)) {
+                throw new Error(
+                    `ERROR in useLayoutEffect in Flow.tsx: selectedElement ${selectedElement} is not a HTMLElement`,
+                );
+            }
+            selectedElement.focus();
         }
 
-        nodeElement.focus();
-    }, [nodes]);
+        return () => observer.disconnect();
+    }, [isTempNodeExists, selectedNodeId]);
 
     // --------------------------------------------------------------------------------------------------
     /**

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useHotkeysContext } from "react-hotkeys-hook";
 import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/planningAppStore.ts";
 import { Scope } from "@/types/scope";
 import { isNewConnectedNodeLabelInputOpen, isNewIsolatedNodeLabelInputOpen } from "./isNewNodeLabelInputOpen.ts";
 
@@ -79,5 +79,5 @@ export function useAppScopeManager() {
 
         enableScope(activeScope);
     }, [activeScope, enableScope, disableScope]);
-    console.log("activeScope:", activeScope);
+    // console.log("activeScope:", activeScope);
 }

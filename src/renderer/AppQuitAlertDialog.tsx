@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useShallow } from "zustand/react/shallow";
 
-import { usePlanningAppStore, type PlanningAppState } from "./store/store.ts";
+import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Scope } from "@/types/scope.ts";
 
