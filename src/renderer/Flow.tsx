@@ -37,6 +37,7 @@ import { Scope } from "@/types/scope.ts";
 import { getSelectedNode } from "./utils/getSelectedNode.ts";
 import { CreateNewIsolatedNodeContext } from "./createNewIsolatedNodeContext.ts";
 import { TempIsolatedNode } from "./TempIsolatedNode.tsx";
+import { getColorMode } from "./utils/getColorMode.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -44,6 +45,7 @@ function selector(state: PlanningAppState) {
         edges: state.edges,
         onNodesChange: state.onNodesChange,
         onEdgesChange: state.onEdgesChange,
+        settings: state.settings,
     };
 }
 
@@ -74,7 +76,7 @@ export function Flow({ graphId }: FlowProps) {
     const store = useReactFlowStoreApi();
 
     // --------------------------------------------------------------------------------------------------
-    const { nodes, edges, onNodesChange, onEdgesChange } = usePlanningAppStore(useShallow(selector));
+    const { nodes, edges, onNodesChange, onEdgesChange, settings } = usePlanningAppStore(useShallow(selector));
 
     // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
@@ -669,7 +671,7 @@ export function Flow({ graphId }: FlowProps) {
                         nodeOrigin={NODE_ORIGIN}
                         connectionLineType={ConnectionLineType.SmoothStep}
                         fitView
-                        forceColorMode="dark"
+                        forceColorMode={getColorMode(settings.isDarkMode)}
                         disableKeyboardA11y={true}
                     >
                         <Background />

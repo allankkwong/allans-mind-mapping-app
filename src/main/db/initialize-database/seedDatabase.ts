@@ -69,6 +69,7 @@ export function seedDatabase() {
         { key: "isApplyColor", value: false },
         { key: "isAutoLayout", value: false },
         { key: "direction", value: Direction.TB },
+        { key: "isDarkMode", value: true },
     ];
     try {
         for (const setting of settings) {

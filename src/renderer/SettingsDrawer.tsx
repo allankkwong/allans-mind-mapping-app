@@ -16,11 +16,13 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
+import { useTheme } from "@/components/theme-provider";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { Direction } from "@/types/direction.ts";
 import { Key } from "@/types/key.ts";
 import { Scope } from "@/types/scope.ts";
+import { getColorMode } from "./utils/getColorMode.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -31,6 +33,7 @@ function selector(state: PlanningAppState) {
 
 export function SettingsDrawer() {
     const isMobile = useIsMobile();
+    const { setTheme } = useTheme();
 
     const { settings, isSettingsDrawerOpen } = usePlanningAppStore(useShallow(selector));
 
@@ -39,6 +42,7 @@ export function SettingsDrawer() {
         onSubmit: ({ value }) => {
             usePlanningAppStore.getState().setSettings(value);
             handleOpenChange(false);
+            setTheme(getColorMode(value.isDarkMode));
         },
     });
 
@@ -53,9 +57,7 @@ export function SettingsDrawer() {
         // FIXME: when button is on focus and user hits Enter key to open SearchBar, if exactly one node is SELECTED,
         // then that node's WorkItemDialog will open as well
 
-        usePlanningAppStore.setState({
-            isSettingsDrawerOpen: open,
-        });
+        usePlanningAppStore.setState({ isSettingsDrawerOpen: open });
     }
 
     return (
@@ -111,6 +113,31 @@ export function SettingsDrawer() {
                                             Automatically reposition nodes after each action
                                         </FieldLabel>
                                     </Field>
+                                );
+                            }}
+                        </form.Field>
+                        <form.Field name="isDarkMode">
+                            {(field) => {
+                                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                                return (
+                                    <RadioGroup
+                                        name={field.name}
+                                        value={field.state.value}
+                                        onValueChange={field.handleChange}
+                                    >
+                                        <Field orientation="horizontal" data-invalid={isInvalid}>
+                                            <RadioGroupItem value={true} id="dark" aria-invalid={isInvalid} />
+                                            <FieldLabel key="dark" htmlFor="dark">
+                                                Dark mode
+                                            </FieldLabel>
+                                        </Field>
+                                        <Field orientation="horizontal" data-invalid={isInvalid}>
+                                            <RadioGroupItem value={false} id="light" aria-invalid={isInvalid} />
+                                            <FieldLabel key="light" htmlFor="light">
+                                                Light mode
+                                            </FieldLabel>
+                                        </Field>
+                                    </RadioGroup>
                                 );
                             }}
                         </form.Field>

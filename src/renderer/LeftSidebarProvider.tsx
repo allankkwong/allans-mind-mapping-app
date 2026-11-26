@@ -65,28 +65,26 @@ export function LeftSidebarProvider() {
     }
 
     return (
-        <div className="dark">
-            <SidebarProvider
-                open={isLeftSidebarOpen}
-                onOpenChange={handleSidebarOpen}
-                defaultOpen={false}
-                style={
-                    {
-                        "--sidebar-width": "20rem",
-                        "--sidebar-width-mobile": "20rem",
-                    } as React.CSSProperties
-                }
-            >
-                <LeftSidebar
-                    sidebarTriggerButtonRef={sidebarTriggerButtonRef}
-                    handleSidebarOpen={handleSidebarOpen}
-                    indexRef={indexRef}
-                    graphsOnSidebarMap={graphsOnSidebarMap}
-                    setGraphsOnSidebarMap={setGraphsOnSidebarMap}
-                    unsetFocus={unsetFocus}
-                />
-                <SidebarTrigger ref={sidebarTriggerButtonRef} className="text-white" />
-            </SidebarProvider>
-        </div>
+        <SidebarProvider
+            open={isLeftSidebarOpen}
+            onOpenChange={handleSidebarOpen}
+            defaultOpen={false}
+            style={
+                {
+                    "--sidebar-width": "20rem",
+                    "--sidebar-width-mobile": "20rem",
+                } as React.CSSProperties
+            }
+        >
+            <LeftSidebar
+                sidebarTriggerButtonRef={sidebarTriggerButtonRef}
+                handleSidebarOpen={handleSidebarOpen}
+                indexRef={indexRef}
+                graphsOnSidebarMap={graphsOnSidebarMap}
+                setGraphsOnSidebarMap={setGraphsOnSidebarMap}
+                unsetFocus={unsetFocus}
+            />
+            <SidebarTrigger ref={sidebarTriggerButtonRef} />
+        </SidebarProvider>
     );
 }

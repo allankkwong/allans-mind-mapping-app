@@ -107,6 +107,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
         isApplyColor: false,
         isAutoLayout: false,
         direction: Direction.TB,
+        isDarkMode: true,
     },
 
     isAppQuitAlertDialogOpen: false,

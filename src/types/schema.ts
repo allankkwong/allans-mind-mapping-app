@@ -35,6 +35,7 @@ const settingsSchemaObj = {
     isApplyColor: z.boolean(),
     isAutoLayout: z.boolean(),
     direction: z.enum(Direction),
+    isDarkMode: z.boolean(),
 } as const;
 
 export const SettingsObjSchema = z.strictObject(settingsSchemaObj);
