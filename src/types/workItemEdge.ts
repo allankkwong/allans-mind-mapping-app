@@ -9,6 +9,7 @@ export type WorkItemEdgeData = {
     type: EdgeType;
 };
 
+// TODO: Add Edge Labels
 export type WorkItemEdge = Edge<WorkItemEdgeData>;
 
 export function createWorkItemEdge(

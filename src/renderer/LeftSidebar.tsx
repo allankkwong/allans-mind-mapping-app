@@ -325,6 +325,7 @@ export function LeftSidebar({
                                                 }
                                                 type="button"
                                                 isActive={graph.id === activeGraphId}
+                                                // TODO: Update styling of focus-visible. Make it different from isActive
                                                 className="focus-visible:bg-sidebar-accent focus-visible:font-medium focus-visible:text-sidebar-accent-foreground focus-visible:ring-0 focus-visible:outline-none"
                                                 ref={(buttonElement: HTMLButtonElement | null) => {
                                                     if (!open) {

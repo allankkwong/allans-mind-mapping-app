@@ -120,10 +120,12 @@ export function NewIsolatedNodeLabelInput() {
     });
 
     function handlePressEscKey() {
-        usePlanningAppStore.getState().removeTempConnectedNodeEdge();
+        usePlanningAppStore.getState().removeTempIsolatedNode();
     }
-
-    useHotkeys(Key.Escape, handlePressEscKey, { scopes: Scope.NewIsolatedNodeLabelInput, enableOnFormTags: ["input"] });
+    useHotkeys(Key.Escape, handlePressEscKey, {
+        scopes: Scope.NewIsolatedNodeLabelInput,
+        enableOnFormTags: ["input"],
+    });
 
     return (
         <form
@@ -147,6 +149,7 @@ export function NewIsolatedNodeLabelInput() {
                                 onBlur={field.handleBlur}
                                 aria-invalid={isInvalid}
                                 autoFocus={true}
+                                onFocus={(e) => e.currentTarget.select()}
                             />
                             {isInvalid && <FieldError errors={field.state.meta.errors} />}
                         </Field>

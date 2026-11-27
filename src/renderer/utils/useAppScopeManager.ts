@@ -61,7 +61,7 @@ export function useAppScopeManager() {
             return Scope.NewConnectedNodeLabelInput;
         }
         if (isNewIsolatedNodeLabelInputOpen(nodes)) {
-            return Scope.NewConnectedNodeLabelInput;
+            return Scope.NewIsolatedNodeLabelInput;
         }
 
         return Scope.Graph;
@@ -79,4 +79,5 @@ export function useAppScopeManager() {
 
         enableScope(activeScope);
     }, [activeScope, enableScope, disableScope]);
+    console.log("activeScope:", activeScope);
 }

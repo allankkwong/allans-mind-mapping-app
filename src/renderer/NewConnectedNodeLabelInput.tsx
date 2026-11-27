@@ -28,7 +28,6 @@ function getLabelSuffix(nodeDefaultNameCount: number): string {
 }
 
 export function NewConnectedNodeLabelInput() {
-    // TODO: split into two components for isolated nodes vs. not isolated
     const { nodes, nodeDefaultNameCount } = usePlanningAppStore(useShallow(selector));
     const { connectingNodeIdRef, isFromTargetHandleRef, connectingToNodePositionRef, isCreatedByMouseClickRef } =
         useCreateNewConnectedNodeContext();
@@ -143,7 +142,10 @@ export function NewConnectedNodeLabelInput() {
         inputRef.current.focus();
     });
 
-    useHotkeys(Key.Escape, usePlanningAppStore.getState().removeTempConnectedNodeEdge, {
+    function handlePressEscKey() {
+        usePlanningAppStore.getState().removeTempConnectedNodeEdge();
+    }
+    useHotkeys(Key.Escape, handlePressEscKey, {
         scopes: Scope.NewConnectedNodeLabelInput,
         enableOnFormTags: ["input"],
     });
@@ -170,6 +172,7 @@ export function NewConnectedNodeLabelInput() {
                                 onBlur={field.handleBlur}
                                 aria-invalid={isInvalid}
                                 autoFocus={true}
+                                onFocus={(e) => e.currentTarget.select()}
                             />
                             {isInvalid && <FieldError errors={field.state.meta.errors} />}
                         </Field>

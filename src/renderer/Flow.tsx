@@ -134,6 +134,7 @@ export function Flow({ graphId }: FlowProps) {
 
     // --------------------------------------------------------------------------------------------------
     function handlePressDeleteKey() {
+        // TODO: after delete, select which node??? sibling?
         const state = usePlanningAppStore.getState();
 
         const nodes = state.nodes;
