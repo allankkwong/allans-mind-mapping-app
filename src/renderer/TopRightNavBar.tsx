@@ -1,6 +1,8 @@
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { useShallow } from "zustand/react/shallow";
+import { Kbd } from "@/components/ui/kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
@@ -29,10 +31,25 @@ export function TopRightNavBar() {
                 {isSearching ? (
                     <SearchBar />
                 ) : (
-                    <Button variant="outline" onClick={handleButtonClick}>
-                        <Search />
-                        Ctrl + F / K
-                    </Button>
+                    <Tooltip>
+                        <TooltipTrigger
+                            render={
+                                <Button variant="outline" onClick={handleButtonClick}>
+                                    <Search />
+                                </Button>
+                            }
+                        />
+                        <TooltipContent side="bottom">
+                            <ul>
+                                <li>
+                                    <Kbd>Ctrl + K</Kbd> for global search
+                                </li>
+                                <li>
+                                    <Kbd>Ctrl + F</Kbd> for local search
+                                </li>
+                            </ul>
+                        </TooltipContent>
+                    </Tooltip>
                 )}
             </div>
             <SettingsDrawer />

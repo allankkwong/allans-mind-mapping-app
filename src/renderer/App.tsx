@@ -3,6 +3,7 @@ import { ThemeProvider } from "@/components/theme-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HotkeysProvider } from "react-hotkeys-hook";
 import { useShallow } from "zustand/react/shallow";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { AppContainer } from "./AppContainer.tsx";
 import { Scope } from "@/types/scope.ts";
@@ -22,12 +23,14 @@ export function App() {
 
     return (
         // Provide the client to your App
-        <HotkeysProvider initiallyActiveScopes={[Scope.Graph]}>
-            <QueryClientProvider client={queryClient}>
-                <ThemeProvider defaultTheme={getColorMode(settings.isDarkMode)} storageKey="vite-ui-theme">
-                    <AppContainer />
-                </ThemeProvider>
-            </QueryClientProvider>
-        </HotkeysProvider>
+        <TooltipProvider>
+            <HotkeysProvider initiallyActiveScopes={[Scope.Graph]}>
+                <QueryClientProvider client={queryClient}>
+                    <ThemeProvider defaultTheme={getColorMode(settings.isDarkMode)} storageKey="vite-ui-theme">
+                        <AppContainer />
+                    </ThemeProvider>
+                </QueryClientProvider>
+            </HotkeysProvider>
+        </TooltipProvider>
     );
 }

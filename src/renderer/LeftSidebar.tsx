@@ -14,6 +14,8 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useSidebar } from "@/components/ui/sidebar";
+import { Kbd } from "@/components/ui/kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { NewGraphTitleInput } from "./NewGraphTitleInput.tsx";
@@ -288,12 +290,22 @@ export function LeftSidebar({
                 <SidebarContent>
                     <SidebarGroup>
                         <SidebarGroupLabel>Mind Maps</SidebarGroupLabel>
-                        <SidebarGroupAction
-                            ref={addGraphButtonRef}
-                            onClick={() => usePlanningAppStore.setState({ isEditingNewGraphTitle: true })}
-                        >
-                            <Plus /> <span className="sr-only">Add Project</span>
-                        </SidebarGroupAction>
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <SidebarGroupAction
+                                        ref={addGraphButtonRef}
+                                        onClick={() => usePlanningAppStore.setState({ isEditingNewGraphTitle: true })}
+                                    >
+                                        <Plus /> <span className="sr-only">Add New Graph</span>
+                                    </SidebarGroupAction>
+                                }
+                            />
+                            <TooltipContent side="right">
+                                Add New Graph <Kbd>Ctrl + N</Kbd>
+                            </TooltipContent>
+                        </Tooltip>
+
                         <SidebarMenu ref={sidebarMenuRef}>
                             {isEditingNewGraphTitle && <NewGraphTitleInput addGraphButtonRef={addGraphButtonRef} />}
                             {nonDeletedGraphs.map((graph) => {

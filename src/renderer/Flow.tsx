@@ -79,6 +79,22 @@ export function Flow({ graphId }: FlowProps) {
     const { nodes, edges, onNodesChange, onEdgesChange, settings } = usePlanningAppStore(useShallow(selector));
 
     // --------------------------------------------------------------------------------------------------
+    const { screenToFlowPosition } = useReactFlow();
+    const connectingNodeIdRef = useRef<string>(null);
+    const isFromTargetHandleRef = useRef<boolean>(null);
+    const connectingToNodePositionRef = useRef<XYPosition>(null);
+    const isCreatedByMouseClickRef = useRef<boolean>(null);
+
+    // --------------------------------------------------------------------------------------------------
+    const addNodeButtonRef = useRef<HTMLButtonElement>(null);
+    const selectedNodesIdRef = useRef<Set<string>>(null);
+
+    // --------------------------------------------------------------------------------------------------
+    const pressedArrowKeysRef = useRef(new Set<Key>());
+    const timerIdRef = useRef<ReturnType<typeof setTimeout>>(null);
+    const SHORTCUT_DELAY = 25;
+
+    // --------------------------------------------------------------------------------------------------
     // Save current nodes and edges state to database
     const mutateAsync = useSaveDataContext();
 
@@ -293,11 +309,6 @@ export function Flow({ graphId }: FlowProps) {
         return connectingToHandle !== null;
     }
 
-    const { screenToFlowPosition } = useReactFlow();
-    const connectingNodeIdRef = useRef<string>(null);
-    const isFromTargetHandleRef = useRef<boolean>(null);
-    const connectingToNodePositionRef = useRef<XYPosition>(null);
-    const isCreatedByMouseClickRef = useRef<boolean>(null);
     /**
      * Calculate the XYPosition of the node we will connect to
      * @param event event object passed from the onConnectEnd event
@@ -385,9 +396,6 @@ export function Flow({ graphId }: FlowProps) {
     }
 
     // --------------------------------------------------------------------------------------------------
-    const pressedArrowKeysRef = useRef(new Set<Key>());
-    const timerIdRef = useRef<ReturnType<typeof setTimeout>>(null);
-    const SHORTCUT_DELAY = 25;
 
     function handleArrowKeyDown(e: KeyboardEvent) {
         /**
@@ -404,6 +412,10 @@ export function Flow({ graphId }: FlowProps) {
          *      - Move by 1 sibling: left/right
          *      - TODO: Move to the leftmost/rightmost sibling: ctrl + left/right
          */
+        // TODO: consider the following options:
+        // TODO: 1. replacing node.selected with focus???
+        // TODO: 2. apply styling of focus to nodes that are "node.selected" (thicker, easier to read)
+
         const isArrowKey =
             e.key === Key.ArrowUp || e.key === Key.ArrowDown || e.key === Key.ArrowLeft || e.key === Key.ArrowRight;
 
@@ -630,9 +642,6 @@ export function Flow({ graphId }: FlowProps) {
         setRightClickedNode(node);
         setEvent(e);
     }
-
-    const addNodeButtonRef = useRef<HTMLButtonElement>(null);
-    const selectedNodesIdRef = useRef<Set<string>>(null);
 
     function handleAddIsolatedNode(isCreatedByMouseClick: boolean) {
         isCreatedByMouseClickRef.current = isCreatedByMouseClick;

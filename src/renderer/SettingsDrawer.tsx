@@ -17,6 +17,8 @@ import { useForm } from "@tanstack/react-form";
 import { useShallow } from "zustand/react/shallow";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useTheme } from "@/components/theme-provider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Kbd } from "@/components/ui/kbd";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { Direction } from "@/types/direction.ts";
@@ -55,7 +57,7 @@ export function SettingsDrawer() {
 
     function handleOpenChange(open: boolean) {
         // FIXME: when button is on focus and user hits Enter key to open SearchBar, if exactly one node is SELECTED,
-        // then that node's WorkItemDialog will open as well
+        // FIXME: then that node's WorkItemDialog will open as well
 
         usePlanningAppStore.setState({ isSettingsDrawerOpen: open });
     }
@@ -69,9 +71,18 @@ export function SettingsDrawer() {
         >
             <DrawerTrigger
                 render={
-                    <Button variant="outline" size="icon-lg">
-                        <Settings />
-                    </Button>
+                    <Tooltip>
+                        <TooltipTrigger
+                            render={
+                                <Button variant="outline" size="icon-lg">
+                                    <Settings />
+                                </Button>
+                            }
+                        />
+                        <TooltipContent side="bottom">
+                            Open Setting Drawer <Kbd>Ctrl + Comma</Kbd>
+                        </TooltipContent>
+                    </Tooltip>
                 }
             />
             <DrawerContent>

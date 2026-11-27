@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import { LeftSidebar } from "./LeftSidebar";
 import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/planningAppStore";
+import { CustomSidebarTrigger } from "./CustomSidebarTrigger";
 
 function selector(state: PlanningAppState) {
     return {
@@ -82,7 +83,7 @@ export function LeftSidebarProvider() {
                 setGraphsOnSidebarMap={setGraphsOnSidebarMap}
                 unsetFocus={unsetFocus}
             />
-            <SidebarTrigger ref={sidebarTriggerButtonRef} />
+            <CustomSidebarTrigger ref={sidebarTriggerButtonRef} />
         </SidebarProvider>
     );
 }
