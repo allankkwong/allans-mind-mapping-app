@@ -74,7 +74,7 @@ export function SettingsDrawer() {
                     <Tooltip>
                         <TooltipTrigger
                             render={
-                                <Button variant="outline" size="icon-lg">
+                                <Button variant="outline" size="icon-lg" onClick={() => handleOpenChange(true)}>
                                     <Settings />
                                 </Button>
                             }
