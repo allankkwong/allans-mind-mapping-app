@@ -117,6 +117,7 @@ export function NewIsolatedNodeLabelInput() {
             return;
         }
         inputRef.current.focus();
+        inputRef.current.select();
     });
 
     function handlePressEscKey() {
@@ -148,8 +149,6 @@ export function NewIsolatedNodeLabelInput() {
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
                                 aria-invalid={isInvalid}
-                                autoFocus={true}
-                                onFocus={(e) => e.currentTarget.select()}
                             />
                             {isInvalid && <FieldError errors={field.state.meta.errors} />}
                         </Field>

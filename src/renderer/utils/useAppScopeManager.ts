@@ -79,5 +79,5 @@ export function useAppScopeManager() {
 
         enableScope(activeScope);
     }, [activeScope, enableScope, disableScope]);
-    console.log("activeScope:", activeScope);
+    // console.log("activeScope:", activeScope);
 }
