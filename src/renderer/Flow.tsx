@@ -145,10 +145,18 @@ export function Flow({ graphId }: FlowProps) {
             }
         }
 
-        if (nodeIdSet.size === 0) {
+        const edges = state.edges;
+        const edgeIdSet = new Set<string>();
+        for (const edge of edges) {
+            if (edge.selected) {
+                edgeIdSet.add(edge.id);
+            }
+        }
+
+        if (nodeIdSet.size === 0 && edgeIdSet.size === 0) {
             return;
         }
-        state.deleteNodes(nodeIdSet);
+        state.deleteNodesEdges(nodeIdSet, edgeIdSet);
     }
     useHotkeys(Key.Delete, handlePressDeleteKey, { scopes: Scope.Graph });
 

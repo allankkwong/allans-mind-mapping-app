@@ -78,7 +78,7 @@ export type PlanningAppState = {
     removeTempConnectedNodeEdge: () => void;
     addNode: (newNode: WorkItemNode, previouslySelectedNodesId: Set<string>) => void;
     deleteNode: (nodeId: string) => void;
-    deleteNodes: (nodeIds: Set<string>) => void;
+    deleteNodesEdges: (nodeIds: Set<string>, edgeIds: Set<string>) => void;
     addNewEdge: (sourceId: string, targetId: string) => void;
     addConnectedToNode: (
         connectedFromNode: InternalNode | WorkItemNode,
@@ -544,8 +544,8 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
     deleteNode(nodeId: string): void {
         get().executeCommand(new DeleteNodeCommand(nodeId));
     },
-    deleteNodes(nodeIds: Set<string>): void {
-        get().executeCommand(new DeleteNodesCommand(nodeIds));
+    deleteNodesEdges(nodeIds: Set<string>, edgeIds: Set<string>): void {
+        get().executeCommand(new DeleteNodesCommand(nodeIds, edgeIds));
     },
     updateNodeContent(node: WorkItemNode, label: string, notes: string, currentStatus: CurrentStatus): void {
         get().executeCommand(new UpdateNodeCommand(node, label, notes, currentStatus));
