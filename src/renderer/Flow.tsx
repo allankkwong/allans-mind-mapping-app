@@ -286,21 +286,6 @@ export function Flow({ graphId }: FlowProps) {
     useHotkeys(`ctrl+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
-    useEffect(() => {
-        const controller = new AbortController();
-        const options = { signal: controller.signal };
-        window.addEventListener("blur", handleWindowBlur, options);
-        window.addEventListener("click", handleClickOutsideReactFlow, options);
-
-        return () => {
-            controller.abort();
-            if (timerIdRef.current !== null) {
-                clearTimeout(timerIdRef.current);
-            }
-        };
-    }, []);
-
-    // --------------------------------------------------------------------------------------------------
     // The code below handle the case when user drags from a source node's handler
     // then drops at pane. This creates a new child node with a new edge connecting the two nodes
 
@@ -550,6 +535,22 @@ export function Flow({ graphId }: FlowProps) {
         }
     });
 
+    // --------------------------------------------------------------------------------------------------
+    useEffect(() => {
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        window.addEventListener("blur", handleWindowBlur, options);
+        window.addEventListener("click", handleClickOutsideReactFlow, options);
+
+        return () => {
+            controller.abort();
+            if (timerIdRef.current !== null) {
+                clearTimeout(timerIdRef.current);
+            }
+        };
+    }, []);
+
+    // --------------------------------------------------------------------------------------------------
     const isTempNodeExists = nodes.find((node) => node.type !== NodeType.default) !== undefined;
     const selectedNodeId = nodes.find((node) => {
         const selected = node.selected === undefined ? false : node.selected;

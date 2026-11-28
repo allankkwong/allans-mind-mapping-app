@@ -63,7 +63,7 @@ app.whenReady().then(() => {
         return saveData(payload);
     });
 
-    ipcMain.handle("get-app-level-data", async (_event: IpcMainInvokeEvent) => {
+    ipcMain.handle("get-app-level-data", async () => {
         return getAppLevelData();
     });
 

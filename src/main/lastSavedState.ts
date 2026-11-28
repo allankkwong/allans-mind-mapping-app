@@ -25,6 +25,7 @@ export let lastSavedSettingsObj: SettingsObj = {
     isApplyColor: false,
     isAutoLayout: false,
     direction: Direction.TB,
+    isDarkMode: true,
 };
 
 /**
