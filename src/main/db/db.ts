@@ -1,18 +1,20 @@
-import Database from "better-sqlite3";
 import path from "path";
 import { app } from "electron";
+import { DatabaseSync } from "node:sqlite";
 
 import { createTables } from "./initialize-database/createTables.ts";
 import { seedDatabase } from "./initialize-database/seedDatabase.ts";
 import { createReusableSqlStatements } from "./createReusableSqlStatements.ts";
 
 // Store DB in userData folder
-const dbPath: string = path.join(app.getPath("userData"), "app.db");
+const dbPath = app.isPackaged
+    ? path.join(app.getPath("userData"), "app.db") // Production
+    : path.join(app.getPath("userData"), "dev.db"); // Development
 
 // Open (or create) an SQLite database file
-export const db = new Database(dbPath);
+export const db = new DatabaseSync(dbPath);
 
-db.pragma("journal_mode = WAL");
+db.exec("PRAGMA journal_mode = WAL;");
 
 const allTablesExist = isTablesExist(["graphs", "items", "parentChildRelationships", "settings"]);
 

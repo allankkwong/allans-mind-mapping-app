@@ -1,11 +1,11 @@
-import BetterSqlite3 from "better-sqlite3";
+import { StatementSync } from "node:sqlite";
 
-export function executeSql(name: string, stmt: BetterSqlite3.Statement<unknown[], unknown>, ...params: unknown[]) {
+export function executeSql(name: string, stmt: StatementSync, ...params: unknown[]) {
     try {
         return stmt.run(...params);
     } catch (error) {
         console.error(`SQL execution failed: ${name}`);
-        console.error("SQL:", stmt.source);
+        console.error("SQL:", stmt.sourceSQL);
         console.error("Parameters:", params);
         throw error;
     }

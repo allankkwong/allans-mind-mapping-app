@@ -1,4 +1,5 @@
 import { v7 as uuidv7 } from "uuid";
+import { app } from "electron";
 
 import { sqlStatements } from "../db.ts";
 import { CurrentStatus } from "@/types/currentStatus.ts";
@@ -9,8 +10,37 @@ import { createNewDataObj, createWorkItemNode, type WorkItemNode } from "@/types
 import { createWorkItemEdge, type WorkItemEdge } from "@/types/workItemEdge.ts";
 
 export function seedDatabase() {
-    // seed database
+    seedSettingsData();
 
+    if (!app.isPackaged) {
+        seedGraphData();
+    }
+}
+
+function seedSettingsData(): void {
+    const settings: Setting[] = [
+        { key: "isApplyColor", value: false },
+        { key: "isAutoLayout", value: false },
+        { key: "direction", value: Direction.TB },
+        { key: "isDarkMode", value: true },
+    ];
+    try {
+        for (const setting of settings) {
+            sqlStatements.upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
+        }
+    } catch (e) {
+        console.error("ERROR: Error happened while seeding. Unable to add settings into database.\n", e);
+    }
+
+    const settingsObj: Partial<SettingsObj> = {};
+    for (const setting of settings) {
+        settingsObj[setting.key as keyof SettingsObj] = setting.value;
+    }
+
+    updateLastSavedAppState(settingsObj as SettingsObj);
+}
+
+function seedGraphData(): void {
     // graphs
     const graphId1: string = uuidv7({
         msecs: 0,
@@ -52,6 +82,7 @@ export function seedDatabase() {
         console.error("ERROR: Error happened while seeding. Unable to add work items into database.\n", e);
     }
 
+    // edges
     const edges: WorkItemEdge[] = [
         createWorkItemEdge(uuidv7(), loseWeightId, exerciseId),
         createWorkItemEdge(uuidv7(), loseWeightId, onDietId),
@@ -65,25 +96,6 @@ export function seedDatabase() {
         console.error("ERROR: Error happened while seeding. Unable to add edges into database.\n", e);
     }
 
-    const settings: Setting[] = [
-        { key: "isApplyColor", value: false },
-        { key: "isAutoLayout", value: false },
-        { key: "direction", value: Direction.TB },
-        { key: "isDarkMode", value: true },
-    ];
-    try {
-        for (const setting of settings) {
-            sqlStatements.upsertSettingsStmt.run(setting.key, JSON.stringify(setting.value));
-        }
-    } catch (e) {
-        console.error("ERROR: Error happened while seeding. Unable to add settings into database.\n", e);
-    }
-
-    const settingsObj: Partial<SettingsObj> = {};
-    for (const setting of settings) {
-        settingsObj[setting.key as keyof SettingsObj] = setting.value;
-    }
-
     updateLastSavedGraphState([
         {
             graphId: graphId1,
@@ -93,5 +105,4 @@ export function seedDatabase() {
             isDeleted: false,
         },
     ]);
-    updateLastSavedAppState(settingsObj as SettingsObj);
 }

@@ -30,18 +30,25 @@ export function saveData(payload: SavedDataPayload): boolean {
         // compare old vs. new
         const changesSinceLastSave: StateChange = compareOldVsNewGraphState(graph);
 
-        // Perform INSERT/UPDATE/DELETE in a SQL transaction.
-        // Create a transaction
-        const transaction = db.transaction((changes: StateChange) => {
+        // Perform INSERT/UPDATE/DELETE in a SQL transaction
+        try {
+            // transaction(changesSinceLastSave);
+            db.exec("BEGIN TRANSACTION");
+
             if (isNewGraph) {
                 executeSql("insertGraphsStmt", sqlStatements.insertGraphsStmt, graph.graphId, graph.newGraphTitle);
             }
 
-            if (changes.updatedGraphName !== null) {
-                executeSql("updateGraphsStmt", sqlStatements.updateGraphsStmt, changes.updatedGraphName, graph.graphId);
+            if (changesSinceLastSave.updatedGraphName !== null) {
+                executeSql(
+                    "updateGraphsStmt",
+                    sqlStatements.updateGraphsStmt,
+                    changesSinceLastSave.updatedGraphName,
+                    graph.graphId,
+                );
             }
 
-            for (const node of changes.addedNodes) {
+            for (const node of changesSinceLastSave.addedNodes) {
                 const dataObj = node.data;
                 executeSql(
                     "insertItemsStmt",
@@ -54,7 +61,7 @@ export function saveData(payload: SavedDataPayload): boolean {
                 );
             }
 
-            for (const node of changes.updatedNodes) {
+            for (const node of changesSinceLastSave.updatedNodes) {
                 const dataObj = node.data;
                 executeSql(
                     "updateItemsStmt",
@@ -67,7 +74,7 @@ export function saveData(payload: SavedDataPayload): boolean {
                 );
             }
 
-            for (const edge of changes.addedEdges) {
+            for (const edge of changesSinceLastSave.addedEdges) {
                 executeSql(
                     "insertEdgesStmt",
                     sqlStatements.insertEdgesStmt,
@@ -78,7 +85,7 @@ export function saveData(payload: SavedDataPayload): boolean {
                 );
             }
 
-            for (const edge of changes.updatedEdges) {
+            for (const edge of changesSinceLastSave.updatedEdges) {
                 executeSql(
                     "updateEdgesStmt",
                     sqlStatements.updateEdgesStmt,
@@ -89,24 +96,23 @@ export function saveData(payload: SavedDataPayload): boolean {
                 );
             }
 
-            for (const edgeId of changes.deletedEdgeIds) {
+            for (const edgeId of changesSinceLastSave.deletedEdgeIds) {
                 executeSql("deleteEdgesStmt", sqlStatements.deleteEdgesStmt, edgeId);
             }
 
-            for (const nodeId of changes.deletedNodeIds) {
+            for (const nodeId of changesSinceLastSave.deletedNodeIds) {
                 executeSql("deleteItemsStmt", sqlStatements.deleteItemsStmt, nodeId);
             }
 
-            for (const graphId of changes.deletedGraphIds) {
+            for (const graphId of changesSinceLastSave.deletedGraphIds) {
                 executeSql("deleteGraphsStmt", sqlStatements.deleteGraphsStmt, graphId);
             }
-        });
 
-        // Execute the transaction
-        try {
-            transaction(changesSinceLastSave);
+            db.exec("COMMIT");
+
             // TODO: Change return value to return a promise which rejects when something failed
         } catch (e) {
+            db.exec("ROLLBACK");
             console.error("ERROR: Transaction failed.\n", e);
             return false;
         }

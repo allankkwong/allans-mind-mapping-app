@@ -22,12 +22,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
     },
 
     onBeforeQuit(listenerFunction: () => void): () => void {
+        // Listens to channel user-quit-app
+        // When a new IPC message arrives from main process,
+        // listenerFunction would be called with listenerFunction(event, args...)
         ipcRenderer.on("user-quit-app", listenerFunction);
 
         return () => ipcRenderer.off("user-quit-app", listenerFunction);
     },
 
     quitApp(): void {
+        // Send an asynchronous message to the main process via channel app-quit-ready
         ipcRenderer.send("app-quit-ready");
     },
 });
