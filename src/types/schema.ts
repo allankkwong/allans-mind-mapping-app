@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { Direction } from "@/types/direction.ts";
+import { WorkItemNodeArraySchema } from "./workItemNode";
+import { WorkItemEdgeArraySchema } from "./workItemEdge";
 
 export const GraphSchema = z.strictObject({
     id: z.uuidv7(),
@@ -12,14 +14,11 @@ export type GraphMetadata = Graph & {
     hasUnsavedChanges: boolean;
     isDeleted: boolean;
 };
-// TODO: z.iso.datetime() didn't work for created_at and last_updated. Find a different option
 export const WorkItemSchemaDB = z.strictObject({
     id: z.uuidv7(),
     label: z.string(),
     notes: z.string(),
     currentStatus: z.enum(CurrentStatus),
-    // created_at: z.string(),
-    // last_updated: z.string(),
 });
 
 export type WorkItemDB = z.infer<typeof WorkItemSchemaDB>;
@@ -69,7 +68,16 @@ export const keywordSchema = z
     .string()
     .nonempty("Search request with empty search keyword should not be submitted to main process.");
 
-// export const SavedDataPayloadSchema = z.strictObject({
-//     savedGraphData: SavedGraphData[];
-//     newSettingsObj: SettingsObj;
-// })
+export const SavedGraphDataArraySchema = z.array(
+    z.object({
+        graphId: z.uuidv7(),
+        newGraphTitle: z.string().nonempty(),
+        newNodes: WorkItemNodeArraySchema,
+        newEdges: WorkItemEdgeArraySchema,
+        isDeleted: z.boolean(),
+    }),
+);
+export const SavedDataPayloadSchema = z.strictObject({
+    savedGraphData: SavedGraphDataArraySchema,
+    newSettingsObj: SettingsObjSchema,
+});

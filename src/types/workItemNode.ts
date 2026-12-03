@@ -1,4 +1,5 @@
 import { Node, type XYPosition } from "@xyflow/react";
+import { z } from "zod";
 
 import { CurrentStatus } from "@/types/currentStatus.ts";
 import { SearchStatus } from "@/types/searchStatus.ts";
@@ -12,6 +13,18 @@ export type WorkItemNodeData = {
     children: WorkItemNode[];
 };
 
+export const WorkItemNodeDataSchema = z.object({
+    label: z.string().nonempty(),
+    notes: z.string(),
+    currentStatus: z.enum(CurrentStatus),
+});
+
+export const WorkItemNodeArraySchema = z.array(
+    z.object({
+        id: z.uuidv7(),
+        data: WorkItemNodeDataSchema,
+    }),
+);
 export type WorkItemNode = Node<WorkItemNodeData>;
 
 export enum NodeType {

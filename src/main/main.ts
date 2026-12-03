@@ -1,6 +1,7 @@
 import { installExtension, REACT_DEVELOPER_TOOLS } from "electron-devtools-installer";
-import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, ipcMain, net, protocol, type IpcMainInvokeEvent, type WebFrameMain } from "electron";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import started from "electron-squirrel-startup";
 import fs from "node:fs";
 
@@ -8,9 +9,26 @@ import { getGraphData } from "@/main/db/database-operations/getGraphData";
 import { saveData } from "@/main/db/database-operations/saveData.ts";
 import { getAppLevelData } from "./db/database-operations/getAppLevelData";
 import { globalSearch } from "./db/database-operations/globalSearch";
-import { keywordSchema, uuidSchema } from "@/types/schema";
+import { keywordSchema, SavedDataPayloadSchema, uuidSchema as UUIDSchema } from "@/types/schema";
 import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
 import { db } from "@/main/db/db.ts";
+
+const APP_SCHEME = "app";
+const APP_HOST = "planning-app";
+const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
+const DEV_SERVER_ORIGIN = MAIN_WINDOW_VITE_DEV_SERVER_URL ? new URL(MAIN_WINDOW_VITE_DEV_SERVER_URL).origin : null;
+
+protocol.registerSchemesAsPrivileged([
+    {
+        scheme: APP_SCHEME,
+        privileges: {
+            standard: true,
+            secure: true,
+            supportFetchAPI: true,
+            corsEnabled: true,
+        },
+    },
+]);
 
 const logPath = path.join(app.getPath("userData"), "lifecycle.log");
 
@@ -39,10 +57,10 @@ function createWindow() {
     });
 
     // and load the index.html of the app.
-    if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+    if (DEV_SERVER_ORIGIN) {
         mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
     } else {
-        mainWindow.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
+        mainWindow.loadURL(`${APP_ORIGIN}/index.html`);
     }
 
     // Open the DevTools if in dev mode
@@ -55,28 +73,102 @@ function createWindow() {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+    if (!DEV_SERVER_ORIGIN) {
+        const rendererDirectory = path.resolve(__dirname, "../renderer", MAIN_WINDOW_VITE_NAME);
+
+        protocol.handle(APP_SCHEME, (request) => {
+            let requestUrl: URL;
+            let requestedPath: string;
+
+            try {
+                requestUrl = new URL(request.url);
+                requestedPath = decodeURIComponent(requestUrl.pathname);
+            } catch {
+                return new Response("Bad request", { status: 400 });
+            }
+
+            if (requestUrl.origin !== APP_ORIGIN || request.method !== "GET") {
+                return new Response("Not found", { status: 404 });
+            }
+
+            if (requestedPath === "/") {
+                requestedPath = "/index.html";
+            }
+
+            const filePath = path.resolve(rendererDirectory, `.${requestedPath}`);
+            const relativePath = path.relative(rendererDirectory, filePath);
+            if (relativePath === ".." || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+                return new Response("Not found", { status: 404 });
+            }
+
+            return net.fetch(pathToFileURL(filePath).toString());
+        });
+    }
+
     // Install React Dev Tools
     installExtension(REACT_DEVELOPER_TOOLS)
         // .then((react) => console.log(`Added Extensions:  ${react.name}`))
         .catch((err) => console.error("An error occurred: ", err));
 
-    ipcMain.handle("get-graph-data", async (_event: IpcMainInvokeEvent, graphId: string) => {
-        const parsedGraphId = uuidSchema.parse(graphId);
-        return getGraphData(parsedGraphId);
+    ipcMain.handle("get-graph-data", async (e: IpcMainInvokeEvent, graphId: string) => {
+        if (!validateSender(e.senderFrame)) {
+            throw new Error("Untrusted sender");
+        }
+        UUIDSchema.parse(graphId);
+        return getGraphData(graphId);
+        // const result = UUIDSchema.safeParse(graphId);
+        // if (!result.success) {
+        //     return {
+        //         success: false,
+        //         error: {
+        //             code: IPCErrorCode.VALIDATION_ERROR,
+        //             message: result.error,
+        //         },
+        //     };
+        // } else {
+        //     return {
+        //         success: true,
+        //         data: getGraphData(result.data),
+        //     };
+        // }
     });
 
-    ipcMain.handle("save-data", async (_event: IpcMainInvokeEvent, payload: SavedDataPayload) => {
-        // TODO: validate data from renderer process
+    ipcMain.handle("save-data", async (e: IpcMainInvokeEvent, payload: SavedDataPayload) => {
+        if (!validateSender(e.senderFrame)) {
+            throw new Error("Untrusted sender");
+        }
 
-        // uuidSchema.parse(graphId);
+        // const result = SavedDataPayloadSchema.safeParse(payload);
+
+        // if (!result.success) {
+        //     return {
+        //         success: false,
+        //         error: {
+        //             code: IPCErrorCode.VALIDATION_ERROR,
+        //             message: result.error,
+        //         },
+        //     };
+        // } else {
+        //     return {
+        //         success: true,
+        //         data: getGraphData(result.data),
+        //     };
+        // }
+        SavedDataPayloadSchema.parse(payload);
         return saveData(payload);
     });
 
-    ipcMain.handle("get-app-level-data", async () => {
+    ipcMain.handle("get-app-level-data", async (e: IpcMainInvokeEvent) => {
+        if (!validateSender(e.senderFrame)) {
+            throw new Error("Untrusted sender");
+        }
         return getAppLevelData();
     });
 
-    ipcMain.handle("global-search", async (_event: IpcMainInvokeEvent, keyword: string) => {
+    ipcMain.handle("global-search", async (e: IpcMainInvokeEvent, keyword: string) => {
+        if (!validateSender(e.senderFrame)) {
+            throw new Error("Untrusted sender");
+        }
         const parsedKeyword = keywordSchema.parse(keyword);
         return globalSearch(parsedKeyword);
     });
@@ -124,7 +216,11 @@ app.on("window-all-closed", () => {
 /**
  * Emitted when renderer process sends a message to main process to indicate that it is OK to quit the app
  */
-ipcMain.on("app-quit-ready", () => {
+ipcMain.on("app-quit-ready", (event) => {
+    if (!validateSender(event.senderFrame)) {
+        throw new Error("Untrusted sender");
+    }
+
     isQuitting = true;
     if (isCtrlQ) {
         // if user quit app by pressing Ctrl/Cmd + Q, we call app.quit()
@@ -154,3 +250,10 @@ app.on("before-quit", () => {
 // app.on("quit", () => {
 //     logEvent("quit");
 // });
+
+function validateSender(frame: WebFrameMain | null) {
+    const expectedOrigin = DEV_SERVER_ORIGIN ?? APP_ORIGIN;
+    return Boolean(
+        frame && mainWindow && frame === mainWindow.webContents.mainFrame && frame.origin === expectedOrigin,
+    );
+}

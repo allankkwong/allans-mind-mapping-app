@@ -1,4 +1,5 @@
 import { MarkerType, Edge } from "@xyflow/react";
+import { z } from "zod";
 
 export enum EdgeType {
     default = "default",
@@ -8,6 +9,14 @@ export enum EdgeType {
 export type WorkItemEdgeData = {
     type: EdgeType;
 };
+
+export const WorkItemEdgeArraySchema = z.array(
+    z.object({
+        id: z.uuidv7(),
+        source: z.uuidv7(),
+        target: z.uuidv7(),
+    }),
+);
 
 // TODO: Add Edge Labels
 export type WorkItemEdge = Edge<WorkItemEdgeData>;
