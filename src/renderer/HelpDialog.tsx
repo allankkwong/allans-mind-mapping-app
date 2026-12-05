@@ -19,6 +19,7 @@ import {
 import { usePlanningAppStore, type PlanningAppState } from "@/renderer/store/planningAppStore.ts";
 import { Key } from "@/types/key";
 import { Scope } from "@/types/scope";
+import { modifierKey } from "./utils/modifierKey";
 
 function selector(state: PlanningAppState) {
     return {
@@ -67,7 +68,7 @@ export function HelpDialog() {
                     </TabsList>
                     <TabsContent value="works-anywhere">
                         <Table>
-                            <TableCaption className="caption-top text-base">
+                            <TableCaption className="mt-0 mb-4 caption-top text-base">
                                 Keyboard shortcuts that works anywhere in the app
                             </TableCaption>
                             <TableHeader>
@@ -79,31 +80,31 @@ export function HelpDialog() {
                             <TableBody>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + B</Kbd>
+                                        <Kbd>{modifierKey} + B</Kbd>
                                     </TableCell>
                                     <TableCell>Opens or closes the left sidebar</TableCell>
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + Comma</Kbd>
+                                        <Kbd>{modifierKey} + Comma</Kbd>
                                     </TableCell>
                                     <TableCell>Opens or closes Settings Drawer</TableCell>
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + K</Kbd>
+                                        <Kbd>{modifierKey} + K</Kbd>
                                     </TableCell>
                                     <TableCell>Global search (searchs for mind map items across all graphs)</TableCell>
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + N</Kbd>
+                                        <Kbd>{modifierKey} + N</Kbd>
                                     </TableCell>
                                     <TableCell>Creates a new graph</TableCell>
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + Shift + S</Kbd>
+                                        <Kbd>{modifierKey} + Shift + S</Kbd>
                                     </TableCell>
                                     <TableCell>Saves changes made to all graphs and/or settings</TableCell>
                                 </TableRow>
@@ -118,7 +119,7 @@ export function HelpDialog() {
                     </TabsContent>
                     <TabsContent value="graph">
                         <Table>
-                            <TableCaption className="caption-top text-base">
+                            <TableCaption className="mt-0 mb-4 caption-top text-base">
                                 Keyboard shortcuts available only when graph is open
                             </TableCaption>
                             <TableHeader>
@@ -153,7 +154,7 @@ export function HelpDialog() {
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + ArrowUp</Kbd>
+                                        <Kbd>{modifierKey} + ArrowUp</Kbd>
                                     </TableCell>
                                     <TableCell>
                                         Creates a new parent node (only works when exactly one node is selected)
@@ -161,7 +162,7 @@ export function HelpDialog() {
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + ArrowDown</Kbd>
+                                        <Kbd>{modifierKey} + ArrowDown</Kbd>
                                     </TableCell>
                                     <TableCell>
                                         Creates a new child node (only works when exactly one node is selected)
@@ -169,7 +170,7 @@ export function HelpDialog() {
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + F</Kbd>
+                                        <Kbd>{modifierKey} + F</Kbd>
                                     </TableCell>
                                     <TableCell>
                                         Local search (searchs for mind map items on the current graph only)
@@ -177,7 +178,7 @@ export function HelpDialog() {
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + I</Kbd>
+                                        <Kbd>{modifierKey} + I</Kbd>
                                     </TableCell>
                                     <TableCell>
                                         Creates a new isolated node (i.e.: no any parents or children)
@@ -185,21 +186,21 @@ export function HelpDialog() {
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + S</Kbd>
+                                        <Kbd>{modifierKey} + S</Kbd>
                                     </TableCell>
                                     <TableCell>Saves changes made to the current graph and/or settings</TableCell>
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + Y</Kbd>
+                                        <Kbd>{modifierKey} + Y</Kbd>
                                         <br />
-                                        <Kbd>Ctrl + Shift + Z</Kbd>
+                                        <Kbd>{modifierKey} + Shift + Z</Kbd>
                                     </TableCell>
                                     <TableCell>Redo</TableCell>
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>
-                                        <Kbd>Ctrl + Z</Kbd>
+                                        <Kbd>{modifierKey} + Z</Kbd>
                                     </TableCell>
                                     <TableCell>Undo</TableCell>
                                 </TableRow>
@@ -231,7 +232,7 @@ export function HelpDialog() {
                     </TabsContent>
                     <TabsContent value="left-sidebar">
                         <Table>
-                            <TableCaption className="caption-top text-base">
+                            <TableCaption className="mt-0 mb-4 caption-top text-base">
                                 Keyboard shortcuts available only when Left Sidebar is open
                             </TableCaption>
                             <TableHeader>

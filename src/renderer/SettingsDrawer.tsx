@@ -25,6 +25,7 @@ import { Direction } from "@/types/direction.ts";
 import { Key } from "@/types/key.ts";
 import { Scope } from "@/types/scope.ts";
 import { getColorMode } from "./utils/getColorMode.ts";
+import { modifierKey } from "./utils/modifierKey.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -48,7 +49,7 @@ export function SettingsDrawer() {
         },
     });
 
-    useHotkeys("ctrl+Comma", () => handleOpenChange(!isSettingsDrawerOpen));
+    useHotkeys("mod+Comma", () => handleOpenChange(!isSettingsDrawerOpen));
 
     useHotkeys(Key.Enter, form.handleSubmit, {
         scopes: Scope.SettingsDrawer,
@@ -80,7 +81,7 @@ export function SettingsDrawer() {
                             }
                         />
                         <TooltipContent side="bottom">
-                            Open Settings Drawer <Kbd>Ctrl + Comma</Kbd>
+                            Open Settings Drawer <Kbd>{modifierKey} + Comma</Kbd>
                         </TooltipContent>
                     </Tooltip>
                 }

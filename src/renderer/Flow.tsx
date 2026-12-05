@@ -127,7 +127,7 @@ export function Flow({ graphId }: FlowProps) {
             });
         }
     }
-    useHotkeys("ctrl+s", handlePressCtrlS, {
+    useHotkeys("mod+s", handlePressCtrlS, {
         scopes: Scope.Graph,
         preventDefault: true, // Prevent the browser's default "Save Page" dialog from opening
     });
@@ -161,8 +161,8 @@ export function Flow({ graphId }: FlowProps) {
     useHotkeys(Key.Delete, handlePressDeleteKey, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
-    useHotkeys("ctrl+y, ctrl+shift+z", usePlanningAppStore.getState().redo, { scopes: Scope.Graph });
-    useHotkeys("ctrl+z", usePlanningAppStore.getState().undo, { scopes: Scope.Graph });
+    useHotkeys("mod+y, mod+shift+z", usePlanningAppStore.getState().redo, { scopes: Scope.Graph });
+    useHotkeys("mod+z", usePlanningAppStore.getState().undo, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
     function handlePressF5Key() {
@@ -177,7 +177,7 @@ export function Flow({ graphId }: FlowProps) {
             isCtrlK: false,
         });
     }
-    useHotkeys("ctrl+f", handleLocalSearch, { scopes: Scope.Graph });
+    useHotkeys("mod+f", handleLocalSearch, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
     /**
@@ -256,7 +256,7 @@ export function Flow({ graphId }: FlowProps) {
                 true,
             );
     }
-    useHotkeys(`ctrl+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
+    useHotkeys(`mod+${Key.ArrowUp}`, handlePressCtrlArrowUp, { scopes: Scope.Graph });
 
     /**
      * Creates child node of the currently selected node.
@@ -283,7 +283,7 @@ export function Flow({ graphId }: FlowProps) {
                 true,
             );
     }
-    useHotkeys(`ctrl+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
+    useHotkeys(`mod+${Key.ArrowDown}`, handlePressCtrlArrowDown, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
     // The code below handle the case when user drags from a source node's handler
@@ -413,7 +413,7 @@ export function Flow({ graphId }: FlowProps) {
         const isArrowKey =
             e.key === Key.ArrowUp || e.key === Key.ArrowDown || e.key === Key.ArrowLeft || e.key === Key.ArrowRight;
 
-        if (!isArrowKey || e.ctrlKey) {
+        if (!isArrowKey || e.ctrlKey || e.metaKey) {
             return;
         }
         pressedArrowKeysRef.current.add(e.key);
@@ -667,7 +667,7 @@ export function Flow({ graphId }: FlowProps) {
 
         usePlanningAppStore.getState().createTempIsolatedNode();
     }
-    useHotkeys("ctrl+i", () => handleAddIsolatedNode(false), { scopes: Scope.Graph });
+    useHotkeys("mod+i", () => handleAddIsolatedNode(false), { scopes: Scope.Graph });
 
     return (
         <CreateNewIsolatedNodeContext.Provider

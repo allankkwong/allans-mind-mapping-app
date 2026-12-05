@@ -26,6 +26,7 @@ import { Scope } from "@/types/scope.ts";
 import { clickedOutsideDOMElements } from "@/renderer/utils/clickedOutsideDOMElements.ts";
 import { GraphDeleteAlertDialog } from "./GraphDeleteAlertDialog.tsx";
 import { type GraphOnSidebar } from "./LeftSidebarProvider.tsx";
+import { modifierKey } from "./utils/modifierKey.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -111,7 +112,7 @@ export function LeftSidebar({
 
         usePlanningAppStore.setState({ isEditingNewGraphTitle: true });
     }
-    useHotkeys("ctrl+n", handlePressCtrlN);
+    useHotkeys("mod+n", handlePressCtrlN);
 
     // --------------------------------------------------------------------------------------------------
 
@@ -279,7 +280,7 @@ export function LeftSidebar({
                                 </div>
 
                                 <div className="grid flex-1 text-left text-sm leading-tight">
-                                    <span className="truncate font-semibold">Allan's Planning App</span>
+                                    <span className="truncate font-semibold">Allan's Mind Mapping App</span>
                                 </div>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -302,7 +303,7 @@ export function LeftSidebar({
                                 }
                             />
                             <TooltipContent side="right">
-                                Add New Graph <Kbd>Ctrl + N</Kbd>
+                                Add New Graph <Kbd>{modifierKey} + N</Kbd>
                             </TooltipContent>
                         </Tooltip>
 

@@ -34,4 +34,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
         // Send an asynchronous message to the main process via channel app-quit-ready
         ipcRenderer.send("app-quit-ready");
     },
+
+    platform: process.platform,
 });

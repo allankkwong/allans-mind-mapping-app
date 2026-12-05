@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { modifierKey } from "./utils/modifierKey";
 
 type AddNodeButtonProps = {
     handleAddIsolatedNode: () => void;
@@ -26,7 +27,7 @@ export function AddNodeButton({ handleAddIsolatedNode, addNodeButtonRef }: AddNo
                 }
             />
             <TooltipContent side="top">
-                Add New Isolated Node <Kbd>Ctrl + I</Kbd>
+                Add New Isolated Node <Kbd>{modifierKey} + I</Kbd>
             </TooltipContent>
         </Tooltip>
     );

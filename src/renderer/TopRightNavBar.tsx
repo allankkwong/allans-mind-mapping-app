@@ -8,6 +8,7 @@ import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppS
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import { SearchBar } from "./SearchBar.tsx";
 import { HelpDialog } from "./HelpDialog.tsx";
+import { modifierKey } from "./utils/modifierKey.ts";
 
 function selector(state: PlanningAppState) {
     return {
@@ -43,10 +44,10 @@ export function TopRightNavBar() {
                         <TooltipContent side="bottom">
                             <ul>
                                 <li>
-                                    <Kbd>Ctrl + K</Kbd> for global search
+                                    <Kbd>{modifierKey} + K</Kbd> for global search
                                 </li>
                                 <li>
-                                    <Kbd>Ctrl + F</Kbd> for local search
+                                    <Kbd>{modifierKey} + F</Kbd> for local search
                                 </li>
                             </ul>
                         </TooltipContent>

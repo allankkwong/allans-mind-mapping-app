@@ -56,6 +56,8 @@ function createWindow() {
         },
     });
 
+    mainWindow.removeMenu();
+
     // and load the index.html of the app.
     if (DEV_SERVER_ORIGIN) {
         mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);

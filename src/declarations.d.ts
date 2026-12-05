@@ -13,6 +13,7 @@ export interface IElectronAPI {
     globalSearch: (keyword: string) => Promise<MatchingNodeData[]>;
     onBeforeQuit: (listenerFunction: () => void) => () => void;
     quitApp: () => void;
+    platform: NodeJS.Platform;
 }
 
 declare global {

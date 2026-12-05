@@ -17,6 +17,7 @@ import { Scope } from "@/types/scope.ts";
 import { TopLeftNavBar } from "./TopLeftNavBar.tsx";
 import { useAppScopeManager } from "./utils/useAppScopeManager.ts";
 import { SearchBarContext } from "./store/searchBarContext.ts";
+import { modifierKey } from "./utils/modifierKey.ts";
 
 async function fetchAppLevelData(): Promise<AppLevelData> {
     // TODO: add error handling
@@ -94,7 +95,7 @@ export function AppContainer() {
             isCtrlK: true,
         });
     }
-    useHotkeys("ctrl+k", handleGlobalSearch, { scopes: Scope.Graph });
+    useHotkeys("mod+k", handleGlobalSearch, { scopes: Scope.Graph });
 
     // --------------------------------------------------------------------------------------------------
     /**
@@ -166,7 +167,7 @@ export function AppContainer() {
             });
         }
     }
-    useHotkeys("ctrl+shift+s", () => handleGlobalSave(false), {
+    useHotkeys("mod+shift+s", () => handleGlobalSave(false), {
         preventDefault: true, // Prevent the browser's default "Save Page" dialog from opening
     });
 
@@ -205,10 +206,11 @@ export function AppContainer() {
                     {activeGraphId === null ? (
                         <>
                             <p>
-                                Press <Kbd>Ctrl + B</Kbd> to select an existing graph to open from the left sidebar.
+                                Press <Kbd>{modifierKey} + B</Kbd> to select an existing graph to open from the left
+                                sidebar.
                             </p>
                             <p>
-                                Press <Kbd>Ctrl + N</Kbd> to create a new graph.
+                                Press <Kbd>{modifierKey} + N</Kbd> to create a new graph.
                             </p>
                         </>
                     ) : (

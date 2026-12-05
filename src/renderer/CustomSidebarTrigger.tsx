@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { PanelLeftIcon } from "lucide-react";
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { modifierKey } from "./utils/modifierKey";
 
 type CustomSidebarTriggerProps = {
     ref: React.RefObject<HTMLButtonElement | null>;
@@ -28,7 +29,7 @@ export function CustomSidebarTrigger({ ref }: CustomSidebarTriggerProps) {
                 }
             />
             <TooltipContent side="right">
-                Toggle Sidebar <Kbd>Ctrl + B</Kbd>
+                Toggle Sidebar <Kbd>{modifierKey} + B</Kbd>
             </TooltipContent>
         </Tooltip>
     );
