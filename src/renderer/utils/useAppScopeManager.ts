@@ -16,6 +16,7 @@ function selector(state: PlanningAppState) {
         isEditingNewGraphTitle: state.isEditingNewGraphTitle,
         renamingExistingGraphId: state.renamingExistingGraphId,
         isSettingsDrawerOpen: state.isSettingsDrawerOpen,
+        isHelpDrawerOpen: state.isHelpDrawerOpen,
         isSearching: state.isSearching,
     };
 }
@@ -32,6 +33,7 @@ export function useAppScopeManager() {
         isEditingNewGraphTitle,
         renamingExistingGraphId,
         isSettingsDrawerOpen,
+        isHelpDrawerOpen,
         isSearching,
     } = usePlanningAppStore(useShallow(selector));
 
@@ -53,6 +55,9 @@ export function useAppScopeManager() {
         }
         if (isSettingsDrawerOpen) {
             return Scope.SettingsDrawer;
+        }
+        if (isHelpDrawerOpen) {
+            return Scope.HelpDialog;
         }
         if (isSearching) {
             return Scope.SearchBar;

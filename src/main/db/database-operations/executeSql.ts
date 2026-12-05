@@ -1,6 +1,6 @@
-import { StatementSync } from "node:sqlite";
+import { StatementSync, type SQLInputValue } from "node:sqlite";
 
-export function executeSql(name: string, stmt: StatementSync, ...params: unknown[]) {
+export function executeSql(name: string, stmt: StatementSync, ...params: SQLInputValue[]) {
     try {
         return stmt.run(...params);
     } catch (error) {

@@ -80,7 +80,7 @@ export function SettingsDrawer() {
                             }
                         />
                         <TooltipContent side="bottom">
-                            Open Setting Drawer <Kbd>Ctrl + Comma</Kbd>
+                            Open Settings Drawer <Kbd>Ctrl + Comma</Kbd>
                         </TooltipContent>
                     </Tooltip>
                 }

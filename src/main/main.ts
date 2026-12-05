@@ -5,10 +5,10 @@ import { pathToFileURL } from "node:url";
 import started from "electron-squirrel-startup";
 import fs from "node:fs";
 
-import { getGraphData } from "@/main/db/database-operations/getGraphData";
+import { getGraphData } from "@/main/db/database-operations/getGraphData.ts";
 import { saveData } from "@/main/db/database-operations/saveData.ts";
-import { getAppLevelData } from "./db/database-operations/getAppLevelData";
-import { globalSearch } from "./db/database-operations/globalSearch";
+import { getAppLevelData } from "@/main/db/database-operations/getAppLevelData.ts";
+import { globalSearch } from "@/main/db/database-operations/globalSearch.ts";
 import { keywordSchema, SavedDataPayloadSchema, uuidSchema as UUIDSchema } from "@/types/schema";
 import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
 import { db } from "@/main/db/db.ts";

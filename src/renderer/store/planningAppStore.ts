@@ -41,6 +41,7 @@ export type PlanningAppState = {
     isEditingNewGraphTitle: boolean;
     renamingExistingGraphId: string | null;
     isSettingsDrawerOpen: boolean;
+    isHelpDrawerOpen: boolean;
     isSearching: boolean;
     isCtrlK: boolean;
 
@@ -116,6 +117,7 @@ export const usePlanningAppStore = create<PlanningAppState>((set, get) => ({
     isEditingNewGraphTitle: false,
     renamingExistingGraphId: null,
     isSettingsDrawerOpen: false,
+    isHelpDrawerOpen: false,
     isSearching: false,
     isCtrlK: false,
 

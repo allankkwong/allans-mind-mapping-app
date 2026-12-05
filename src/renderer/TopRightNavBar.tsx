@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 import { SearchBar } from "./SearchBar.tsx";
+import { HelpDialog } from "./HelpDialog.tsx";
 
 function selector(state: PlanningAppState) {
     return {
@@ -53,6 +54,7 @@ export function TopRightNavBar() {
                 )}
             </div>
             <SettingsDrawer />
+            <HelpDialog />
         </nav>
     );
 }

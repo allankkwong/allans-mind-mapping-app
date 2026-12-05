@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "@/components/ui/toast";
+import { Kbd } from "@/components/ui/kbd";
 
 import { usePlanningAppStore, type PlanningAppState } from "./store/planningAppStore.ts";
 import { type AppLevelData } from "@/types/appLevelData.ts";
@@ -181,13 +182,15 @@ export function AppContainer() {
         return <span>Error: {error.message}</span>;
     }
 
-    function getStyles() {
+    function getCSSStyles(): CSSProperties {
         if (activeGraphId === null) {
             return {
                 display: "flex",
+                flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
                 height: "100dvh",
+                rowGap: "1rem",
             };
         } else {
             return {};
@@ -198,9 +201,16 @@ export function AppContainer() {
         <SearchBarContext.Provider value={nodeIdToSelectRef}>
             <SaveDataContext.Provider value={mutateAsync}>
                 <TopLeftNavBar />
-                <div style={getStyles()}>
+                <div style={getCSSStyles()}>
                     {activeGraphId === null ? (
-                        <p>Select which graph to open on the left sidebar.</p>
+                        <>
+                            <p>
+                                Press <Kbd>Ctrl + B</Kbd> to select an existing graph to open from the left sidebar.
+                            </p>
+                            <p>
+                                Press <Kbd>Ctrl + N</Kbd> to create a new graph.
+                            </p>
+                        </>
                     ) : (
                         <FlowContainer graphId={activeGraphId} />
                     )}

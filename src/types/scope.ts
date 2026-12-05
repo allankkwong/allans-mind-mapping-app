@@ -7,6 +7,7 @@ export enum Scope {
     GraphRenameInput = "GraphRenameInput",
 
     SettingsDrawer = "SettingsDrawer",
+    HelpDialog = "HelpDialog",
 
     SearchBar = "SearchBar",
 
