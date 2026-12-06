@@ -12,10 +12,8 @@ import { globalSearch } from "@/main/db/database-operations/globalSearch.ts";
 import { keywordSchema, SavedDataPayloadSchema, uuidSchema as UUIDSchema } from "@/types/schema";
 import type { SavedDataPayload } from "@/types/savedDataPayload.ts";
 import { db } from "@/main/db/db.ts";
+import { APP_ORIGIN, APP_SCHEME, isAppProtocolRequest } from "@/main/appProtocol.ts";
 
-const APP_SCHEME = "app";
-const APP_HOST = "planning-app";
-const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
 const DEV_SERVER_ORIGIN = MAIN_WINDOW_VITE_DEV_SERVER_URL ? new URL(MAIN_WINDOW_VITE_DEV_SERVER_URL).origin : null;
 
 protocol.registerSchemesAsPrivileged([
@@ -89,7 +87,7 @@ app.whenReady().then(() => {
                 return new Response("Bad request", { status: 400 });
             }
 
-            if (requestUrl.origin !== APP_ORIGIN || request.method !== "GET") {
+            if (!isAppProtocolRequest(requestUrl) || request.method !== "GET") {
                 return new Response("Not found", { status: 404 });
             }
 
