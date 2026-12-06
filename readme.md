@@ -1,7 +1,7 @@
 # Download Allan's Mind Mapping App
 
 ## Windows (x64)
-- [exe](https://github.com/allankkwong/allans-mind-mapping-app/releases/download/v1.0.0/Allan.s.Mind.Mapping.App-1.0.0.Setup.exe)|
+- [exe](https://github.com/allankkwong/allans-mind-mapping-app/releases/download/v1.0.0/Allan.s.Mind.Mapping.App-1.0.0.Setup.exe)
 
 ## MacOS (ARM64)
 - [dmg](https://github.com/allankkwong/allans-mind-mapping-app/releases/download/v1.0.0/Allan.s.Mind.Mapping.App-1.0.0-arm64.dmg)
